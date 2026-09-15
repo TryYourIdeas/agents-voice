@@ -1,0 +1,1 @@
+I want to create a social media post about how our team shipped a new caching layer that cut page load times in half. Use the post-illustration skill to write me an image prompt for it.
