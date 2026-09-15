@@ -1,5 +1,9 @@
 const fs = require('fs');
 
+/**
+ * @param {string} envPath
+ * @returns {Record<string, string>}
+ */
 function loadEnv(envPath) {
   const env = {};
   const content = fs.readFileSync(envPath, 'utf8');

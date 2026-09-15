@@ -6,6 +6,9 @@ const { generateImage } = require('./image');
 
 const PROMPTS_DIR = path.join(__dirname, 'prompts');
 const OUTPUT_DIR = path.join(__dirname, 'output');
+const PENDING_DIR = path.join(PROMPTS_DIR, 'pending');
+const IN_PROGRESS_DIR = path.join(PROMPTS_DIR, 'in-progress');
+const DONE_DIR = path.join(PROMPTS_DIR, 'done');
 const MAX_TOOL_ITERATIONS = 5;
 const MAX_FETCH_CHARS = 24000;
 
@@ -249,22 +252,18 @@ async function runPostPipeline(rawPrompt, outputDir) {
   return { finalPost, postPath, imagePromptPath, imageFiles };
 }
 
-function readPromptFile(filename) {
-  const filePath = path.join(PROMPTS_DIR, filename);
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`Prompt file not found: ${filePath}`);
-  }
-  return fs.readFileSync(filePath, 'utf8').trim();
+function listFiles(dir) {
+  return fs
+    .readdirSync(dir)
+    .filter((name) => fs.statSync(path.join(dir, name)).isFile())
+    .sort();
 }
 
-async function main() {
-  const filename = process.argv[2];
-  if (!filename) {
-    console.error('Usage: node chat.js <prompt-file-name>');
-    process.exit(1);
-  }
+async function processPromptFile(filePath) {
+  const filename = path.basename(filePath);
+  console.log(`\n=== Processing ${filename} ===`);
 
-  const rawPrompt = readPromptFile(filename);
+  const rawPrompt = fs.readFileSync(filePath, 'utf8').trim();
   const outputDir = path.join(OUTPUT_DIR, filename);
   fs.mkdirSync(outputDir, { recursive: true });
 
@@ -276,6 +275,33 @@ async function main() {
   console.log(`Saved image prompt to: ${imagePromptPath}`);
   for (const file of imageFiles) {
     console.log(`Saved image to: ${file}`);
+  }
+
+  const donePath = path.join(DONE_DIR, filename);
+  fs.renameSync(filePath, donePath);
+  console.log(`Moved prompt to: ${donePath}`);
+}
+
+async function main() {
+  fs.mkdirSync(PENDING_DIR, { recursive: true });
+  fs.mkdirSync(IN_PROGRESS_DIR, { recursive: true });
+  fs.mkdirSync(DONE_DIR, { recursive: true });
+
+  const leftoverInProgress = listFiles(IN_PROGRESS_DIR);
+  for (const filename of leftoverInProgress) {
+    await processPromptFile(path.join(IN_PROGRESS_DIR, filename));
+  }
+
+  const pendingFiles = listFiles(PENDING_DIR);
+  for (const filename of pendingFiles) {
+    const pendingPath = path.join(PENDING_DIR, filename);
+    const inProgressPath = path.join(IN_PROGRESS_DIR, filename);
+    fs.renameSync(pendingPath, inProgressPath);
+    await processPromptFile(inProgressPath);
+  }
+
+  if (leftoverInProgress.length === 0 && pendingFiles.length === 0) {
+    console.log('No prompts to process.');
   }
 }
 
