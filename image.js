@@ -1,12 +1,38 @@
 const fs = require('fs');
 const path = require('path');
+const sharp = require('sharp');
 const { loadEnv } = require('./env');
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 120000;
+const MAX_IMAGE_BYTES = 900 * 1024;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function compressToLimit(buffer, maxBytes) {
+  const pngOutput = await sharp(buffer).png({ compressionLevel: 9 }).toBuffer();
+  if (pngOutput.length <= maxBytes) {
+    return { buffer: pngOutput, extension: 'png' };
+  }
+
+  const metadata = await sharp(buffer).metadata();
+  let width = metadata.width;
+  const qualities = [80, 65, 50, 35, 20];
+
+  while (width >= 200) {
+    for (const quality of qualities) {
+      const jpegOutput = await sharp(buffer).resize({ width }).jpeg({ quality }).toBuffer();
+      if (jpegOutput.length <= maxBytes) {
+        return { buffer: jpegOutput, extension: 'jpg' };
+      }
+    }
+    width = Math.round(width * 0.75);
+  }
+
+  const fallback = await sharp(buffer).resize({ width: 200 }).jpeg({ quality: 20 }).toBuffer();
+  return { buffer: fallback, extension: 'jpg' };
 }
 
 async function submitTask(baseUrl, synthesisPath, apiKey, prompt) {
@@ -71,7 +97,8 @@ async function pollTask(baseUrl, taskStatusPath, apiKey, taskId) {
   throw new Error(`Task ${taskId} timed out after ${POLL_TIMEOUT_MS}ms`);
 }
 
-async function generateImage(prompt, outputDir) {
+async function generateImage(prompt, outputDir, options = {}) {
+  const filePrefix = options.filePrefix || 'image';
   const env = loadEnv(path.join(__dirname, '.env'));
   const apiKey = env.ALIBABA_API_KEY;
   const baseUrl = env.ALIBABA_API_BASE_URL;
@@ -112,10 +139,16 @@ async function generateImage(prompt, outputDir) {
       throw new Error(`Failed to download image from ${url}`);
     }
     const arrayBuffer = await imageResponse.arrayBuffer();
+    const downloadedBuffer = Buffer.from(arrayBuffer);
 
-    const filename = `image-${Date.now()}-${i}.png`;
+    const { buffer, extension } = await compressToLimit(downloadedBuffer, MAX_IMAGE_BYTES);
+    if (buffer.length > MAX_IMAGE_BYTES) {
+      console.warn(`  [image] warning: could not compress under ${MAX_IMAGE_BYTES} bytes (got ${buffer.length})`);
+    }
+
+    const filename = `${filePrefix}-${Date.now()}-${i}.${extension}`;
     const filePath = path.join(outputDir, filename);
-    fs.writeFileSync(filePath, Buffer.from(arrayBuffer));
+    fs.writeFileSync(filePath, buffer);
     savedFiles.push(filePath);
   }
 

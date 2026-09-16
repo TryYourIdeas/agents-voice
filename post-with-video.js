@@ -1,16 +1,17 @@
 const fs = require('fs');
 const path = require('path');
 const { loadEnv } = require('./env');
-const { readSkill } = require('./skills');
-const { generateImage } = require('./image');
+const { findSkillByRole } = require('./skills');
+const { generateVideo } = require('./video');
 
-const PROMPTS_DIR = path.join(__dirname, 'prompts');
+const PROMPTS_DIR = path.join(__dirname, 'video-prompts');
 const OUTPUT_DIR = path.join(__dirname, 'output');
 const PENDING_DIR = path.join(PROMPTS_DIR, 'pending');
 const IN_PROGRESS_DIR = path.join(PROMPTS_DIR, 'in-progress');
 const DONE_DIR = path.join(PROMPTS_DIR, 'done');
 const MAX_TOOL_ITERATIONS = 5;
 const MAX_FETCH_CHARS = 24000;
+const VIDEO_DURATION_SECONDS = 10;
 
 const tools = [
   {
@@ -193,7 +194,7 @@ function extractFencedBlock(text) {
 }
 
 async function improvePrompt(config, rawPrompt) {
-  const skill = readSkill('prompt-improver');
+  const skill = findSkillByRole('prompt-improver');
   const system =
     `${skill.instructions}\n\n` +
     'You are running in a fully automated, non-interactive pipeline: there is no user available to answer ' +
@@ -212,20 +213,66 @@ async function writePost(config, improvedPrompt) {
 }
 
 async function humanizePost(config, postText) {
-  const skill = readSkill('humanizer');
+  const skill = findSkillByRole('humanizer');
   const system =
     `${skill.instructions}\n\n` +
     'Invocation mode: Embedded mode. Output only the final rewritten text, nothing else.';
   return callModel(config, system, postText);
 }
 
-async function buildIllustrationPrompt(config, finalPost) {
-  const skill = readSkill('post-illustration');
-  const reply = await callModel(config, skill.instructions, finalPost);
+async function buildArticleMetadata(config, finalPost) {
+  const system =
+    'You write metadata for a news article. Given the article body below, respond with ONLY a JSON object ' +
+    '(no markdown fences, no commentary) with exactly these keys: "title" (a concise, compelling headline, ' +
+    'under 100 characters, no surrounding quotes) and "description" (a one-sentence summary, under 200 ' +
+    'characters). Do not invent facts that are not present in the article.';
+  const reply = await callModel(config, system, finalPost);
+  const jsonText = extractFencedBlock(reply);
+
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch (err) {
+    throw new Error(`Failed to parse article metadata JSON: ${err.message}\nRaw reply: ${reply}`);
+  }
+  if (!parsed.title) {
+    throw new Error(`Article metadata missing title: ${JSON.stringify(parsed)}`);
+  }
+
+  return {
+    title: String(parsed.title).trim(),
+    description: parsed.description ? String(parsed.description).trim() : undefined,
+  };
+}
+
+function slugify(title) {
+  return title
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+function buildUniqueSlug(title) {
+  const base = slugify(title).replace(/-+$/, '');
+  return `${base}-${Date.now()}`;
+}
+
+async function buildVideoPrompt(config, finalPost) {
+  const skill = findSkillByRole('video-prompt');
+  const system =
+    `${skill.instructions}\n\n` +
+    'You are running in a fully automated, non-interactive pipeline: there is no user available to answer ' +
+    'clarifying questions. Resolve any ambiguity yourself with explicit, reasonable assumptions, and respond ' +
+    `with ONLY the final video prompt paragraph, ready to paste into a video generator, targeting a ` +
+    `${VIDEO_DURATION_SECONDS}-second 16:9 clip. No concept sentence, no headers, no alternatives, no meta-commentary.`;
+  const reply = await callModel(config, system, finalPost);
   return extractFencedBlock(reply);
 }
 
-async function runPostPipeline(rawPrompt, outputDir) {
+async function runPostWithVideoPipeline(rawPrompt, outputDir) {
   const config = getChatConfig();
 
   console.log('Improving prompt...');
@@ -240,16 +287,26 @@ async function runPostPipeline(rawPrompt, outputDir) {
   const postPath = path.join(outputDir, 'post.md');
   fs.writeFileSync(postPath, `${finalPost.trim()}\n`);
 
-  console.log('Building illustration prompt...');
-  const illustrationPrompt = await buildIllustrationPrompt(config, finalPost);
+  console.log('Building article metadata...');
+  const metadata = await buildArticleMetadata(config, finalPost);
+  const slug = buildUniqueSlug(metadata.title);
 
-  const imagePromptPath = path.join(outputDir, 'image-prompt.txt');
-  fs.writeFileSync(imagePromptPath, `${illustrationPrompt}\n`);
+  const metadataPath = path.join(outputDir, 'metadata.json');
+  fs.writeFileSync(
+    metadataPath,
+    `${JSON.stringify({ title: metadata.title, slug, description: metadata.description || null }, null, 2)}\n`
+  );
 
-  console.log('Generating image...');
-  const imageFiles = await generateImage(illustrationPrompt, outputDir);
+  console.log('Building video prompt...');
+  const videoPrompt = await buildVideoPrompt(config, finalPost);
 
-  return { finalPost, postPath, imagePromptPath, imageFiles };
+  const videoPromptPath = path.join(outputDir, 'video-prompt.txt');
+  fs.writeFileSync(videoPromptPath, `${videoPrompt}\n`);
+
+  console.log('Generating video...');
+  const videoFiles = await generateVideo(videoPrompt, outputDir, { duration: VIDEO_DURATION_SECONDS });
+
+  return { finalPost, postPath, metadataPath, videoPromptPath, videoFiles };
 }
 
 function listFiles(dir) {
@@ -267,14 +324,18 @@ async function processPromptFile(filePath) {
   const outputDir = path.join(OUTPUT_DIR, filename);
   fs.mkdirSync(outputDir, { recursive: true });
 
-  const { finalPost, postPath, imagePromptPath, imageFiles } = await runPostPipeline(rawPrompt, outputDir);
+  const { finalPost, postPath, metadataPath, videoPromptPath, videoFiles } = await runPostWithVideoPipeline(
+    rawPrompt,
+    outputDir
+  );
 
   console.log('\n--- Post ---\n');
   console.log(finalPost);
   console.log(`\nSaved post to: ${postPath}`);
-  console.log(`Saved image prompt to: ${imagePromptPath}`);
-  for (const file of imageFiles) {
-    console.log(`Saved image to: ${file}`);
+  console.log(`Saved metadata to: ${metadataPath}`);
+  console.log(`Saved video prompt to: ${videoPromptPath}`);
+  for (const file of videoFiles) {
+    console.log(`Saved video to: ${file}`);
   }
 
   const donePath = path.join(DONE_DIR, filename);

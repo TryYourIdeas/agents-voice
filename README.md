@@ -1,0 +1,138 @@
+# test-qwen-api
+
+Scripts that turn a rough topic into a finished post plus an AI-generated image or video, using Alibaba Cloud Model Studio (DashScope-compatible chat, image, and video generation) and optionally publishing the result to `tryyourideas.com`.
+
+## Setup
+
+```
+npm install
+```
+
+Requires Node.js with native TypeScript support (Node 23.6+; developed against Node 26) since `s3-upload.ts` is run directly with `node`.
+
+Create a `.env` file in the project root with the following variables:
+
+| Variable | Used by | Description |
+|---|---|---|
+| `ALIBABA_API_KEY` | image, video, chat | DashScope / Alibaba Cloud Model Studio API key |
+| `ALIBABA_API_BASE_URL` | image, video | Base URL for the image/video synthesis + task-status endpoints |
+| `ALIBABA_IMAGE_SYNTHESIS_PATH` | image | Path for the image-synthesis endpoint |
+| `ALIBABA_VIDEO_SYNTHESIS_PATH` | video | Path for the video-synthesis endpoint |
+| `ALIBABA_TASK_STATUS_PATH` | image, video | Path for polling async task status |
+| `ALIBABA_COMPATIBLE_BASE_URL` | chat | OpenAI-compatible base URL for chat completions |
+| `ALIBABA_CHAT_COMPLETIONS_PATH` | chat | Path for the chat completions endpoint |
+| `ALIBABA_CHAT_MODEL` | chat | Chat model name (e.g. `qwen3.8-flash`) |
+| `AWS_REGION` | s3 upload | AWS region for the S3 bucket |
+| `AWS_S3_BUCKET` | s3 upload | Bucket used to host uploaded images |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | s3 upload | AWS credentials (omit to fall back to the default AWS credential chain) |
+| `PUBLISH_POST_API_KEY` | post-with-image | Bearer token for `POST https://tryyourideas.com/api/admin/news` |
+| `PUBLISH_POST_AUTHOR` | post-with-image | Author name attached to published articles |
+
+## Scripts
+
+### `post-with-image.js` — post + image pipeline
+
+Processes queued prompt files into a finished post with an accompanying illustration, and (by default) publishes the result as a draft article.
+
+```
+node post-with-image.js [--no-post] [--image-only]
+```
+
+- `--no-post` — skip publishing; still generates and saves the post, metadata, and image(s).
+- `--image-only` — skip the whole post pipeline (prompt improvement, post writing, humanizing, metadata, publishing). The raw prompt file's text is used both to select and to feed the image-prompt skill(s) in place of a finished post, and only the resulting image(s) are generated and saved. Implies no publish, regardless of `--no-post`.
+
+**What it does, per queued prompt file (default, without `--image-only`):**
+1. Improves the raw prompt (`prompt-improver` skill).
+2. Writes the post (has access to a `fetch_url` tool for pulling in web content).
+3. Humanizes the draft (`humanizer` skill).
+4. Generates article metadata — `title`, `description`, and a unique SEO-friendly `slug` (`title-slug-<timestamp>`).
+5. **Selects which image-prompt skill(s) to use** from every skill declaring `category: image-prompt` (currently `post-illustration-prompt` and `funny-post-image-prompt`), based on the *original raw prompt text* — the chat model picks one skill in almost all cases, or both if the raw prompt clearly and explicitly calls for two distinct visual treatments (e.g. a serious cover image and a separate funny one). For each selected skill, builds an image prompt from the finished post and generates a 1:1 illustration (compressed to ≤900KB, see `image.js`).
+6. Unless `--no-post` is passed: if more than one image was generated, the chat model picks which one best fits the post's tone/content as the featured image; uploads that image to S3 and creates a **draft** article via `POST /admin/news` with `Authorization: Bearer $PUBLISH_POST_API_KEY`.
+
+**Queue:** drop a `.txt`/`.md` file with a raw prompt into `prompts/pending/`. The script moves it through `prompts/in-progress/` and finally `prompts/done/` as it's processed; any file left in `in-progress/` from an interrupted run is retried first on the next invocation.
+
+**Output:** for each processed file `prompts/pending/<name>`, results are written to `output/<name>/`:
+- `post.md` — the finished post (skipped with `--image-only`)
+- `metadata.json` — `{ title, slug, description }` (skipped with `--image-only`)
+- `image-prompt.txt` — the illustration-style image prompt (when `post-illustration-prompt` is selected)
+- `image-prompt-funny.txt` — the funny-style image prompt (when `funny-post-image-prompt` is selected)
+- `image-<timestamp>-0.(png|jpg)` / `image-funny-<timestamp>-0.(png|jpg)` — the corresponding generated image(s)
+
+### `post-with-video.js` — post + video pipeline
+
+Same pipeline as `post-with-image.js`, but generates a short video instead of an image, and does not publish anywhere.
+
+```
+node post-with-video.js
+```
+
+**What it does, per queued prompt file:**
+1. Improves the prompt, writes the post, humanizes it (same steps as above).
+2. Generates article metadata (`title`, `description`, `slug`) — saved for reference, not published.
+3. Builds a video prompt from the finished post (`post-video-prompt` skill) and generates a 10-second, 720P, 16:9 clip via `wan3.0-video-prime`.
+
+**Queue:** drop a prompt file into `video-prompts/pending/` (same pending → in-progress → done flow as above, in its own directory tree so it doesn't collide with the image pipeline's queue).
+
+**Output:** `output/<name>/post.md`, `metadata.json`, `video-prompt.txt`, and `video-<timestamp>.mp4`.
+
+### `generate-image.js` — one-off image generation
+
+Generates a single image directly from a prompt, skipping the whole post pipeline.
+
+```
+node generate-image.js "<prompt>"
+```
+
+- Defaults to `"generate the image of a boat"` if no prompt is given.
+- Saves into `output/`. Uses the same `image.js` module as `post-with-image.js` (1664×928, compressed to ≤900KB).
+
+### `generate-video.js` — one-off video generation
+
+Generates a single video directly from a prompt, skipping the whole post pipeline.
+
+```
+node generate-video.js "<prompt>" [duration]
+```
+
+- `duration` — optional integer seconds, clamped to `2`–`10` (default `5`). Must be the last argument.
+- Defaults to a sample sailing-boat prompt if none is given.
+- Saves into `output/`. Uses `video.js` (720P, 16:9, `wan3.0-video-prime`).
+
+### `s3-upload.ts` — manual S3 upload
+
+Uploads a local file to the configured S3 bucket and prints its public URL.
+
+```
+npx tsx s3-upload.ts <path-to-image> [s3-key]
+```
+
+- `s3-key` — optional object key; defaults to the file's basename.
+
+## Internal modules (not run directly)
+
+- `env.js` — tiny `.env` parser (`loadEnv`)
+- `skills.js` — dynamically scans every subdirectory of `skills/`, parses each `SKILL.md`'s frontmatter, and exposes:
+  - `findSkillByRole(role)` — looks up a single skill by its `role:` frontmatter field, not the directory name. Throws if no skill (or more than one) declares that role.
+  - `findSkillsByCategory(category)` — looks up every skill declaring a given `category:` frontmatter field (used for the image-prompt skill selection below). Throws if any matching skill is missing a `role`, or if two skills in the same category share a `role`.
+  - `readSkill(name)` — loads one skill by directory name directly.
+  - `listSkills()` — lists every skill's `name`/`description`.
+- `image.js` — DashScope image-synthesis client used by `generate-image.js` and `post-with-image.js`; also compresses output to ≤900KB
+- `video.js` — DashScope video-synthesis client used by `generate-video.js` and `post-with-video.js`
+- `s3.js` — CommonJS S3 upload helper (`uploadFile`) used by `post-with-image.js` to get a public image URL before publishing
+
+## Skills (`skills/`)
+
+Markdown instruction sets injected as system prompts. Both pipelines discover skills dynamically by scanning `skills/` — **not** by directory name, so a skill's folder can be renamed freely as long as its frontmatter is unchanged.
+
+Single-use steps (prompt improving, humanizing, video prompt) look up one skill by `role:` via `findSkillByRole`. Adding a new skill directory with `role: prompt-improver` (etc.) is picked up automatically on the next run; declaring a role that's already taken by another skill makes the pipeline fail fast with an "ambiguous role" error instead of silently guessing.
+
+The image-prompt step is different: `post-with-image.js` calls `findSkillsByCategory('image-prompt')` to gather *every* skill declaring `category: image-prompt`, then has the chat model pick one or more of their `role:`s based on the original raw prompt text (see the pipeline description above). Adding a new `category: image-prompt` skill directory makes it available as a third option automatically, with no code changes — as long as it also declares a unique `role:`.
+
+| Skill directory | `role:` | `category:` | Used by |
+|---|---|---|---|
+| `prompt-improver` | `prompt-improver` | — | both pipelines, to sharpen the raw prompt before writing |
+| `humanizer` | `humanizer` | — | both pipelines, to rewrite the draft post |
+| `post-illustration-prompt` | `image-prompt` | `image-prompt` | `post-with-image.js`, serious/illustration-style image prompt candidate |
+| `funny-post-image-prompt` | `image-prompt-funny` | `image-prompt` | `post-with-image.js`, funny/meme-style image prompt candidate |
+| `post-video-prompt` | `video-prompt` | — | `post-with-video.js`, to turn the post into a 10s 16:9 video prompt |
+| `didactic-video-prompt` | *(none)* | — | standalone; an educational-explainer video-prompt style (not wired into either pipeline) |

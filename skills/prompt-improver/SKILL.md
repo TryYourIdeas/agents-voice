@@ -1,5 +1,6 @@
 ---
 name: prompt-improver
+role: prompt-improver
 description: This skill enriches vague prompts with targeted research and clarification before execution. Should be used when a prompt is determined to be vague and requires systematic research, question generation, and execution guidance.
 ---
 

@@ -1,6 +1,8 @@
 ---
 name: funny-post-image-prompt
-description: Reads a post (LinkedIn, X/Twitter, Instagram, Facebook, blog post, newsletter, article, announcement) and writes a ready-to-paste prompt for an AI image generator (Midjourney, ChatGPT/DALL·E, Gemini/Imagen, Ideogram, Flux, Firefly, etc.) that produces a funny, illustration-style image built around the post's main idea. Use this skill whenever the user shares or pastes a post and asks for an image prompt, a funny/humorous/witty visual idea, a cartoon or meme-style concept, or "a prompt to generate an image for this post" — even if they only say "give me a prompt for a fun picture to go with this". Use it when the deliverable is the prompt text for another tool, not when the user wants Claude to draw the image itself.
+role: image-prompt-funny
+category: image-prompt
+description: Reads a post text and writes a ready-to-paste prompt for an AI image generator (Midjourney, ChatGPT/DALL·E, Gemini/Imagen, Ideogram, Flux, Firefly, etc.) that produces a funny, illustration-style image built around the post's main idea. Use this skill whenever the user shares or pastes a post and asks for an image prompt, a funny/humorous/witty visual idea, a cartoon or meme-style concept, or "a prompt to generate an image for this post" — even if they only say "give me a prompt for a fun picture to go with this". Use it when the deliverable is the prompt text for another tool, not when the user wants Claude to draw the image itself.
 ---
 
 # Funny Illustrated Image Prompt from a Post

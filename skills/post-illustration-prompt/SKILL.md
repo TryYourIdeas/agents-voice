@@ -1,5 +1,7 @@
 ---
 name: post-illustration
+role: image-prompt
+category: image-prompt
 description: Turn a post (blog post, LinkedIn/X/Instagram post, newsletter, article, announcement) into a ready-to-paste text-to-image prompt for a 512x512 illustration that captures the post's core idea, to feed into an image generation model (Midjourney, DALL-E / GPT Image, Imagen, Flux, Stable Diffusion, etc.). Use this skill whenever the user shares or links a post and wants an image prompt, illustration prompt, cover/thumbnail/featured-image idea, or "a prompt to generate a picture for this", even if they don't say "512x512" or name a model. Also use it when the user wants several prompt options for a post or wants to tweak a prompt made earlier.
 ---
 

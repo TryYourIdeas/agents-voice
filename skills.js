@@ -36,7 +36,7 @@ function parseFrontmatter(content) {
   return { meta, body: body.trim() };
 }
 
-function listSkills() {
+function loadSkills() {
   if (!fs.existsSync(SKILLS_DIR)) {
     return [];
   }
@@ -50,14 +50,22 @@ function listSkills() {
     if (!fs.existsSync(skillFile)) continue;
 
     const content = fs.readFileSync(skillFile, 'utf8');
-    const { meta } = parseFrontmatter(content);
+    const { meta, body } = parseFrontmatter(content);
     skills.push({
+      dir: entry.name,
       name: meta.name || entry.name,
       description: meta.description || '',
+      role: meta.role || undefined,
+      category: meta.category || undefined,
+      instructions: body,
     });
   }
 
   return skills;
+}
+
+function listSkills() {
+  return loadSkills().map(({ name, description }) => ({ name, description }));
 }
 
 function readSkill(name) {
@@ -71,4 +79,45 @@ function readSkill(name) {
   return { name: meta.name || name, description: meta.description || '', instructions: body };
 }
 
-module.exports = { listSkills, readSkill };
+function findSkillByRole(role) {
+  const matches = loadSkills().filter((skill) => skill.role === role);
+
+  if (matches.length === 0) {
+    throw new Error(`No skill in ${SKILLS_DIR} declares role: ${role}`);
+  }
+  if (matches.length > 1) {
+    const dirs = matches.map((skill) => skill.dir).join(', ');
+    throw new Error(`Multiple skills declare role "${role}": ${dirs}`);
+  }
+
+  const [skill] = matches;
+  return { name: skill.name, description: skill.description, instructions: skill.instructions };
+}
+
+function findSkillsByCategory(category) {
+  const matches = loadSkills().filter((skill) => skill.category === category);
+
+  if (matches.length === 0) {
+    throw new Error(`No skill in ${SKILLS_DIR} declares category: ${category}`);
+  }
+
+  const roles = new Set();
+  for (const skill of matches) {
+    if (!skill.role) {
+      throw new Error(`Skill "${skill.dir}" declares category "${category}" but no role`);
+    }
+    if (roles.has(skill.role)) {
+      throw new Error(`Multiple skills in category "${category}" declare role "${skill.role}"`);
+    }
+    roles.add(skill.role);
+  }
+
+  return matches.map((skill) => ({
+    role: skill.role,
+    name: skill.name,
+    description: skill.description,
+    instructions: skill.instructions,
+  }));
+}
+
+module.exports = { listSkills, readSkill, findSkillByRole, findSkillsByCategory };
