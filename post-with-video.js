@@ -374,15 +374,45 @@ async function processPromptFile(filePath) {
   console.log(`Moved prompt to: ${donePath}`);
 }
 
-async function runSocialPostOnly(postFilePath, postId) {
+function loadPostAndSlug(postDir) {
+  const resolvedDir = path.resolve(postDir);
+
+  if (!fs.existsSync(resolvedDir) || !fs.statSync(resolvedDir).isDirectory()) {
+    throw new Error(`Post directory not found: ${resolvedDir}`);
+  }
+
+  const postPath = path.join(resolvedDir, 'post.md');
+  if (!fs.existsSync(postPath)) {
+    throw new Error(`No post.md found in ${resolvedDir}`);
+  }
+
+  const metadataPath = path.join(resolvedDir, 'metadata.json');
+  if (!fs.existsSync(metadataPath)) {
+    throw new Error(`No metadata.json found in ${resolvedDir}`);
+  }
+
+  let metadata;
+  try {
+    metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf8'));
+  } catch (err) {
+    throw new Error(`Could not parse metadata.json in ${resolvedDir}: ${err.message}`);
+  }
+  if (!metadata.slug) {
+    throw new Error(`metadata.json in ${resolvedDir} is missing a "slug" field`);
+  }
+
+  const finalPost = fs.readFileSync(postPath, 'utf8').trim();
+  return { resolvedDir, finalPost, slug: metadata.slug };
+}
+
+async function runSocialPostOnly(postDir) {
   const config = getChatConfig();
-  const finalPost = fs.readFileSync(postFilePath, 'utf8').trim();
-  const postUrl = `${SITE_BASE_URL}/news/${postId}`;
+  const { resolvedDir, finalPost, slug } = loadPostAndSlug(postDir);
+  const postUrl = `${SITE_BASE_URL}/news/${slug}`;
 
   console.log('Building social post...');
   const socialPost = await buildSocialPost(config, finalPost, postUrl);
-  const outputDir = path.dirname(path.resolve(postFilePath));
-  const socialPostPath = writeSocialPostFile(outputDir, socialPost);
+  const socialPostPath = writeSocialPostFile(resolvedDir, socialPost);
 
   console.log('\n--- Social post ---\n');
   console.log(socialPost);
@@ -394,12 +424,11 @@ async function main() {
 
   const socialPostOnlyIndex = args.indexOf('--social-post-only');
   if (socialPostOnlyIndex !== -1) {
-    const postFilePath = args[socialPostOnlyIndex + 1];
-    const postId = args[socialPostOnlyIndex + 2];
-    if (!postFilePath || !postId) {
-      throw new Error('--social-post-only requires <path-to-post-file> <post-id>');
+    const postDir = args[socialPostOnlyIndex + 1];
+    if (!postDir) {
+      throw new Error('--social-post-only requires <path-to-post-directory>');
     }
-    await runSocialPostOnly(postFilePath, postId);
+    await runSocialPostOnly(postDir);
     return;
   }
 

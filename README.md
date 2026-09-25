@@ -37,12 +37,12 @@ Processes queued prompt files into a finished post with an accompanying illustra
 
 ```
 node post-with-image.js [--no-post] [--image-only]
-node post-with-image.js --social-post-only <path-to-post-file> <post-id>
+node post-with-image.js --social-post-only <path-to-post-directory>
 ```
 
 - `--no-post` — skip publishing; still generates and saves the post, metadata, image(s), and social post.
 - `--image-only` — skip the whole post pipeline (prompt improvement, post writing, humanizing, metadata, publishing, social post). The raw prompt file's text is used both to select and to feed the image-prompt skill(s) in place of a finished post, and only the resulting image(s) are generated and saved. Implies no publish, regardless of `--no-post`.
-- `--social-post-only <path-to-post-file> <post-id>` — skip the whole pipeline and the prompt queue; read an already-written post from `<path-to-post-file>`, condense it into a social post, and save it as `post-for-social-networks.md` next to that file. `<post-id>` is the article's slug (as used in its `https://www.tryyourideas.com/news/<post-id>` URL) and is only used to build the link appended to the social post.
+- `--social-post-only <path-to-post-directory>` — skip the whole pipeline and the prompt queue; read an already-written post and its slug from `<path-to-post-directory>/post.md` and `<path-to-post-directory>/metadata.json` (e.g. `./output/openai-agent-hacks-ausi-gov.md`), condense the post into a social post, and save it as `post-for-social-networks.md` in that same directory. The link appended to the social post is built from the `slug` field in `metadata.json`. Fails with a friendly error if the directory, `post.md`, or `metadata.json` is missing, or if `metadata.json` can't be parsed or has no `slug`.
 
 **What it does, per queued prompt file (default, without `--image-only`):**
 1. Improves the raw prompt (`prompt-improver` skill).
@@ -68,10 +68,10 @@ Same pipeline as `post-with-image.js`, but generates a short video instead of an
 
 ```
 node post-with-video.js
-node post-with-video.js --social-post-only <path-to-post-file> <post-id>
+node post-with-video.js --social-post-only <path-to-post-directory>
 ```
 
-- `--social-post-only <path-to-post-file> <post-id>` — same as the flag on `post-with-image.js`: skip the whole pipeline and the prompt queue, condense the post at `<path-to-post-file>` into a social post, and save it as `post-for-social-networks.md` next to that file, linking to `https://www.tryyourideas.com/news/<post-id>`.
+- `--social-post-only <path-to-post-directory>` — same as the flag on `post-with-image.js`: skip the whole pipeline and the prompt queue, read `post.md` and `metadata.json` from `<path-to-post-directory>`, condense the post into a social post, and save it as `post-for-social-networks.md` in that same directory.
 
 **What it does, per queued prompt file:**
 1. Improves the prompt, writes the post, humanizes it (same steps as above).
