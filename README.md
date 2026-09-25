@@ -24,6 +24,7 @@ Create a `.env` file in the project root with the following variables:
 | `ALIBABA_CHAT_MODEL` | chat | Chat model name (e.g. `qwen3.8-flash`) |
 | `AWS_REGION` | s3 upload | AWS region for the S3 bucket |
 | `AWS_S3_BUCKET` | s3 upload | Bucket used to host uploaded images |
+| `AWS_S3_BUCKET_DIRECTORY` | s3 upload | Optional key prefix (folder path) uploaded images are placed under within the bucket |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | s3 upload | AWS credentials (omit to fall back to the default AWS credential chain) |
 | `PUBLISH_POST_API_KEY` | post-with-image | Bearer token for `POST https://tryyourideas.com/api/admin/news` |
 | `PUBLISH_POST_AUTHOR` | post-with-image | Author name attached to published articles |
@@ -36,10 +37,12 @@ Processes queued prompt files into a finished post with an accompanying illustra
 
 ```
 node post-with-image.js [--no-post] [--image-only]
+node post-with-image.js --social-post-only <path-to-post-file> <post-id>
 ```
 
-- `--no-post` — skip publishing; still generates and saves the post, metadata, and image(s).
-- `--image-only` — skip the whole post pipeline (prompt improvement, post writing, humanizing, metadata, publishing). The raw prompt file's text is used both to select and to feed the image-prompt skill(s) in place of a finished post, and only the resulting image(s) are generated and saved. Implies no publish, regardless of `--no-post`.
+- `--no-post` — skip publishing; still generates and saves the post, metadata, image(s), and social post.
+- `--image-only` — skip the whole post pipeline (prompt improvement, post writing, humanizing, metadata, publishing, social post). The raw prompt file's text is used both to select and to feed the image-prompt skill(s) in place of a finished post, and only the resulting image(s) are generated and saved. Implies no publish, regardless of `--no-post`.
+- `--social-post-only <path-to-post-file> <post-id>` — skip the whole pipeline and the prompt queue; read an already-written post from `<path-to-post-file>`, condense it into a social post, and save it as `post-for-social-networks.md` next to that file. `<post-id>` is the article's slug (as used in its `https://www.tryyourideas.com/news/<post-id>` URL) and is only used to build the link appended to the social post.
 
 **What it does, per queued prompt file (default, without `--image-only`):**
 1. Improves the raw prompt (`prompt-improver` skill).
@@ -54,6 +57,7 @@ node post-with-image.js [--no-post] [--image-only]
 **Output:** for each processed file `prompts/pending/<name>`, results are written to `output/<name>/`:
 - `post.md` — the finished post (skipped with `--image-only`)
 - `metadata.json` — `{ title, slug, description }` (skipped with `--image-only`)
+- `post-for-social-networks.md` — a condensed, ≤500-word teaser version of the post for social networks, ending with a `See full post in https://www.tryyourideas.com/news/<slug>` link (skipped with `--image-only`)
 - `image-prompt.txt` — the illustration-style image prompt (when `post-illustration-prompt` is selected)
 - `image-prompt-funny.txt` — the funny-style image prompt (when `funny-post-image-prompt` is selected)
 - `image-<timestamp>-0.(png|jpg)` / `image-funny-<timestamp>-0.(png|jpg)` — the corresponding generated image(s)
@@ -64,16 +68,20 @@ Same pipeline as `post-with-image.js`, but generates a short video instead of an
 
 ```
 node post-with-video.js
+node post-with-video.js --social-post-only <path-to-post-file> <post-id>
 ```
+
+- `--social-post-only <path-to-post-file> <post-id>` — same as the flag on `post-with-image.js`: skip the whole pipeline and the prompt queue, condense the post at `<path-to-post-file>` into a social post, and save it as `post-for-social-networks.md` next to that file, linking to `https://www.tryyourideas.com/news/<post-id>`.
 
 **What it does, per queued prompt file:**
 1. Improves the prompt, writes the post, humanizes it (same steps as above).
 2. Generates article metadata (`title`, `description`, `slug`) — saved for reference, not published.
 3. Builds a video prompt from the finished post (`post-video-prompt` skill) and generates a 10-second, 720P, 16:9 clip via `wan3.0-video-prime`.
+4. Builds a condensed, ≤500-word social post ending with a `See full post in https://www.tryyourideas.com/news/<slug>` link.
 
 **Queue:** drop a prompt file into `video-prompts/pending/` (same pending → in-progress → done flow as above, in its own directory tree so it doesn't collide with the image pipeline's queue).
 
-**Output:** `output/<name>/post.md`, `metadata.json`, `video-prompt.txt`, and `video-<timestamp>.mp4`.
+**Output:** `output/<name>/post.md`, `metadata.json`, `video-prompt.txt`, `post-for-social-networks.md`, and `video-<timestamp>.mp4`.
 
 ### `generate-image.js` — one-off image generation
 

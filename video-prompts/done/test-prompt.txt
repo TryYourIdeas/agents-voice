@@ -1,0 +1,1 @@
+Write a short LinkedIn post about how shipping small, frequent releases beats big-bang launches for reducing risk.

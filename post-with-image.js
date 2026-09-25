@@ -13,6 +13,8 @@ const DONE_DIR = path.join(PROMPTS_DIR, 'done');
 const MAX_TOOL_ITERATIONS = 5;
 const MAX_FETCH_CHARS = 24000;
 const PUBLISH_BASE_URL = 'https://tryyourideas.com/api';
+const SITE_BASE_URL = 'https://www.tryyourideas.com';
+const SOCIAL_POST_MAX_WORDS = 500;
 
 const tools = [
   {
@@ -335,6 +337,31 @@ async function buildArticleMetadata(config, finalPost) {
   };
 }
 
+function limitWords(text, maxWords) {
+  const words = text.trim().split(/\s+/);
+  if (words.length <= maxWords) {
+    return text.trim();
+  }
+  return words.slice(0, maxWords).join(' ');
+}
+
+async function buildSocialPost(config, finalPost, postUrl) {
+  const system =
+    'You write short teaser versions of news articles for social networks (X/Twitter, LinkedIn, Facebook). ' +
+    `Given the full article text below, write a condensed, engaging version in no more than ${SOCIAL_POST_MAX_WORDS} ` +
+    'words that captures the key point and hooks the reader. Respond with ONLY the social post text — no ' +
+    'headers, no commentary, no markdown fences, no links or calls to action (a link will be appended separately).';
+  const reply = await callModel(config, system, finalPost);
+  const body = limitWords(extractFencedBlock(reply), SOCIAL_POST_MAX_WORDS);
+  return `${body}\n\nSee full post in ${postUrl}`;
+}
+
+function writeSocialPostFile(outputDir, socialPost) {
+  const socialPostPath = path.join(outputDir, 'post-for-social-networks.md');
+  fs.writeFileSync(socialPostPath, `${socialPost.trim()}\n`);
+  return socialPostPath;
+}
+
 function slugify(title) {
   return title
     .toLowerCase()
@@ -418,6 +445,11 @@ async function runPostPipeline(rawPrompt, outputDir, options = {}) {
     `${JSON.stringify({ title: metadata.title, slug, description: metadata.description || null }, null, 2)}\n`
   );
 
+  console.log('Building social post...');
+  const postUrl = `${SITE_BASE_URL}/news/${slug}`;
+  const socialPost = await buildSocialPost(config, finalPost, postUrl);
+  const socialPostPath = writeSocialPostFile(outputDir, socialPost);
+
   const images = await generateIllustratedImages(config, rawPrompt, finalPost, outputDir);
   const imagePromptPaths = images.map((image) => image.imagePromptPath);
   const imageFiles = images.flatMap((image) => image.imageFiles);
@@ -447,7 +479,7 @@ async function runPostPipeline(rawPrompt, outputDir, options = {}) {
     console.log(`Published article (draft): ${publishResult.article && publishResult.article.slug}`);
   }
 
-  return { finalPost, postPath, metadataPath, imagePromptPaths, imageFiles, publishResult };
+  return { finalPost, postPath, metadataPath, socialPostPath, imagePromptPaths, imageFiles, publishResult };
 }
 
 function listFiles(dir) {
@@ -465,7 +497,7 @@ async function processPromptFile(filePath, options = {}) {
   const outputDir = path.join(OUTPUT_DIR, filename);
   fs.mkdirSync(outputDir, { recursive: true });
 
-  const { finalPost, postPath, metadataPath, imagePromptPaths, imageFiles } = await runPostPipeline(
+  const { finalPost, postPath, metadataPath, socialPostPath, imagePromptPaths, imageFiles } = await runPostPipeline(
     rawPrompt,
     outputDir,
     options
@@ -476,6 +508,7 @@ async function processPromptFile(filePath, options = {}) {
     console.log(finalPost);
     console.log(`\nSaved post to: ${postPath}`);
     console.log(`Saved metadata to: ${metadataPath}`);
+    console.log(`Saved social post to: ${socialPostPath}`);
   }
   for (const file of imagePromptPaths) {
     console.log(`Saved image prompt to: ${file}`);
@@ -489,8 +522,35 @@ async function processPromptFile(filePath, options = {}) {
   console.log(`Moved prompt to: ${donePath}`);
 }
 
+async function runSocialPostOnly(postFilePath, postId) {
+  const config = getChatConfig();
+  const finalPost = fs.readFileSync(postFilePath, 'utf8').trim();
+  const postUrl = `${SITE_BASE_URL}/news/${postId}`;
+
+  console.log('Building social post...');
+  const socialPost = await buildSocialPost(config, finalPost, postUrl);
+  const outputDir = path.dirname(path.resolve(postFilePath));
+  const socialPostPath = writeSocialPostFile(outputDir, socialPost);
+
+  console.log('\n--- Social post ---\n');
+  console.log(socialPost);
+  console.log(`\nSaved social post to: ${socialPostPath}`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
+
+  const socialPostOnlyIndex = args.indexOf('--social-post-only');
+  if (socialPostOnlyIndex !== -1) {
+    const postFilePath = args[socialPostOnlyIndex + 1];
+    const postId = args[socialPostOnlyIndex + 2];
+    if (!postFilePath || !postId) {
+      throw new Error('--social-post-only requires <path-to-post-file> <post-id>');
+    }
+    await runSocialPostOnly(postFilePath, postId);
+    return;
+  }
+
   const imageOnly = args.includes('--image-only');
   const shouldPost = !imageOnly && !args.includes('--no-post');
   const options = { post: shouldPost, imageOnly };
