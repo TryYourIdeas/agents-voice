@@ -52,9 +52,9 @@ node post-with-image.js --social-post-only <path-to-post-directory>
 5. **Selects which image-prompt skill(s) to use** from every skill declaring `category: image-prompt` (currently `post-illustration-prompt` and `funny-post-image-prompt`), based on the *original raw prompt text* — the chat model picks one skill in almost all cases, or both if the raw prompt clearly and explicitly calls for two distinct visual treatments (e.g. a serious cover image and a separate funny one). For each selected skill, builds an image prompt from the finished post and generates a 1:1 illustration (compressed to ≤900KB, see `image.js`).
 6. Unless `--no-post` is passed: if more than one image was generated, the chat model picks which one best fits the post's tone/content as the featured image; uploads that image to S3 and creates a **draft** article via `POST /admin/news` with `Authorization: Bearer $PUBLISH_POST_API_KEY`.
 
-**Queue:** drop a `.txt`/`.md` file with a raw prompt into `prompts/pending/`. The script moves it through `prompts/in-progress/` and finally `prompts/done/` as it's processed; any file left in `in-progress/` from an interrupted run is retried first on the next invocation.
+**Queue:** drop a `.txt`/`.md` file with a raw prompt into `post-prompts/pending/`. The script moves it through `post-prompts/in-progress/` and finally `post-prompts/done/` as it's processed; any file left in `in-progress/` from an interrupted run is retried first on the next invocation.
 
-**Output:** for each processed file `prompts/pending/<name>`, results are written to `output/<name>/`:
+**Output:** for each processed file `post-prompts/pending/<name>`, results are written to `output/<name>/`:
 - `post.md` — the finished post (skipped with `--image-only`)
 - `metadata.json` — `{ title, slug, description }` (skipped with `--image-only`)
 - `post-for-social-networks.md` — a condensed, ≤500-word teaser version of the post for social networks, ending with a `See full post in https://www.tryyourideas.com/news/<slug>` link (skipped with `--image-only`)

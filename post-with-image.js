@@ -5,7 +5,7 @@ const { findSkillByRole, findSkillsByCategory } = require('./skills');
 const { generateImage } = require('./image');
 const { uploadFile } = require('./s3');
 
-const PROMPTS_DIR = path.join(__dirname, 'prompts');
+const PROMPTS_DIR = path.join(__dirname, 'post-prompts');
 const OUTPUT_DIR = path.join(__dirname, 'output');
 const PENDING_DIR = path.join(PROMPTS_DIR, 'pending');
 const IN_PROGRESS_DIR = path.join(PROMPTS_DIR, 'in-progress');
