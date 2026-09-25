@@ -4,7 +4,7 @@ const { loadEnv } = require('./env');
 const { findSkillByRole } = require('./skills');
 const { generateVideo } = require('./video');
 
-const PROMPTS_DIR = path.join(__dirname, 'video-prompts');
+const PROMPTS_DIR = path.join(__dirname, 'prompts-video');
 const OUTPUT_DIR = path.join(__dirname, 'output');
 const PENDING_DIR = path.join(PROMPTS_DIR, 'pending');
 const IN_PROGRESS_DIR = path.join(PROMPTS_DIR, 'in-progress');
