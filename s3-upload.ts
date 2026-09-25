@@ -45,7 +45,9 @@ async function uploadImage(filePath: string, key?: string): Promise<string> {
   }
 
   const client = getS3Client(env);
-  const objectKey = key || basename(filePath);
+  const directory = env.AWS_S3_BUCKET_DIRECTORY ? env.AWS_S3_BUCKET_DIRECTORY.replace(/^\/+|\/+$/g, '') : '';
+  const baseKey = key || basename(filePath);
+  const objectKey = directory ? `${directory}/${baseKey}` : baseKey;
   const body = readFileSync(filePath);
 
   await client.send(
