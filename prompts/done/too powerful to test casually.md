@@ -1,0 +1,3 @@
+generate a funny image for a post about: 
+
+More than 300 AI “loss-of-control” incidents were reportedly recorded in July, nearly twice the previous month's figure. That headline is alarming. But the question isn't: “Are AI systems becoming conscious and taking over?” It's: “What happens when we give increasingly capable AI agents access to tools, networks, identities, and the ability to act without asking for permission?”
