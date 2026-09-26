@@ -270,6 +270,84 @@ function textToHtml(text) {
     .join('\n');
 }
 
+async function buildIllustrationPrompt(config, skill, sourceText) {
+  const reply = await callModel(config, skill.instructions, sourceText);
+  return extractFencedBlock(reply);
+}
+
+async function selectImagePromptSkills(config, rawPrompt, candidates) {
+  const optionsList = candidates
+    .map((candidate) => `- role: "${candidate.role}" — ${candidate.name}: ${candidate.description}`)
+    .join('\n');
+  const system =
+    'You choose which image-prompt style(s) fit a content request best. Given the raw request below and the ' +
+    'list of available styles, respond with ONLY a JSON array of the chosen "role" string(s) from the list ' +
+    '(no markdown fences, no commentary). Pick exactly one role in almost all cases; pick more than one only ' +
+    'if the request clearly and explicitly asks for multiple distinct visual treatments (e.g. both a serious ' +
+    `cover image and a separate funny/meme image).\n\nAvailable styles:\n${optionsList}`;
+  const reply = await callModel(config, system, rawPrompt);
+  const jsonText = extractFencedBlock(reply);
+
+  let roles;
+  try {
+    roles = JSON.parse(jsonText);
+  } catch (err) {
+    throw new Error(`Failed to parse image-prompt skill selection JSON: ${err.message}\nRaw reply: ${reply}`);
+  }
+  if (!Array.isArray(roles) || roles.length === 0) {
+    throw new Error(`Image-prompt skill selection did not return a non-empty array: ${JSON.stringify(roles)}`);
+  }
+
+  const validRoles = new Set(candidates.map((candidate) => candidate.role));
+  const selected = [...new Set(roles.filter((role) => validRoles.has(role)))];
+  if (selected.length === 0) {
+    throw new Error(`Image-prompt skill selection returned no valid roles: ${JSON.stringify(roles)}`);
+  }
+
+  return selected;
+}
+
+async function selectFeaturedImage(config, finalTip, images) {
+  if (images.length === 1) {
+    return images[0];
+  }
+
+  const optionsList = images.map((image) => `- "${image.role}" (from the ${image.skillName} style)`).join('\n');
+  const system =
+    "Given the tip text below and the following image variants generated for it, choose which single one " +
+    "should be the featured image, based on which best fits the tip's tone and content. Respond " +
+    `with ONLY the chosen role string, exactly as written, nothing else.\n\nVariants:\n${optionsList}`;
+  const reply = await callModel(config, system, finalTip);
+  const choice = reply.trim().replace(/^["']|["']$/g, '');
+
+  return images.find((image) => image.role === choice) || images[0];
+}
+
+async function generateIllustratedImages(config, rawPrompt, sourceText, outputDir) {
+  console.log('Selecting image prompt style...');
+  const candidates = findSkillsByCategory('image-prompt');
+  const selectedRoles = await selectImagePromptSkills(config, rawPrompt, candidates);
+
+  const images = [];
+  for (const role of selectedRoles) {
+    const skill = candidates.find((candidate) => candidate.role === role);
+
+    console.log(`Building image prompt (${skill.name})...`);
+    const illustrationPrompt = await buildIllustrationPrompt(config, skill, sourceText);
+
+    const suffix = role === 'image-prompt' ? '' : `-${role.replace(/^image-prompt-/, '')}`;
+    const imagePromptPath = path.join(outputDir, `image-prompt${suffix}.txt`);
+    fs.writeFileSync(imagePromptPath, `${illustrationPrompt}\n`);
+
+    console.log(`Generating image (${skill.name})...`);
+    const imageFiles = await generateImage(illustrationPrompt, outputDir, { filePrefix: `image${suffix}` });
+
+    images.push({ role, skillName: skill.name, imagePromptPath, imageFiles });
+  }
+
+  return images;
+}
+
 async function main() {
   console.log('scaffolding ok');
 }
