@@ -489,7 +489,32 @@ async function processPromptFile(filePath, options = {}) {
 }
 
 async function main() {
-  console.log('scaffolding ok');
+  const args = process.argv.slice(2);
+
+  const imageOnly = args.includes('--image-only');
+  const shouldPost = !imageOnly && !args.includes('--no-post');
+  const options = { post: shouldPost, imageOnly };
+
+  fs.mkdirSync(PENDING_DIR, { recursive: true });
+  fs.mkdirSync(IN_PROGRESS_DIR, { recursive: true });
+  fs.mkdirSync(DONE_DIR, { recursive: true });
+
+  const leftoverInProgress = listFiles(IN_PROGRESS_DIR);
+  for (const filename of leftoverInProgress) {
+    await processPromptFile(path.join(IN_PROGRESS_DIR, filename), options);
+  }
+
+  const pendingFiles = listFiles(PENDING_DIR);
+  for (const filename of pendingFiles) {
+    const pendingPath = path.join(PENDING_DIR, filename);
+    const inProgressPath = path.join(IN_PROGRESS_DIR, filename);
+    fs.renameSync(pendingPath, inProgressPath);
+    await processPromptFile(inProgressPath, options);
+  }
+
+  if (leftoverInProgress.length === 0 && pendingFiles.length === 0) {
+    console.log('No prompts to process.');
+  }
 }
 
 main().catch((err) => {
