@@ -204,6 +204,72 @@ function extractFencedBlock(text) {
   return match ? match[1].trim() : text.trim();
 }
 
+async function improvePrompt(config, rawPrompt) {
+  const skill = findSkillByRole('prompt-improver');
+  const system =
+    `${skill.instructions}\n\n` +
+    'You are running in a fully automated, non-interactive pipeline: there is no user available to answer ' +
+    'clarifying questions and no research tools are available. Skip the question-asking phases entirely. ' +
+    'Instead, resolve any ambiguity yourself with explicit, reasonable assumptions, and respond with ONLY the ' +
+    'final, improved, execution-ready prompt describing the tip to write. No phase headers, no meta-commentary.';
+  return callModel(config, system, rawPrompt);
+}
+
+async function writeTip(config, improvedPrompt) {
+  const system =
+    'You are a skilled writer of short, practical tips for an audience learning to work with AI tools. ' +
+    'Write ONE concrete, actionable tip described by the brief below: a few sentences, at most one short ' +
+    'paragraph — not a full article. Use the fetch_url tool if the brief references a URL or needs current ' +
+    'information from the web. Respond with only the tip text, ready to publish — no title, no headers, ' +
+    'no bullet list of multiple tips.';
+  return callModelWithTools(config, system, improvedPrompt);
+}
+
+async function humanizeTip(config, tipText) {
+  const skill = findSkillByRole('humanizer');
+  const system =
+    `${skill.instructions}\n\n` +
+    'Invocation mode: Embedded mode. Output only the final rewritten text, nothing else.';
+  return callModel(config, system, tipText);
+}
+
+async function buildTipMetadata(config, finalTip) {
+  const system =
+    'You write a title for a short tip. Given the tip text below, respond with ONLY a JSON object ' +
+    '(no markdown fences, no commentary) with exactly this key: "title" (a concise, compelling title, ' +
+    'under 100 characters, no surrounding quotes). Do not invent facts that are not present in the tip.';
+  const reply = await callModel(config, system, finalTip);
+  const jsonText = extractFencedBlock(reply);
+
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch (err) {
+    throw new Error(`Failed to parse tip metadata JSON: ${err.message}\nRaw reply: ${reply}`);
+  }
+  if (!parsed.title) {
+    throw new Error(`Tip metadata missing title: ${JSON.stringify(parsed)}`);
+  }
+
+  return { title: String(parsed.title).trim() };
+}
+
+function textToHtml(text) {
+  return text
+    .trim()
+    .split(/\n\s*\n/)
+    .map((paragraph) => {
+      const escaped = paragraph
+        .trim()
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+      return `<p>${escaped}</p>`;
+    })
+    .join('\n');
+}
+
 async function main() {
   console.log('scaffolding ok');
 }
