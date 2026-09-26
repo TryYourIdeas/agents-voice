@@ -348,6 +348,51 @@ async function generateIllustratedImages(config, rawPrompt, sourceText, outputDi
   return images;
 }
 
+async function uploadTipImage(publishConfig, filePath) {
+  const buffer = fs.readFileSync(filePath);
+  const contentType = path.extname(filePath).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
+
+  const form = new FormData();
+  form.append('file', new Blob([buffer], { type: contentType }), path.basename(filePath));
+
+  const response = await fetch(`${publishConfig.baseUrl}/admin/tips/upload-image`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${publishConfig.apiKey}`,
+    },
+    body: form,
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Tip image upload failed (${response.status}): ${text}`);
+  }
+
+  const result = await response.json();
+  if (!result.url) {
+    throw new Error(`Tip image upload response missing "url": ${JSON.stringify(result)}`);
+  }
+  return result.url;
+}
+
+async function publishTip(publishConfig, tip) {
+  const response = await fetch(`${publishConfig.baseUrl}/admin/tips`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${publishConfig.apiKey}`,
+    },
+    body: JSON.stringify(tip),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Publish tip request failed (${response.status}): ${text}`);
+  }
+
+  return response.json();
+}
+
 async function main() {
   console.log('scaffolding ok');
 }
