@@ -1,0 +1,214 @@
+const fs = require('fs');
+const path = require('path');
+const { loadEnv } = require('./env');
+const { findSkillByRole, findSkillsByCategory } = require('./skills');
+const { generateImage } = require('./image');
+
+const PROMPTS_DIR = path.join(__dirname, 'prompts-tip');
+const OUTPUT_DIR = path.join(__dirname, 'output');
+const PENDING_DIR = path.join(PROMPTS_DIR, 'pending');
+const IN_PROGRESS_DIR = path.join(PROMPTS_DIR, 'in-progress');
+const DONE_DIR = path.join(PROMPTS_DIR, 'done');
+const MAX_TOOL_ITERATIONS = 5;
+const MAX_FETCH_CHARS = 24000;
+const PUBLISH_BASE_URL = 'https://tryyourideas.com/api';
+
+const tools = [
+  {
+    type: 'function',
+    function: {
+      name: 'fetch_url',
+      description:
+        'Fetch the contents of a URL over HTTP(S) and return it as plain text (HTML is stripped of tags). ' +
+        `Content longer than ${MAX_FETCH_CHARS} characters is truncated (see the "truncated" field). ` +
+        'This is expected for long pages: work with the text you get back rather than searching for mirrors, ' +
+        'proxies, or alternate sources to retrieve the rest.',
+      parameters: {
+        type: 'object',
+        properties: {
+          url: {
+            type: 'string',
+            description: 'The fully-qualified URL to fetch, e.g. https://example.com',
+          },
+        },
+        required: ['url'],
+      },
+    },
+  },
+];
+
+function htmlToText(html) {
+  return html
+    .replace(/<(script|style|head|noscript)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n\n')
+    .trim();
+}
+
+async function fetchUrl(url) {
+  console.log(`  [fetch_url] GET ${url}`);
+  const response = await fetch(url);
+  const raw = await response.text();
+  const contentType = response.headers.get('content-type') || '';
+  const text = contentType.includes('html') ? htmlToText(raw) : raw;
+
+  const truncated = text.length > MAX_FETCH_CHARS;
+  console.log(`  [fetch_url] <- status ${response.status}, ${text.length} chars${truncated ? ' (truncated)' : ''}`);
+  return JSON.stringify({
+    status: response.status,
+    truncated,
+    content: truncated ? text.slice(0, MAX_FETCH_CHARS) : text,
+  });
+}
+
+async function callToolFunction(name, argsJson) {
+  const args = argsJson ? JSON.parse(argsJson) : {};
+  if (name === 'fetch_url') {
+    return fetchUrl(args.url);
+  }
+  throw new Error(`Unknown tool: ${name}`);
+}
+
+function getChatConfig() {
+  const env = loadEnv(path.join(__dirname, '.env'));
+  const apiKey = env.ALIBABA_API_KEY;
+  const baseUrl = env.ALIBABA_COMPATIBLE_BASE_URL;
+  const completionsPath = env.ALIBABA_CHAT_COMPLETIONS_PATH;
+  const model = env.ALIBABA_CHAT_MODEL;
+
+  if (!apiKey) {
+    throw new Error('ALIBABA_API_KEY not found in .env');
+  }
+  if (!baseUrl) {
+    throw new Error('ALIBABA_COMPATIBLE_BASE_URL not found in .env');
+  }
+  if (!completionsPath) {
+    throw new Error('ALIBABA_CHAT_COMPLETIONS_PATH not found in .env');
+  }
+  if (!model) {
+    throw new Error('ALIBABA_CHAT_MODEL not found in .env');
+  }
+
+  return { apiKey, baseUrl, completionsPath, model };
+}
+
+function getPublishConfig() {
+  const env = loadEnv(path.join(__dirname, '.env'));
+  const apiKey = env.PUBLISH_POST_API_KEY;
+
+  if (!apiKey) {
+    throw new Error('PUBLISH_POST_API_KEY not found in .env');
+  }
+
+  return { apiKey, baseUrl: PUBLISH_BASE_URL };
+}
+
+async function callModel(config, systemContent, userContent) {
+  const response = await fetch(`${config.baseUrl}${config.completionsPath}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${config.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages: [
+        { role: 'system', content: systemContent },
+        { role: 'user', content: userContent },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Chat request failed (${response.status}): ${text}`);
+  }
+
+  const result = await response.json();
+  const message = result.choices && result.choices[0] && result.choices[0].message;
+  if (!message || !message.content) {
+    throw new Error(`Unexpected response: ${JSON.stringify(result)}`);
+  }
+
+  return message.content;
+}
+
+async function callModelWithTools(config, systemContent, userContent) {
+  const messages = [
+    { role: 'system', content: systemContent },
+    { role: 'user', content: userContent },
+  ];
+
+  for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
+    console.log(`  [tool loop] iteration ${iteration + 1}/${MAX_TOOL_ITERATIONS}`);
+    const response = await fetch(`${config.baseUrl}${config.completionsPath}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify({ model: config.model, messages, tools }),
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Chat request failed (${response.status}): ${text}`);
+    }
+
+    const result = await response.json();
+    const message = result.choices && result.choices[0] && result.choices[0].message;
+    if (!message) {
+      throw new Error(`Unexpected response: ${JSON.stringify(result)}`);
+    }
+
+    if (!message.tool_calls || message.tool_calls.length === 0) {
+      console.log('  [tool loop] model returned a final answer, no more tool calls');
+      return message.content;
+    }
+
+    messages.push(message);
+
+    for (const toolCall of message.tool_calls) {
+      const { name, arguments: argsJson } = toolCall.function;
+      console.log(`  [tool loop] model called ${name}(${argsJson})`);
+      let toolResult;
+      try {
+        toolResult = await callToolFunction(name, argsJson);
+      } catch (err) {
+        console.log(`  [tool loop] ${name} failed: ${err.message}`);
+        toolResult = JSON.stringify({ error: err.message });
+      }
+      messages.push({
+        role: 'tool',
+        tool_call_id: toolCall.id,
+        content: toolResult,
+      });
+    }
+  }
+
+  throw new Error(`Exceeded ${MAX_TOOL_ITERATIONS} tool-calling iterations without a final answer`);
+}
+
+function extractFencedBlock(text) {
+  const match = text.match(/```[a-zA-Z]*\n([\s\S]*?)```/);
+  return match ? match[1].trim() : text.trim();
+}
+
+async function main() {
+  console.log('scaffolding ok');
+}
+
+main().catch((err) => {
+  console.error('Error:', err.message);
+  process.exit(1);
+});
