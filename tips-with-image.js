@@ -393,6 +393,101 @@ async function publishTip(publishConfig, tip) {
   return response.json();
 }
 
+async function runTipPipeline(rawPrompt, outputDir, options = {}) {
+  const config = getChatConfig();
+
+  if (options.imageOnly) {
+    const images = await generateIllustratedImages(config, rawPrompt, rawPrompt, outputDir);
+
+    return {
+      imagePromptPaths: images.map((image) => image.imagePromptPath),
+      imageFiles: images.flatMap((image) => image.imageFiles),
+    };
+  }
+
+  console.log('Improving prompt...');
+  const improvedPrompt = await improvePrompt(config, rawPrompt);
+
+  console.log('Writing tip...');
+  const draftTip = await writeTip(config, improvedPrompt);
+
+  console.log('Humanizing tip...');
+  const finalTip = await humanizeTip(config, draftTip);
+
+  const tipPath = path.join(outputDir, 'tip.md');
+  fs.writeFileSync(tipPath, `${finalTip.trim()}\n`);
+
+  console.log('Building tip metadata...');
+  const metadata = await buildTipMetadata(config, finalTip);
+
+  const metadataPath = path.join(outputDir, 'tip-metadata.json');
+  fs.writeFileSync(metadataPath, `${JSON.stringify({ title: metadata.title }, null, 2)}\n`);
+
+  const images = await generateIllustratedImages(config, rawPrompt, finalTip, outputDir);
+  const imagePromptPaths = images.map((image) => image.imagePromptPath);
+  const imageFiles = images.flatMap((image) => image.imageFiles);
+
+  let publishResult;
+  if (options.post !== false) {
+    console.log('Publishing tip...');
+    const publishConfig = getPublishConfig();
+    const featured = await selectFeaturedImage(config, finalTip, images);
+
+    console.log('Uploading tip image...');
+    const imageUrl = await uploadTipImage(publishConfig, featured.imageFiles[0]);
+
+    const tip = {
+      title: metadata.title,
+      bodyHtml: textToHtml(finalTip),
+      image: imageUrl,
+    };
+
+    publishResult = await publishTip(publishConfig, tip);
+    console.log(`Published tip (draft): ${publishResult.tip && publishResult.tip.title}`);
+  }
+
+  return { finalTip, tipPath, metadataPath, imagePromptPaths, imageFiles, publishResult };
+}
+
+function listFiles(dir) {
+  return fs
+    .readdirSync(dir)
+    .filter((name) => fs.statSync(path.join(dir, name)).isFile())
+    .sort();
+}
+
+async function processPromptFile(filePath, options = {}) {
+  const filename = path.basename(filePath);
+  console.log(`\n=== Processing ${filename} ===`);
+
+  const rawPrompt = fs.readFileSync(filePath, 'utf8').trim();
+  const outputDir = path.join(OUTPUT_DIR, filename);
+  fs.mkdirSync(outputDir, { recursive: true });
+
+  const { finalTip, tipPath, metadataPath, imagePromptPaths, imageFiles } = await runTipPipeline(
+    rawPrompt,
+    outputDir,
+    options
+  );
+
+  if (finalTip) {
+    console.log('\n--- Tip ---\n');
+    console.log(finalTip);
+    console.log(`\nSaved tip to: ${tipPath}`);
+    console.log(`Saved metadata to: ${metadataPath}`);
+  }
+  for (const file of imagePromptPaths) {
+    console.log(`Saved image prompt to: ${file}`);
+  }
+  for (const file of imageFiles) {
+    console.log(`Saved image to: ${file}`);
+  }
+
+  const donePath = path.join(DONE_DIR, filename);
+  fs.renameSync(filePath, donePath);
+  console.log(`Moved prompt to: ${donePath}`);
+}
+
 async function main() {
   console.log('scaffolding ok');
 }
