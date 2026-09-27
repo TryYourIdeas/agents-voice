@@ -42,7 +42,7 @@ node post-with-image.js --social-post-only <path-to-post-directory>
 
 - `--no-post` — skip publishing; still generates and saves the post, metadata, image(s), and social post.
 - `--image-only` — skip the whole post pipeline (prompt improvement, post writing, humanizing, metadata, publishing, social post). The raw prompt file's text is used both to select and to feed the image-prompt skill(s) in place of a finished post, and only the resulting image(s) are generated and saved. Implies no publish, regardless of `--no-post`.
-- `--social-post-only <path-to-post-directory>` — skip the whole pipeline and the prompt queue; read an already-written post and its slug from `<path-to-post-directory>/post.md` and `<path-to-post-directory>/metadata.json` (e.g. `./output/openai-agent-hacks-ausi-gov.md`), condense the post into a social post, and save it as `post-for-social-networks.md` in that same directory. The link appended to the social post is built from the `slug` field in `metadata.json`. Fails with a friendly error if the directory, `post.md`, or `metadata.json` is missing, or if `metadata.json` can't be parsed or has no `slug`.
+- `--social-post-only <path-to-post-directory>` — skip the whole pipeline and the prompt queue; read an already-written post and its slug from `<path-to-post-directory>/post.md` and `<path-to-post-directory>/metadata.json` (e.g. `./prompts-post/output/openai-agent-hacks-ausi-gov.md`), condense the post into a social post, and save it as `post-for-social-networks.md` in that same directory. The link appended to the social post is built from the `slug` field in `metadata.json`. Fails with a friendly error if the directory, `post.md`, or `metadata.json` is missing, or if `metadata.json` can't be parsed or has no `slug`.
 
 **What it does, per queued prompt file (default, without `--image-only`):**
 1. Improves the raw prompt (`prompt-improver` skill).
@@ -54,7 +54,7 @@ node post-with-image.js --social-post-only <path-to-post-directory>
 
 **Queue:** drop a `.txt`/`.md` file with a raw prompt into `prompts-post/pending/`. The script moves it through `prompts-post/in-progress/` and finally `prompts-post/done/` as it's processed; any file left in `in-progress/` from an interrupted run is retried first on the next invocation.
 
-**Output:** for each processed file `prompts-post/pending/<name>`, results are written to `output/<name>/`:
+**Output:** for each processed file `prompts-post/pending/<name>`, results are written to `prompts-post/output/<name>/`:
 - `post.md` — the finished post (skipped with `--image-only`)
 - `metadata.json` — `{ title, slug, description }` (skipped with `--image-only`)
 - `post-for-social-networks.md` — a condensed, ≤500-word teaser version of the post for social networks, ending with a `See full post in https://www.tryyourideas.com/news/<slug>` link (skipped with `--image-only`)
@@ -81,7 +81,7 @@ node post-with-video.js --social-post-only <path-to-post-directory>
 
 **Queue:** drop a prompt file into `prompts-video/pending/` (same pending → in-progress → done flow as above, in its own directory tree so it doesn't collide with the image pipeline's queue).
 
-**Output:** `output/<name>/post.md`, `metadata.json`, `video-prompt.txt`, `post-for-social-networks.md`, and `video-<timestamp>.mp4`.
+**Output:** `prompts-video/output/<name>/post.md`, `metadata.json`, `video-prompt.txt`, `post-for-social-networks.md`, and `video-<timestamp>.mp4`.
 
 ### `tips-with-image.js` — tip + image pipeline
 
@@ -116,7 +116,7 @@ it through `prompts-tip/in-progress/` and finally `prompts-tip/done/` as it's pr
 left in `in-progress/` from an interrupted run is retried first on the next invocation.
 
 **Output:** for each processed file `prompts-tip/pending/<name>`, results are written to
-`output/<name>/`:
+`prompts-tip/output/<name>/`:
 - `tip.md` — the finished tip text (skipped with `--image-only`)
 - `tip-metadata.json` — `{ title }` (skipped with `--image-only`)
 - `image-prompt.txt` — the illustration-style image prompt (when `post-illustration-prompt` is
