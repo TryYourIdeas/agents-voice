@@ -26,7 +26,7 @@ Create a `.env` file in the project root with the following variables:
 | `AWS_S3_BUCKET` | s3 upload | Bucket used to host uploaded images |
 | `AWS_S3_BUCKET_DIRECTORY` | s3 upload | Optional key prefix (folder path) uploaded images are placed under within the bucket |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | s3 upload | AWS credentials (omit to fall back to the default AWS credential chain) |
-| `PUBLISH_POST_API_KEY` | post-with-image | Bearer token for `POST https://tryyourideas.com/api/admin/news` |
+| `PUBLISH_POST_API_KEY` | post-with-image, tips-with-image | Bearer token for `POST https://tryyourideas.com/api/admin/news` and the `/admin/tips*` routes (same admin API key is valid on every `/api/admin/*` route) |
 | `PUBLISH_POST_AUTHOR` | post-with-image | Author name attached to published articles |
 
 ## Scripts
@@ -82,6 +82,49 @@ node post-with-video.js --social-post-only <path-to-post-directory>
 **Queue:** drop a prompt file into `prompts-video/pending/` (same pending → in-progress → done flow as above, in its own directory tree so it doesn't collide with the image pipeline's queue).
 
 **Output:** `output/<name>/post.md`, `metadata.json`, `video-prompt.txt`, `post-for-social-networks.md`, and `video-<timestamp>.mp4`.
+
+### `tips-with-image.js` — tip + image pipeline
+
+Processes queued prompt files into a short, practical tip with an accompanying illustration, and
+(by default) publishes the result as a draft tip via the `home` project's Tips API
+(`POST /admin/tips`, on the same host and using the same admin bearer token as
+`post-with-image.js`'s news publishing).
+
+```
+node tips-with-image.js [--no-post] [--image-only]
+```
+
+- `--no-post` — skip publishing; still generates and saves the tip text, metadata, and image.
+- `--image-only` — skip the whole tip pipeline (prompt improvement, tip writing, humanizing,
+  metadata, publishing). The raw prompt file's text is used both to select and to feed the
+  image-prompt skill(s) in place of a finished tip, and only the resulting image(s) are generated
+  and saved. Implies no publish, regardless of `--no-post`.
+
+**What it does, per queued prompt file (default, without `--image-only`):**
+1. Improves the raw prompt (`prompt-improver` skill).
+2. Writes a short, concrete tip (has access to a `fetch_url` tool for pulling in web content).
+3. Humanizes the draft (`humanizer` skill).
+4. Generates the tip's `title`.
+5. Selects and runs image-prompt skill(s) the same way `post-with-image.js` does, generating a
+   1:1 illustration for the tip.
+6. Unless `--no-post` is passed: if more than one image was generated, the chat model picks the
+   featured one; uploads it via `POST /admin/tips/upload-image`, then creates the tip (`draft`
+   status) via `POST /admin/tips` with `Authorization: Bearer $PUBLISH_POST_API_KEY`.
+
+**Queue:** drop a `.txt`/`.md` file with a raw prompt into `prompts-tip/pending/`. The script moves
+it through `prompts-tip/in-progress/` and finally `prompts-tip/done/` as it's processed; any file
+left in `in-progress/` from an interrupted run is retried first on the next invocation.
+
+**Output:** for each processed file `prompts-tip/pending/<name>`, results are written to
+`output/<name>/`:
+- `tip.md` — the finished tip text (skipped with `--image-only`)
+- `tip-metadata.json` — `{ title }` (skipped with `--image-only`)
+- `image-prompt.txt` — the illustration-style image prompt (when `post-illustration-prompt` is
+  selected)
+- `image-prompt-funny.txt` — the funny-style image prompt (when `funny-post-image-prompt` is
+  selected)
+- `image-<timestamp>-0.(png|jpg)` / `image-funny-<timestamp>-0.(png|jpg)` — the corresponding
+  generated image(s)
 
 ### `generate-image.js` — one-off image generation
 
