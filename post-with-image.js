@@ -272,20 +272,22 @@ async function selectImagePromptSkills(config, rawPrompt, candidates) {
   const reply = await callModel(config, system, rawPrompt);
   const jsonText = extractFencedBlock(reply);
 
+  // A bad or empty selection must not abort a run whose post is already written: fall back to the standard style.
+  const fallbackRole = (candidates.find((candidate) => candidate.role === 'image-prompt') || candidates[0]).role;
+
   let roles;
   try {
     roles = JSON.parse(jsonText);
   } catch (err) {
-    throw new Error(`Failed to parse image-prompt skill selection JSON: ${err.message}\nRaw reply: ${reply}`);
-  }
-  if (!Array.isArray(roles) || roles.length === 0) {
-    throw new Error(`Image-prompt skill selection did not return a non-empty array: ${JSON.stringify(roles)}`);
+    console.log(`  [image-prompt] could not parse style selection (${err.message}); raw reply: ${reply.trim()}`);
+    return [fallbackRole];
   }
 
   const validRoles = new Set(candidates.map((candidate) => candidate.role));
-  const selected = [...new Set(roles.filter((role) => validRoles.has(role)))];
+  const selected = Array.isArray(roles) ? [...new Set(roles.filter((role) => validRoles.has(role)))] : [];
   if (selected.length === 0) {
-    throw new Error(`Image-prompt skill selection returned no valid roles: ${JSON.stringify(roles)}`);
+    console.log(`  [image-prompt] no valid style selected (reply: ${reply.trim()}); falling back to ${fallbackRole}`);
+    return [fallbackRole];
   }
 
   return selected;
