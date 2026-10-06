@@ -82,6 +82,26 @@ async function callToolFunction(name, argsJson) {
   throw new Error(`Unknown tool: ${name}`);
 }
 
+const CHAT_REQUEST_ATTEMPTS = 3;
+const CHAT_RETRY_BASE_DELAY_MS = 2000;
+
+// Retries only network-level failures (fetch throws, e.g. "fetch failed"); HTTP error responses are returned as-is.
+async function fetchChatWithRetry(url, options) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(url, options);
+    } catch (err) {
+      const cause = err.cause ? ` (${err.cause.code || err.cause.message})` : '';
+      if (attempt >= CHAT_REQUEST_ATTEMPTS) {
+        throw new Error(`${err.message}${cause} after ${attempt} attempts`);
+      }
+      const delayMs = CHAT_RETRY_BASE_DELAY_MS * attempt;
+      console.log(`  [chat] network error${cause}, retrying in ${delayMs}ms (attempt ${attempt}/${CHAT_REQUEST_ATTEMPTS})`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
 function getChatConfig() {
   const env = loadEnv(path.join(__dirname, '.env'));
   const apiKey = env.ALIBABA_API_KEY;
@@ -117,7 +137,7 @@ function getPublishConfig() {
 }
 
 async function callModel(config, systemContent, userContent) {
-  const response = await fetch(`${config.baseUrl}${config.completionsPath}`, {
+  const response = await fetchChatWithRetry(`${config.baseUrl}${config.completionsPath}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -167,7 +187,7 @@ async function callModelWithTools(config, systemContent, userContent) {
       console.log(`  [tool loop] iteration ${iteration + 1}/${MAX_TOOL_ITERATIONS}`);
     }
 
-    const response = await fetch(`${config.baseUrl}${config.completionsPath}`, {
+    const response = await fetchChatWithRetry(`${config.baseUrl}${config.completionsPath}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
