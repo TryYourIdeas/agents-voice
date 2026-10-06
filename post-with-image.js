@@ -10,7 +10,7 @@ const OUTPUT_DIR = path.join(PROMPTS_DIR, 'output');
 const PENDING_DIR = path.join(PROMPTS_DIR, 'pending');
 const IN_PROGRESS_DIR = path.join(PROMPTS_DIR, 'in-progress');
 const DONE_DIR = path.join(PROMPTS_DIR, 'done');
-const MAX_TOOL_ITERATIONS = 5;
+const MAX_TOOL_ITERATIONS = 15;
 const MAX_FETCH_CHARS = 24000;
 const PUBLISH_BASE_URL = 'https://tryyourideas.com/api';
 const SITE_BASE_URL = 'https://www.tryyourideas.com';
@@ -152,15 +152,28 @@ async function callModelWithTools(config, systemContent, userContent) {
     { role: 'user', content: userContent },
   ];
 
-  for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
-    console.log(`  [tool loop] iteration ${iteration + 1}/${MAX_TOOL_ITERATIONS}`);
+  // The last round is tool-free: once the research budget is spent, the model must write the answer
+  // from what it has already gathered instead of failing the whole run.
+  for (let iteration = 0; iteration <= MAX_TOOL_ITERATIONS; iteration++) {
+    const isFinalRound = iteration === MAX_TOOL_ITERATIONS;
+    if (isFinalRound) {
+      console.log(`  [tool loop] tool budget (${MAX_TOOL_ITERATIONS}) exhausted, requesting final answer without tools`);
+      messages.push({
+        role: 'user',
+        content: 'You have used all available tool calls. Do not request any more tools. Write the complete ' +
+          'response now using only the information already gathered.',
+      });
+    } else {
+      console.log(`  [tool loop] iteration ${iteration + 1}/${MAX_TOOL_ITERATIONS}`);
+    }
+
     const response = await fetch(`${config.baseUrl}${config.completionsPath}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${config.apiKey}`,
       },
-      body: JSON.stringify({ model: config.model, messages, tools }),
+      body: JSON.stringify({ model: config.model, messages, tools: isFinalRound ? undefined : tools }),
     });
 
     if (!response.ok) {
@@ -175,8 +188,15 @@ async function callModelWithTools(config, systemContent, userContent) {
     }
 
     if (!message.tool_calls || message.tool_calls.length === 0) {
+      if (!message.content) {
+        throw new Error(`Empty final answer: ${JSON.stringify(result)}`);
+      }
       console.log('  [tool loop] model returned a final answer, no more tool calls');
       return message.content;
+    }
+
+    if (isFinalRound) {
+      throw new Error(`Model requested tools after the final round: ${JSON.stringify(message.tool_calls)}`);
     }
 
     messages.push(message);
@@ -199,7 +219,7 @@ async function callModelWithTools(config, systemContent, userContent) {
     }
   }
 
-  throw new Error(`Exceeded ${MAX_TOOL_ITERATIONS} tool-calling iterations without a final answer`);
+  throw new Error('Tool loop ended without a final answer');
 }
 
 function extractFencedBlock(text) {
