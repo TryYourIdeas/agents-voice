@@ -5,6 +5,7 @@ import { PROMPT_TYPES, TYPES, slugifyName, type PromptType, type RunOptions } fr
 const props = defineProps<{ disabled?: boolean; error?: string }>()
 const emit = defineEmits<{
   submit: [payload: { type: PromptType; name: string; prompt: string; options: RunOptions }]
+  resume: [payload: { type: PromptType; options: RunOptions }]
 }>()
 
 const type = ref<PromptType>('post-image')
@@ -13,21 +14,43 @@ const prompt = ref('')
 const noPost = ref(false)
 const imageOnly = ref(false)
 const queued = ref<string[]>([])
+const interrupted = ref<string[]>([])
 
 const def = computed(() => TYPES[type.value])
 const slug = computed(() => slugifyName(name.value))
 const valid = computed(() => !!slug.value && !!prompt.value.trim())
 
+async function refreshQueue(t: PromptType) {
+    const q = await $fetch<{ pending: string[]; interrupted: string[] }>('/api/queue', { query: { type: t } }).catch(
+      () => ({ pending: [], interrupted: [] }),
+    )
+    queued.value = q.pending
+    interrupted.value = q.interrupted
+}
+
 watch(
   type,
-  async (t) => {
-    queued.value = (await $fetch<{ queued: string[] }>('/api/queue', { query: { type: t } }).catch(() => ({ queued: [] }))).queued
+  (t) => {
+    refreshQueue(t)
     if (!TYPES[t].supportsNoPost) noPost.value = false
     if (!TYPES[t].supportsImageOnly) imageOnly.value = false
   },
   { immediate: true },
 )
 watch(imageOnly, (v) => v && (noPost.value = false))
+
+// Refresh the lists when a run ends, since it moves files between the folders
+watch(
+  () => props.disabled,
+  (now, before) => {
+    if (before && !now) refreshQueue(type.value)
+  },
+)
+
+function resume() {
+  if (props.disabled) return
+  emit('resume', { type: type.value, options: { noPost: noPost.value, imageOnly: imageOnly.value } })
+}
 
 function submit() {
   if (!valid.value || props.disabled) return
@@ -94,6 +117,17 @@ function submit() {
     </fieldset>
     <p v-else class="text-sm text-slate-500">This type has no options: it never publishes.</p>
 
+    <div v-if="interrupted.length" class="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">
+      <p>Interrupted, not finished: {{ interrupted.join(', ') }}</p>
+      <button
+        type="button"
+        :disabled="disabled"
+        class="mt-2 rounded-lg border border-sky-600 px-3 py-1 font-medium text-sky-800 disabled:cursor-not-allowed disabled:opacity-50"
+        @click="resume"
+      >
+        Resume interrupted
+      </button>
+    </div>
     <p v-if="queued.length" role="status" class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
       {{ queued.length }} other prompt(s) already queued will also be processed in this run: {{ queued.join(', ') }}
     </p>

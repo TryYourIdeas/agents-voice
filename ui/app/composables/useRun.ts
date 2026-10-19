@@ -7,7 +7,8 @@ export interface RunView {
   options: RunOptions
   status: RunStatus
   lines: string[]
-  outputFiles: string[]
+  outputs: { dir: string; files: string[] }[]
+  resumed: boolean
 }
 
 export function useRun() {
@@ -29,15 +30,18 @@ export function useRun() {
     })
   }
 
-  async function start(payload: { type: PromptType; name: string; prompt: string; options: RunOptions }) {
+  async function send(body: Record<string, unknown>) {
     error.value = ''
     try {
-      run.value = await $fetch<RunView>('/api/runs', { method: 'POST', body: payload })
+      run.value = await $fetch<RunView>('/api/runs', { method: 'POST', body })
       follow()
     } catch (e: any) {
       error.value = e?.data?.statusMessage ?? e?.message ?? 'Could not start the run'
     }
   }
+
+  const start = (payload: { type: PromptType; name: string; prompt: string; options: RunOptions }) => send(payload)
+  const resume = (payload: { type: PromptType; options: RunOptions }) => send({ ...payload, resume: true })
 
   async function restore() {
     const existing = await $fetch<RunView | null>('/api/runs/current').catch(() => null)
@@ -51,5 +55,5 @@ export function useRun() {
   onBeforeUnmount(() => source?.close())
 
   const running = computed(() => run.value?.status === 'running')
-  return { run, error, running, start }
+  return { run, error, running, start, resume }
 }

@@ -6,9 +6,11 @@ import type { RunView } from '../composables/useRun'
 const props = defineProps<{ run: RunView }>()
 
 const steps = computed(() => computeSteps(props.run.type, props.run.options, props.run.lines, props.run.status))
-const base = computed(() => `/api/outputs/${props.run.type}/${props.run.name}`)
-const images = computed(() => props.run.outputFiles.filter((f) => /\.(png|jpe?g)$/i.test(f)))
-const videos = computed(() => props.run.outputFiles.filter((f) => /\.mp4$/i.test(f)))
+const outputUrl = (dir: string, file: string) =>
+  `/api/outputs/${props.run.type}/${encodeURIComponent(dir)}/${encodeURIComponent(file)}`
+const isImage = (f: string) => /\.(png|jpe?g)$/i.test(f)
+const isVideo = (f: string) => /\.mp4$/i.test(f)
+const withFiles = computed(() => props.run.outputs.filter((o) => o.files.length))
 const logEl = ref<HTMLElement | null>(null)
 
 const statusText = computed(
@@ -28,7 +30,7 @@ watch(
 <template>
   <section aria-label="Run progress" class="space-y-4">
     <h2 class="text-lg font-semibold">
-      {{ TYPES[run.type].label }}: {{ run.name }}
+      {{ TYPES[run.type].label }}: {{ run.resumed ? 'resumed ' : '' }}{{ run.name }}
       <span
         role="status"
         class="ml-2 rounded-full px-2 py-0.5 text-xs"
@@ -65,15 +67,23 @@ watch(
       >{{ run.lines.join('\n') }}</pre
     >
 
-    <div v-if="run.status !== 'running' && run.outputFiles.length" class="space-y-3">
-      <h3 class="font-medium">Output files</h3>
-      <ul class="list-inside list-disc text-sm">
-        <li v-for="f in run.outputFiles" :key="f">
-          <a :href="`${base}/${f}`" target="_blank" class="text-indigo-600 underline">{{ f }}</a>
-        </li>
-      </ul>
-      <img v-for="f in images" :key="f" :src="`${base}/${f}`" :alt="`Generated image ${f}`" class="max-w-sm rounded-lg border" />
-      <video v-for="f in videos" :key="f" :src="`${base}/${f}`" controls class="max-w-md rounded-lg border" />
+    <div v-if="run.status !== 'running' && withFiles.length" class="space-y-4">
+      <div v-for="o in withFiles" :key="o.dir" class="space-y-3">
+        <h3 class="font-medium">Output files: {{ o.dir }}</h3>
+        <ul class="list-inside list-disc text-sm">
+          <li v-for="f in o.files" :key="f">
+            <a :href="outputUrl(o.dir, f)" target="_blank" class="text-indigo-600 underline">{{ f }}</a>
+          </li>
+        </ul>
+        <img
+          v-for="f in o.files.filter(isImage)"
+          :key="f"
+          :src="outputUrl(o.dir, f)"
+          :alt="`Generated image ${f}`"
+          class="max-w-sm rounded-lg border"
+        />
+        <video v-for="f in o.files.filter(isVideo)" :key="f" :src="outputUrl(o.dir, f)" controls class="max-w-md rounded-lg border" />
+      </div>
     </div>
   </section>
 </template>

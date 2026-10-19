@@ -3,7 +3,13 @@ const fs = require('fs'), path = require('path')
 const pending = path.join(__dirname, 'prompts-video', 'pending')
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 ;(async () => {
-  for (const f of fs.readdirSync(pending).filter((x) => !x.startsWith('.'))) {
+  const inProg = pending.replace(/pending$/, 'in-progress')
+  fs.mkdirSync(inProg, { recursive: true })
+  const queue = [
+    ...fs.readdirSync(inProg).map((f) => [inProg, f]),
+    ...fs.readdirSync(pending).map((f) => [pending, f]),
+  ]
+  for (const [dir, f] of queue) {
     console.log('\n=== Processing ' + f + ' ===')
     for (const l of ['Improving prompt...', process.argv.includes('--image-only') ? '' : 'Writing post...', 'Selecting image prompt style...', 'Generating image...']) {
       if (l) console.log(l)
@@ -12,6 +18,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
     const out = path.join(__dirname, 'prompts-video', 'output', f)
     fs.mkdirSync(out, { recursive: true })
     fs.writeFileSync(path.join(out, 'post.md'), 'hello')
-    fs.unlinkSync(path.join(pending, f))
+    fs.unlinkSync(path.join(dir, f))
   }
 })()

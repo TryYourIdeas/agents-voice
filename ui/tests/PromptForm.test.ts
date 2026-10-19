@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PromptForm from '../app/components/PromptForm.vue'
 
 beforeEach(() => {
-  vi.stubGlobal('$fetch', vi.fn().mockResolvedValue({ queued: ['other.md'] }))
+  vi.stubGlobal('$fetch', vi.fn().mockResolvedValue({ pending: ['other.md'], interrupted: ['stuck.md'] }))
 })
 
 describe('PromptForm', () => {
@@ -41,5 +41,19 @@ describe('PromptForm', () => {
   it('warns about other queued prompts', async () => {
     render(PromptForm)
     expect(await screen.findByText(/other prompt\(s\) already queued/)).toBeInTheDocument()
+  })
+
+  it('offers to resume interrupted prompts with the chosen options', async () => {
+    const user = userEvent.setup()
+    const { emitted } = render(PromptForm)
+    expect(await screen.findByText(/stuck\.md/)).toBeInTheDocument()
+    await user.click(screen.getByLabelText(/Don't publish/))
+    await user.click(screen.getByRole('button', { name: 'Resume interrupted' }))
+    expect(emitted().resume[0]).toEqual([{ type: 'post-image', options: { noPost: true, imageOnly: false } }])
+  })
+
+  it('disables resume while a run is in progress', async () => {
+    render(PromptForm, { props: { disabled: true } })
+    expect(await screen.findByRole('button', { name: 'Resume interrupted' })).toBeDisabled()
   })
 })
