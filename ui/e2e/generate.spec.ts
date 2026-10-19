@@ -27,3 +27,22 @@ test('creates a tip prompt, runs generation and shows progress', async ({ page }
   expect(fs.existsSync(path.join(output, 'e2e-tip.md', 'tip.md'))).toBe(true)
   expect(fs.existsSync(path.join(pending, 'e2e-tip.md'))).toBe(false)
 })
+
+test('resumes an interrupted prompt', async ({ page }) => {
+  const inProgress = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'fixture/prompts-tip/in-progress')
+  fs.mkdirSync(inProgress, { recursive: true })
+  fs.writeFileSync(path.join(inProgress, 'stuck-tip.md'), 'left behind')
+
+  const hydrated = page.waitForResponse('**/api/queue?type=post-image')
+  await page.goto('/')
+  await hydrated
+  await page.getByLabel('Tip (image)').check()
+  await expect(page.getByText('Interrupted, not finished: stuck-tip.md')).toBeVisible()
+  await page.getByRole('button', { name: 'Resume interrupted' }).click()
+
+  await expect(page.getByRole('status').filter({ hasText: 'Finished' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: /resumed stuck-tip/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'tip.md' })).toBeVisible()
+  expect(fs.existsSync(path.join(inProgress, 'stuck-tip.md'))).toBe(false)
+  await expect(page.getByText(/Interrupted, not finished/)).toBeHidden()
+})

@@ -14,6 +14,6 @@ export default defineConfig({
     url: 'http://localhost:3100',
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { NUXT_GENERATE_POSTS_ROOT: fixture, NUXT_ADD_DEBUG_LOGS: 'true' },
+    env: { NUXT_IGNORE_LOCK: '1', NUXT_GENERATE_POSTS_ROOT: fixture, NUXT_ADD_DEBUG_LOGS: 'true' },
   },
 })

@@ -203,6 +203,8 @@ npm run dev        # http://localhost:3000
 3. Optionally tick **Don't publish** (`--no-post`) or **Image only** (`--image-only`); the video type has no options.
 4. **Generate** writes `<name>.md` into the type's `pending/` folder, starts the script, and streams its output. The progress panel ticks off the pipeline steps and, when done, links to the files in the output folder (with the image/video inline).
 
+5. **Resume interrupted** appears when a run died part-way and left a prompt in `in-progress/`. It re-runs the type's script without adding a prompt (the scripts retry leftovers first), using the options ticked in the form.
+
 Notes:
 - One run at a time. The scripts process the **whole** `pending/` queue, so any other queued prompts are processed in the same run; the form warns when there are some.
 - Config in `ui/.env` (see `ui/.env.example`): `NUXT_GENERATE_POSTS_ROOT` (defaults to the parent of `ui/`) and `NUXT_ADD_DEBUG_LOGS=true` for server tracing. The scripts keep using the root `.env`.
