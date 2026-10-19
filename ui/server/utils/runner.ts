@@ -65,12 +65,12 @@ export function startRun(type: PromptType, name: string, prompt: string, options
   return launch(type, name, options, false)
 }
 
-/** Re-runs the type's script without adding a prompt: it picks up whatever was left in in-progress/. */
+/** Re-runs the type's script without adding a prompt: it picks up whatever was left in in-progress/ and pending/. */
 export function resumeRun(type: PromptType, options: RunOptions): Run {
   if (current?.status === 'running') throw new Error('RUN_IN_PROGRESS')
-  const { interrupted } = listQueue(type)
-  if (!interrupted.length) throw new Error('NOTHING_TO_RESUME')
-  return launch(type, interrupted.map((f) => path.parse(f).name).join(', '), options, true)
+  const { interrupted, pending } = listQueue(type)
+  if (!interrupted.length && !pending.length) throw new Error('NOTHING_TO_RESUME')
+  return launch(type, [...interrupted, ...pending].map((f) => path.parse(f).name).join(', '), options, true)
 }
 
 function launch(type: PromptType, name: string, options: RunOptions, resumed: boolean): Run {

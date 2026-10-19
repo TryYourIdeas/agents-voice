@@ -18,6 +18,7 @@ const interrupted = ref<string[]>([])
 
 const def = computed(() => TYPES[type.value])
 const slug = computed(() => slugifyName(name.value))
+const canRun = computed(() => interrupted.value.length > 0 || queued.value.length > 0)
 const valid = computed(() => !!slug.value && !!prompt.value.trim())
 
 async function refreshQueue(t: PromptType) {
@@ -135,13 +136,13 @@ function submit() {
       </button>
       <button
         type="button"
-        :disabled="disabled || !interrupted.length"
+        :disabled="disabled || !canRun"
         class="rounded-lg border border-sky-600 px-5 py-2 font-medium text-sky-800 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400"
         @click="resume"
       >
-        Resume interrupted
+        {{ interrupted.length || !queued.length ? 'Resume interrupted' : 'Run queued prompts' }}
       </button>
-      <span v-if="!interrupted.length" class="text-sm text-slate-500">Nothing interrupted for this type.</span>
+      <span v-if="!canRun" class="text-sm text-slate-500">Nothing interrupted or queued for this type.</span>
     </div>
   </form>
 </template>
