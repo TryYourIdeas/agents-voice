@@ -187,3 +187,23 @@ The image-prompt step is different: `post-with-image.js` calls `findSkillsByCate
 | `funny-post-image-prompt` | `image-prompt-funny` | `image-prompt` | `post-with-image.js`, funny/meme-style image prompt candidate |
 | `post-video-prompt` | `video-prompt` | — | `post-with-video.js`, to turn the post into a 10s 16:9 video prompt |
 | `didactic-video-prompt` | *(none)* | — | standalone; an educational-explainer video-prompt style (not wired into either pipeline) |
+
+## Generation UI (`ui/`)
+
+A local Nuxt 4 app for creating prompts and running the pipelines above without touching the terminal.
+
+```
+cd ui
+npm install
+npm run dev        # http://localhost:3000
+```
+
+1. Pick a type: **Post (image)** → `post-with-image.js`, **Post (video)** → `post-with-video.js`, **Tip (image)** → `tips-with-image.js`.
+2. Enter a prompt name (slugified into the file name) and the raw prompt.
+3. Optionally tick **Don't publish** (`--no-post`) or **Image only** (`--image-only`); the video type has no options.
+4. **Generate** writes `<name>.md` into the type's `pending/` folder, starts the script, and streams its output. The progress panel ticks off the pipeline steps and, when done, links to the files in the output folder (with the image/video inline).
+
+Notes:
+- One run at a time. The scripts process the **whole** `pending/` queue, so any other queued prompts are processed in the same run; the form warns when there are some.
+- Config in `ui/.env` (see `ui/.env.example`): `NUXT_GENERATE_POSTS_ROOT` (defaults to the parent of `ui/`) and `NUXT_ADD_DEBUG_LOGS=true` for server tracing. The scripts keep using the root `.env`.
+- Tests: `npm test` (vitest + testing-library) and `npm run test:e2e` (Playwright against fake pipeline scripts in `ui/e2e/fixture`).
