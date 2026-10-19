@@ -56,4 +56,18 @@ describe('PromptForm', () => {
     render(PromptForm, { props: { disabled: true } })
     expect(await screen.findByRole('button', { name: 'Resume interrupted' })).toBeDisabled()
   })
+
+  it.each(['Post (image)', 'Post (video)', 'Tip (image)'])('shows Resume interrupted for %s', async (label) => {
+    const user = userEvent.setup()
+    render(PromptForm)
+    await user.click(screen.getByLabelText(label))
+    expect(screen.getByRole('button', { name: 'Resume interrupted' })).toBeInTheDocument()
+  })
+
+  it('disables resume when nothing is interrupted', async () => {
+    vi.stubGlobal('$fetch', vi.fn().mockResolvedValue({ pending: [], interrupted: [] }))
+    render(PromptForm)
+    expect(await screen.findByText('Nothing interrupted for this type.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resume interrupted' })).toBeDisabled()
+  })
 })
