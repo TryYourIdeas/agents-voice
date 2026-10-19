@@ -117,28 +117,31 @@ function submit() {
     </fieldset>
     <p v-else class="text-sm text-slate-500">This type has no options: it never publishes.</p>
 
-    <div v-if="interrupted.length" class="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">
-      <p>Interrupted, not finished: {{ interrupted.join(', ') }}</p>
-      <button
-        type="button"
-        :disabled="disabled"
-        class="mt-2 rounded-lg border border-sky-600 px-3 py-1 font-medium text-sky-800 disabled:cursor-not-allowed disabled:opacity-50"
-        @click="resume"
-      >
-        Resume interrupted
-      </button>
-    </div>
+    <p v-if="interrupted.length" class="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">
+      Interrupted, not finished: {{ interrupted.join(', ') }}
+    </p>
     <p v-if="queued.length" role="status" class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
       {{ queued.length }} other prompt(s) already queued will also be processed in this run: {{ queued.join(', ') }}
     </p>
     <p v-if="error" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>
 
-    <button
-      type="submit"
-      :disabled="!valid || disabled"
-      class="rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      Generate
-    </button>
+    <div class="flex flex-wrap items-center gap-3">
+      <button
+        type="submit"
+        :disabled="!valid || disabled"
+        class="rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Generate
+      </button>
+      <button
+        type="button"
+        :disabled="disabled || !interrupted.length"
+        class="rounded-lg border border-sky-600 px-5 py-2 font-medium text-sky-800 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400"
+        @click="resume"
+      >
+        Resume interrupted
+      </button>
+      <span v-if="!interrupted.length" class="text-sm text-slate-500">Nothing interrupted for this type.</span>
+    </div>
   </form>
 </template>

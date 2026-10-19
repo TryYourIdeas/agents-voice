@@ -8,6 +8,7 @@ const output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'fixtu
 
 test.afterAll(() => {
   fs.rmSync(output, { recursive: true, force: true })
+  fs.rmSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'fixture/prompts-tip/in-progress'), { recursive: true, force: true })
 })
 
 test('creates a tip prompt, runs generation and shows progress', async ({ page }) => {
