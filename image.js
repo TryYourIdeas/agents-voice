@@ -2,14 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 const { loadEnv } = require('./env');
+const { chatDispatcher } = require('./http');
 
-const POLL_INTERVAL_MS = 2000;
-const POLL_TIMEOUT_MS = 120000;
+const DEFAULT_IMAGE_MODEL = 'qwen-image-3.0';
+const DEFAULT_IMAGE_GENERATION_PATH = '/api/v1/services/aigc/multimodal-generation/generation';
 const MAX_IMAGE_BYTES = 900 * 1024;
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 async function compressToLimit(buffer, maxBytes) {
   const pngOutput = await sharp(buffer).png({ compressionLevel: 9 }).toBuffer();
@@ -35,17 +32,18 @@ async function compressToLimit(buffer, maxBytes) {
   return { buffer: fallback, extension: 'jpg' };
 }
 
-async function submitTask(baseUrl, synthesisPath, apiKey, prompt) {
-  const response = await fetch(`${baseUrl}${synthesisPath}`, {
+// qwen-image-3.0 is only served by the synchronous multimodal-generation endpoint: the response carries the image
+// URL(s) directly, so there is no task to submit and poll (the old async text2image endpoint rejects it).
+async function requestImages(baseUrl, generationPath, apiKey, model, prompt) {
+  const response = await fetch(`${baseUrl}${generationPath}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
-      'X-DashScope-Async': 'enable',
     },
     body: JSON.stringify({
-      model: 'qwen-image-plus',
-      input: { prompt },
+      model,
+      input: { messages: [{ role: 'user', content: [{ text: prompt }] }] },
       parameters: {
         size: '1664*928',
         n: 1,
@@ -53,48 +51,22 @@ async function submitTask(baseUrl, synthesisPath, apiKey, prompt) {
         watermark: false,
       },
     }),
+    dispatcher: chatDispatcher,
   });
 
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`Task submission failed (${response.status}): ${text}`);
+    throw new Error(`Image generation failed with model ${model} (${response.status}): ${text}`);
   }
 
   const result = await response.json();
-  const taskId = result.output && result.output.task_id;
-  if (!taskId) {
-    throw new Error(`No task_id in response: ${JSON.stringify(result)}`);
+  const content = (result.output && result.output.choices && result.output.choices[0] &&
+    result.output.choices[0].message && result.output.choices[0].message.content) || [];
+  const urls = content.filter((c) => c.image).map((c) => c.image);
+  if (urls.length === 0) {
+    throw new Error(`No image in response: ${JSON.stringify(result)}`);
   }
-  return taskId;
-}
-
-async function pollTask(baseUrl, taskStatusPath, apiKey, taskId) {
-  const deadline = Date.now() + POLL_TIMEOUT_MS;
-
-  while (Date.now() < deadline) {
-    const response = await fetch(`${baseUrl}${taskStatusPath}/${taskId}`, {
-      headers: { Authorization: `Bearer ${apiKey}` },
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`Task polling failed (${response.status}): ${text}`);
-    }
-
-    const result = await response.json();
-    const status = result.output && result.output.task_status;
-
-    if (status === 'SUCCEEDED') {
-      return result.output.results;
-    }
-    if (status === 'FAILED' || status === 'UNKNOWN') {
-      throw new Error(`Task ${taskId} failed: ${JSON.stringify(result.output)}`);
-    }
-
-    await sleep(POLL_INTERVAL_MS);
-  }
-
-  throw new Error(`Task ${taskId} timed out after ${POLL_TIMEOUT_MS}ms`);
+  return urls;
 }
 
 async function generateImage(prompt, outputDir, options = {}) {
@@ -102,8 +74,8 @@ async function generateImage(prompt, outputDir, options = {}) {
   const env = loadEnv(path.join(__dirname, '.env'));
   const apiKey = env.ALIBABA_API_KEY;
   const baseUrl = env.ALIBABA_API_BASE_URL;
-  const synthesisPath = env.ALIBABA_IMAGE_SYNTHESIS_PATH;
-  const taskStatusPath = env.ALIBABA_TASK_STATUS_PATH;
+  const generationPath = env.ALIBABA_IMAGE_GENERATION_PATH || DEFAULT_IMAGE_GENERATION_PATH;
+  const model = env.ALIBABA_IMAGE_MODEL || DEFAULT_IMAGE_MODEL;
 
   if (!apiKey) {
     throw new Error('ALIBABA_API_KEY not found in .env');
@@ -111,28 +83,15 @@ async function generateImage(prompt, outputDir, options = {}) {
   if (!baseUrl) {
     throw new Error('ALIBABA_API_BASE_URL not found in .env');
   }
-  if (!synthesisPath) {
-    throw new Error('ALIBABA_IMAGE_SYNTHESIS_PATH not found in .env');
-  }
-  if (!taskStatusPath) {
-    throw new Error('ALIBABA_TASK_STATUS_PATH not found in .env');
-  }
 
-  const taskId = await submitTask(baseUrl, synthesisPath, apiKey, prompt);
-
-  const results = await pollTask(baseUrl, taskStatusPath, apiKey, taskId);
-  if (!Array.isArray(results) || results.length === 0) {
-    throw new Error(`No results returned for task ${taskId}`);
-  }
+  console.log(`  [image] model ${model}`);
+  const urls = await requestImages(baseUrl, generationPath, apiKey, model, prompt);
 
   fs.mkdirSync(outputDir, { recursive: true });
 
   const savedFiles = [];
-  for (let i = 0; i < results.length; i++) {
-    const url = results[i].url;
-    if (!url) {
-      throw new Error(`Result entry has no url: ${JSON.stringify(results[i])}`);
-    }
+  for (let i = 0; i < urls.length; i++) {
+    const url = urls[i];
 
     const imageResponse = await fetch(url);
     if (!imageResponse.ok) {
