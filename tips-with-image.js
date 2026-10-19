@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadEnv } = require('./env');
 const { findSkillByRole, findSkillsByCategory } = require('./skills');
+const { chatDispatcher } = require('./http');
 const { generateImage } = require('./image');
 
 const PROMPTS_DIR = path.join(__dirname, 'prompts-tip');
@@ -86,7 +87,7 @@ const CHAT_RETRY_BASE_DELAY_MS = 2000;
 async function fetchChatWithRetry(url, options) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await fetch(url, options);
+      return await fetch(url, { ...options, dispatcher: chatDispatcher });
     } catch (err) {
       const cause = err.cause ? ` (${err.cause.code || err.cause.message})` : '';
       if (attempt >= CHAT_REQUEST_ATTEMPTS) {
