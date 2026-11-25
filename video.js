@@ -17,8 +17,9 @@ function clampDuration(duration) {
   return Math.min(MAX_DURATION_SECONDS, Math.max(MIN_DURATION_SECONDS, Math.round(value)));
 }
 
-async function submitTask(baseUrl, synthesisPath, apiKey, prompt, duration) {
-  const response = await fetch(`${baseUrl}${synthesisPath}`, {
+async function submitTask(baseUrl, generationPath, apiKey, model, prompt, duration) {
+  const url = `${baseUrl}${generationPath}`;
+  const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -26,7 +27,7 @@ async function submitTask(baseUrl, synthesisPath, apiKey, prompt, duration) {
       'X-DashScope-Async': 'enable',
     },
     body: JSON.stringify({
-      model: 'wan3.0-video-prime',
+      model,
       input: { prompt },
       parameters: {
         resolution: '720P',
@@ -38,7 +39,7 @@ async function submitTask(baseUrl, synthesisPath, apiKey, prompt, duration) {
 
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`Task submission failed (${response.status}): ${text}`);
+    throw new Error(`Task submission failed for model "${model}" at ${url} (${response.status}): ${text}`);
   }
 
   const result = await response.json();
@@ -82,8 +83,9 @@ async function generateVideo(prompt, outputDir, options = {}) {
   const env = loadEnv(path.join(import.meta.dirname, '.env'));
   const apiKey = env.ALIBABA_API_KEY;
   const baseUrl = env.ALIBABA_API_BASE_URL;
-  const synthesisPath = env.ALIBABA_VIDEO_SYNTHESIS_PATH;
-  const taskStatusPath = env.ALIBABA_TASK_STATUS_PATH;
+  const generationPath = env.ALIBABA_VIDEO_GENERATION_PATH;
+  const taskStatusPath = env.ALIBABA_VIDEO_GENERATION_TASK_STATUS_PATH;
+  const model = env.ALIBABA_VIDEO_MODEL;
 
   if (!apiKey) {
     throw new Error('ALIBABA_API_KEY not found in .env');
@@ -91,16 +93,19 @@ async function generateVideo(prompt, outputDir, options = {}) {
   if (!baseUrl) {
     throw new Error('ALIBABA_API_BASE_URL not found in .env');
   }
-  if (!synthesisPath) {
-    throw new Error('ALIBABA_VIDEO_SYNTHESIS_PATH not found in .env');
+  if (!generationPath) {
+    throw new Error('ALIBABA_VIDEO_GENERATION_PATH not found in .env');
   }
   if (!taskStatusPath) {
-    throw new Error('ALIBABA_TASK_STATUS_PATH not found in .env');
+    throw new Error('ALIBABA_VIDEO_GENERATION_TASK_STATUS_PATH not found in .env');
+  }
+  if (!model) {
+    throw new Error('ALIBABA_VIDEO_MODEL not found in .env');
   }
 
   const duration = clampDuration(options.duration);
 
-  const taskId = await submitTask(baseUrl, synthesisPath, apiKey, prompt, duration);
+  const taskId = await submitTask(baseUrl, generationPath, apiKey, model, prompt, duration);
 
   const output = await pollTask(baseUrl, taskStatusPath, apiKey, taskId);
   const videoUrl = output.video_url || (output.results && output.results[0] && output.results[0].url);
