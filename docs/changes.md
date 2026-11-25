@@ -5,3 +5,4 @@
 - 2026-11-25: Added `list-models.ts`, which lists the models available to the configured Alibaba API key.
 - 2026-11-25: Converted the pipeline scripts, `list-models.ts` and the UI test fixtures from CommonJS to ES modules.
 - 2026-11-25: Video generation now reads the model, generation path and task status path from `.env` (`ALIBABA_VIDEO_MODEL`, `ALIBABA_VIDEO_GENERATION_PATH`, `ALIBABA_VIDEO_GENERATION_TASK_STATUS_PATH`) instead of a hardcoded model and the old variable names.
+- 2026-11-25: Added `test-anthropic.ts`, which tests the Anthropic-compatible API (message, streaming, tool use) with the Anthropic SDK.
