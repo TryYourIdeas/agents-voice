@@ -17,9 +17,10 @@ Create a `.env` file in the project root with the following variables:
 | `ALIBABA_API_KEY` | image, video, chat | DashScope / Alibaba Cloud Model Studio API key |
 | `ALIBABA_API_BASE_URL` | image, video | Base URL for the image/video synthesis + task-status endpoints |
 | `ALIBABA_IMAGE_GENERATION_PATH` | image | Path for the synchronous multimodal image-generation endpoint |
-| `ALIBABA_IMAGE_MODEL` | image | Image model name (e.g. `qwen-image-3.0`) |
-| `ALIBABA_VIDEO_SYNTHESIS_PATH` | video | Path for the video-synthesis endpoint |
-| `ALIBABA_TASK_STATUS_PATH` | video | Path for polling async task status |
+| `ALIBABA_IMAGE_MODEL` | image | Image model name (e.g. `qwen-image-3.0-pro`) |
+| `ALIBABA_VIDEO_MODEL` | video | Video model name (e.g. `wan3.0-video`) |
+| `ALIBABA_VIDEO_GENERATION_PATH` | video | Path for the asynchronous video-generation endpoint |
+| `ALIBABA_VIDEO_GENERATION_TASK_STATUS_PATH` | video | Path for polling the video task status |
 | `ALIBABA_COMPATIBLE_BASE_URL` | chat | OpenAI-compatible base URL for chat completions |
 | `ALIBABA_CHAT_COMPLETIONS_PATH` | chat | Path for the chat completions endpoint |
 | `ALIBABA_CHAT_MODEL` | chat | Chat model name (e.g. `qwen3.8-flash`) |
@@ -77,7 +78,7 @@ node post-with-video.js --social-post-only <path-to-post-directory>
 **What it does, per queued prompt file:**
 1. Improves the prompt, writes the post, humanizes it (same steps as above).
 2. Generates article metadata (`title`, `description`, `slug`) — saved for reference, not published.
-3. Builds a video prompt from the finished post (`post-video-prompt` skill) and generates a 10-second, 720P, 16:9 clip via `wan3.0-video-prime`.
+3. Builds a video prompt from the finished post (`post-video-prompt` skill) and generates a 10-second, 720P, 16:9 clip with the `ALIBABA_VIDEO_MODEL` model.
 4. Builds a condensed, ≤500-word social post ending with a `See full post in https://www.tryyourideas.com/news/<slug>` link.
 
 **Queue:** drop a prompt file into `prompts-video/pending/` (same pending → in-progress → done flow as above, in its own directory tree so it doesn't collide with the image pipeline's queue).
@@ -148,7 +149,7 @@ node generate-video.js "<prompt>" [duration]
 
 - `duration` — optional integer seconds, clamped to `2`–`10` (default `5`). Must be the last argument.
 - Defaults to a sample sailing-boat prompt if none is given.
-- Saves into `output/`. Uses `video.js` (720P, 16:9, `wan3.0-video-prime`).
+- Saves into `output/`. Uses `video.js` (720P, 16:9, model from `ALIBABA_VIDEO_MODEL`).
 
 ### `list-models.ts` — list available models
 
