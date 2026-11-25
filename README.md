@@ -8,7 +8,7 @@ Scripts that turn a rough topic into a finished post plus an AI-generated image 
 npm install
 ```
 
-Requires Node.js with native TypeScript support (Node 23.6+; developed against Node 26) since `s3-upload.ts` is run directly with `node`.
+Requires Node.js with native TypeScript support (Node 23.6+; developed against Node 26) since `s3-upload.ts` is run directly with `node`. The code uses ES modules (`"type": "module"`), so relative imports need the `.js` file extension.
 
 Create a `.env` file in the project root with the following variables:
 
@@ -178,7 +178,7 @@ npx tsx s3-upload.ts <path-to-image> [s3-key]
   - `listSkills()` — lists every skill's `name`/`description`.
 - `image.js` — DashScope image-synthesis client used by `generate-image.js` and `post-with-image.js`; also compresses output to ≤900KB
 - `video.js` — DashScope video-synthesis client used by `generate-video.js` and `post-with-video.js`
-- `s3.js` — CommonJS S3 upload helper (`uploadFile`) used by `post-with-image.js` to get a public image URL before publishing
+- `s3.js` — S3 upload helper (`uploadFile`) used by `post-with-image.js` to get a public image URL before publishing
 
 ## Skills (`skills/`)
 

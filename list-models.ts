@@ -1,10 +1,10 @@
 import { join } from 'path';
-import { loadEnv } from './env';
+import { loadEnv } from './env.js';
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
 async function listModels(): Promise<string[]> {
-  const env = loadEnv(join(__dirname, '.env'));
+  const env = loadEnv(join(import.meta.dirname, '.env'));
   const apiKey = env.ALIBABA_API_KEY;
   const baseUrl = env.ALIBABA_COMPATIBLE_BASE_URL;
 

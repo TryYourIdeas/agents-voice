@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
-const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
-const { loadEnv } = require('./env');
+import fs from 'fs';
+import path from 'path';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { loadEnv } from './env.js';
 
 const CONTENT_TYPES = {
   '.png': 'image/png',
@@ -36,7 +36,7 @@ function getS3Client(env) {
 }
 
 async function uploadFile(filePath, key) {
-  const env = loadEnv(path.join(__dirname, '.env'));
+  const env = loadEnv(path.join(import.meta.dirname, '.env'));
   const bucket = env.AWS_S3_BUCKET;
   if (!bucket) {
     throw new Error('AWS_S3_BUCKET not found in .env');
@@ -60,4 +60,4 @@ async function uploadFile(filePath, key) {
   return `https://${bucket}.s3.${env.AWS_REGION}.amazonaws.com/${objectKey}`;
 }
 
-module.exports = { uploadFile };
+export { uploadFile };

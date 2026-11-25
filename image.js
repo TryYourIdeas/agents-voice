@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
-const sharp = require('sharp');
-const { loadEnv } = require('./env');
+import fs from 'fs';
+import path from 'path';
+import sharp from 'sharp';
+import { loadEnv } from './env.js';
 
 const MAX_IMAGE_BYTES = 900 * 1024;
 
@@ -69,7 +69,7 @@ async function requestImage(baseUrl, generationPath, apiKey, model, prompt) {
 
 async function generateImage(prompt, outputDir, options = {}) {
   const filePrefix = options.filePrefix || 'image';
-  const env = loadEnv(path.join(__dirname, '.env'));
+  const env = loadEnv(path.join(import.meta.dirname, '.env'));
   const apiKey = env.ALIBABA_API_KEY;
   const baseUrl = env.ALIBABA_API_BASE_URL;
   const generationPath = env.ALIBABA_IMAGE_GENERATION_PATH;
@@ -117,4 +117,4 @@ async function generateImage(prompt, outputDir, options = {}) {
   return savedFiles;
 }
 
-module.exports = { generateImage };
+export { generateImage };
