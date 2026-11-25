@@ -24,6 +24,7 @@ Create a `.env` file in the project root with the following variables:
 | `ALIBABA_COMPATIBLE_BASE_URL` | chat | OpenAI-compatible base URL for chat completions |
 | `ALIBABA_CHAT_COMPLETIONS_PATH` | chat | Path for the chat completions endpoint |
 | `ALIBABA_CHAT_MODEL` | chat | Chat model name (e.g. `qwen3.8-flash`) |
+| `ANTHROPIC_COMPATIBLE_BASE_URL` | `test-anthropic.ts` | Base URL of the Anthropic-compatible API (the SDK appends `/v1/messages`). The test also uses `ALIBABA_API_KEY` and `ALIBABA_CHAT_MODEL` |
 | `AWS_REGION` | s3 upload | AWS region for the S3 bucket |
 | `AWS_S3_BUCKET` | s3 upload | Bucket used to host uploaded images |
 | `AWS_S3_BUCKET_DIRECTORY` | s3 upload | Optional key prefix (folder path) uploaded images are placed under within the bucket |
@@ -157,6 +158,14 @@ Prints the IDs of the models returned by `ALIBABA_COMPATIBLE_BASE_URL` + `/model
 
 ```
 npx tsx list-models.ts
+```
+
+### `test-anthropic.ts` — check the Anthropic-compatible API
+
+Uses the Anthropic SDK (`@anthropic-ai/sdk`) to run three tests against the Anthropic-compatible endpoint: a basic message, streaming, and a tool-use round trip. Prints `PASS`/`FAIL` for each and exits with code 1 if any test fails. It makes real API calls (four requests), so it uses a small amount of quota.
+
+```
+npx tsx test-anthropic.ts
 ```
 
 ### `s3-upload.ts` — manual S3 upload
