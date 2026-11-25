@@ -1,5 +1,5 @@
-const path = require('path');
-const { generateVideo } = require('./video');
+import path from 'path';
+import { generateVideo } from './video.js';
 
 async function main() {
   const args = process.argv.slice(2);
@@ -8,7 +8,7 @@ async function main() {
   const promptArgs = explicitDuration !== undefined ? args.slice(0, -1) : args;
 
   const prompt = promptArgs.join(' ') || 'a small boat sailing across a calm ocean at sunset';
-  const outputDir = path.join(__dirname, 'output');
+  const outputDir = path.join(import.meta.dirname, 'output');
 
   console.log(`Generating video for prompt: "${prompt}" (duration: ${explicitDuration || 5}s)`);
   const files = await generateVideo(prompt, outputDir, { duration: explicitDuration });

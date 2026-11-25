@@ -2,3 +2,5 @@
 
 - 2026-10-18: Added `ui/`, a Nuxt UI to create prompts for post (image), post (video) and tip (image), run the matching pipeline with its options, and follow progress live.
 - 2026-10-18: UI can resume interrupted prompts (left in `in-progress/`) and lists the output of every prompt a run handled.
+- 2026-11-25: Added `list-models.ts`, which lists the models available to the configured Alibaba API key.
+- 2026-11-25: Converted the pipeline scripts, `list-models.ts` and the UI test fixtures from CommonJS to ES modules.

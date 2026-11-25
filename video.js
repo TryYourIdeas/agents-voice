@@ -1,6 +1,6 @@
-const fs = require('fs');
-const path = require('path');
-const { loadEnv } = require('./env');
+import fs from 'fs';
+import path from 'path';
+import { loadEnv } from './env.js';
 
 const MIN_DURATION_SECONDS = 2;
 const MAX_DURATION_SECONDS = 10;
@@ -79,7 +79,7 @@ async function pollTask(baseUrl, taskStatusPath, apiKey, taskId) {
 }
 
 async function generateVideo(prompt, outputDir, options = {}) {
-  const env = loadEnv(path.join(__dirname, '.env'));
+  const env = loadEnv(path.join(import.meta.dirname, '.env'));
   const apiKey = env.ALIBABA_API_KEY;
   const baseUrl = env.ALIBABA_API_BASE_URL;
   const synthesisPath = env.ALIBABA_VIDEO_SYNTHESIS_PATH;
@@ -123,4 +123,4 @@ async function generateVideo(prompt, outputDir, options = {}) {
   return [filePath];
 }
 
-module.exports = { generateVideo };
+export { generateVideo };

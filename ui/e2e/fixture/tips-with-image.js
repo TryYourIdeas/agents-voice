@@ -1,6 +1,7 @@
 // Fake pipeline for e2e: mimics the real script's queue handling and console markers
-const fs = require('fs'), path = require('path')
-const pending = path.join(__dirname, 'prompts-tip', 'pending')
+import fs from 'fs'
+import path from 'path'
+const pending = path.join(import.meta.dirname, 'prompts-tip', 'pending')
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 ;(async () => {
   const inProg = pending.replace(/pending$/, 'in-progress')
@@ -15,7 +16,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
       if (l) console.log(l)
       await wait(300)
     }
-    const out = path.join(__dirname, 'prompts-tip', 'output', f)
+    const out = path.join(import.meta.dirname, 'prompts-tip', 'output', f)
     fs.mkdirSync(out, { recursive: true })
     fs.writeFileSync(path.join(out, 'tip.md'), 'hello')
     fs.unlinkSync(path.join(dir, f))
