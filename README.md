@@ -150,6 +150,14 @@ node generate-video.js "<prompt>" [duration]
 - Defaults to a sample sailing-boat prompt if none is given.
 - Saves into `output/`. Uses `video.js` (720P, 16:9, `wan3.0-video-prime`).
 
+### `list-models.ts` — list available models
+
+Prints the IDs of the models returned by `ALIBABA_COMPATIBLE_BASE_URL` + `/models` for your `ALIBABA_API_KEY`, one per line, sorted. Useful for choosing `ALIBABA_CHAT_MODEL` and `ALIBABA_IMAGE_MODEL`.
+
+```
+npx tsx list-models.ts
+```
+
 ### `s3-upload.ts` — manual S3 upload
 
 Uploads a local file to the configured S3 bucket and prints its public URL.
