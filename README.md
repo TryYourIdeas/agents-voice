@@ -16,6 +16,10 @@ Create a `.env` file in the project root with the following variables:
 |---|---|---|
 | `ALIBABA_API_KEY` | image, video, chat | DashScope / Alibaba Cloud Model Studio API key |
 | `ALIBABA_API_BASE_URL` | image, video | Base URL for the image/video synthesis + task-status endpoints |
+| `ALIBABA_IMAGE_MODEL` | image | Image model name (optional, default `qwen-image-3.0`) |
+| `ALIBABA_IMAGE_GENERATION_PATH` | image | Path for the synchronous image generation endpoint (optional, default `/api/v1/services/aigc/multimodal-generation/generation`) |
+| `ALIBABA_VIDEO_SYNTHESIS_PATH` | video | Path for the video-synthesis endpoint |
+| `ALIBABA_TASK_STATUS_PATH` | video | Path for polling async task status |
 | `ALIBABA_IMAGE_GENERATION_PATH` | image | Path for the synchronous multimodal image-generation endpoint |
 | `ALIBABA_IMAGE_MODEL` | image | Image model name (e.g. `qwen-image-3.0-pro`) |
 | `ALIBABA_VIDEO_MODEL` | video | Video model name (e.g. `wan3.0-video`) |

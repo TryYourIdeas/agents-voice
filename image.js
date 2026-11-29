@@ -45,6 +45,7 @@ async function requestImage(baseUrl, generationPath, apiKey, model, prompt) {
         watermark: false,
       },
     }),
+    dispatcher: chatDispatcher,
   });
 
   if (!response.ok) {
