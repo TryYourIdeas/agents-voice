@@ -9,8 +9,9 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.10.0",
     "@aws-sdk/client-s3": "^3.1127.0",
     "sharp": "^0.35.4",
     "undici": "^8.11.2"

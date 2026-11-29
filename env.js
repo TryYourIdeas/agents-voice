@@ -1,4 +1,4 @@
-const fs = require('fs');
+import fs from 'fs';
 
 /**
  * @param {string} envPath
@@ -25,4 +25,4 @@ function loadEnv(envPath) {
   return env;
 }
 
-module.exports = { loadEnv };
+export { loadEnv };

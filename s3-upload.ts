@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { basename, extname, join } from 'path';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
-import { loadEnv } from './env';
+import { loadEnv } from './env.js';
 
 const CONTENT_TYPES: Record<string, string> = {
   '.png': 'image/png',
@@ -38,7 +38,7 @@ function getS3Client(env: Record<string, string>): S3Client {
 }
 
 async function uploadImage(filePath: string, key?: string): Promise<string> {
-  const env = loadEnv(join(__dirname, '.env'));
+  const env = loadEnv(join(import.meta.dirname, '.env'));
   const bucket = env.AWS_S3_BUCKET;
   if (!bucket) {
     throw new Error('AWS_S3_BUCKET not found in .env');

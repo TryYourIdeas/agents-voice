@@ -1,11 +1,8 @@
-const fs = require('fs');
-const path = require('path');
-const sharp = require('sharp');
-const { loadEnv } = require('./env');
-const { chatDispatcher } = require('./http');
+import fs from 'fs';
+import path from 'path';
+import sharp from 'sharp';
+import { loadEnv } from './env.js';
 
-const DEFAULT_IMAGE_MODEL = 'qwen-image-3.0';
-const DEFAULT_IMAGE_GENERATION_PATH = '/api/v1/services/aigc/multimodal-generation/generation';
 const MAX_IMAGE_BYTES = 900 * 1024;
 
 async function compressToLimit(buffer, maxBytes) {
@@ -32,9 +29,7 @@ async function compressToLimit(buffer, maxBytes) {
   return { buffer: fallback, extension: 'jpg' };
 }
 
-// qwen-image-3.0 is only served by the synchronous multimodal-generation endpoint: the response carries the image
-// URL(s) directly, so there is no task to submit and poll (the old async text2image endpoint rejects it).
-async function requestImages(baseUrl, generationPath, apiKey, model, prompt) {
+async function requestImage(baseUrl, generationPath, apiKey, model, prompt) {
   const response = await fetch(`${baseUrl}${generationPath}`, {
     method: 'POST',
     headers: {
@@ -47,7 +42,6 @@ async function requestImages(baseUrl, generationPath, apiKey, model, prompt) {
       parameters: {
         size: '1664*928',
         n: 1,
-        prompt_extend: true,
         watermark: false,
       },
     }),
@@ -56,13 +50,18 @@ async function requestImages(baseUrl, generationPath, apiKey, model, prompt) {
 
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`Image generation failed with model ${model} (${response.status}): ${text}`);
+    throw new Error(`Image request failed for model "${model}" (${response.status}): ${text}`);
   }
 
   const result = await response.json();
-  const content = (result.output && result.output.choices && result.output.choices[0] &&
-    result.output.choices[0].message && result.output.choices[0].message.content) || [];
-  const urls = content.filter((c) => c.image).map((c) => c.image);
+  const choices = (result.output && result.output.choices) || [];
+  const urls = [];
+  for (const choice of choices) {
+    const content = (choice.message && choice.message.content) || [];
+    for (const part of content) {
+      if (part.image) urls.push(part.image);
+    }
+  }
   if (urls.length === 0) {
     throw new Error(`No image in response: ${JSON.stringify(result)}`);
   }
@@ -71,11 +70,11 @@ async function requestImages(baseUrl, generationPath, apiKey, model, prompt) {
 
 async function generateImage(prompt, outputDir, options = {}) {
   const filePrefix = options.filePrefix || 'image';
-  const env = loadEnv(path.join(__dirname, '.env'));
+  const env = loadEnv(path.join(import.meta.dirname, '.env'));
   const apiKey = env.ALIBABA_API_KEY;
   const baseUrl = env.ALIBABA_API_BASE_URL;
-  const generationPath = env.ALIBABA_IMAGE_GENERATION_PATH || DEFAULT_IMAGE_GENERATION_PATH;
-  const model = env.ALIBABA_IMAGE_MODEL || DEFAULT_IMAGE_MODEL;
+  const generationPath = env.ALIBABA_IMAGE_GENERATION_PATH;
+  const model = env.ALIBABA_IMAGE_MODEL;
 
   if (!apiKey) {
     throw new Error('ALIBABA_API_KEY not found in .env');
@@ -83,9 +82,14 @@ async function generateImage(prompt, outputDir, options = {}) {
   if (!baseUrl) {
     throw new Error('ALIBABA_API_BASE_URL not found in .env');
   }
+  if (!generationPath) {
+    throw new Error('ALIBABA_IMAGE_GENERATION_PATH not found in .env');
+  }
+  if (!model) {
+    throw new Error('ALIBABA_IMAGE_MODEL not found in .env');
+  }
 
-  console.log(`  [image] model ${model}`);
-  const urls = await requestImages(baseUrl, generationPath, apiKey, model, prompt);
+  const urls = await requestImage(baseUrl, generationPath, apiKey, model, prompt);
 
   fs.mkdirSync(outputDir, { recursive: true });
 
@@ -114,4 +118,4 @@ async function generateImage(prompt, outputDir, options = {}) {
   return savedFiles;
 }
 
-module.exports = { generateImage };
+export { generateImage };

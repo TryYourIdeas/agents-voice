@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
 
-const SKILLS_DIR = path.join(__dirname, 'skills');
+const SKILLS_DIR = path.join(import.meta.dirname, 'skills');
 
 function parseFrontmatter(content) {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
@@ -120,4 +120,4 @@ function findSkillsByCategory(category) {
   }));
 }
 
-module.exports = { listSkills, readSkill, findSkillByRole, findSkillsByCategory };
+export { listSkills, readSkill, findSkillByRole, findSkillsByCategory };
