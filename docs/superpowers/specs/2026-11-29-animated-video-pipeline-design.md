@@ -1,6 +1,6 @@
 # Narrated animation video pipeline: design
 
-Status: awaiting approval
+Status: approved on 2026-11-29
 
 ## Intent
 
