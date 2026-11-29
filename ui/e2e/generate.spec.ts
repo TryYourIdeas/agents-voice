@@ -8,6 +8,7 @@ const output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'fixtu
 
 test.afterAll(() => {
   fs.rmSync(output, { recursive: true, force: true })
+  fs.rmSync(pending, { recursive: true, force: true })
   fs.rmSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'fixture/prompts-tip/in-progress'), { recursive: true, force: true })
 })
 
@@ -46,4 +47,21 @@ test('resumes an interrupted prompt', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'tip.md' })).toBeVisible()
   expect(fs.existsSync(path.join(inProgress, 'stuck-tip.md'))).toBe(false)
   await expect(page.getByText(/Interrupted, not finished/)).toBeHidden()
+})
+
+test('runs a queued prompt without adding a new one', async ({ page }) => {
+  const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'fixture/prompts-tip/pending')
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'queued-tip.md'), 'waiting')
+
+  const hydrated = page.waitForResponse('**/api/queue?type=post-image')
+  await page.goto('/')
+  await hydrated
+  await page.getByLabel('Tip (image)').check()
+  await page.getByRole('button', { name: 'Run queued prompts' }).click()
+
+  // the server keeps the previous run, so wait for this run's heading before checking it finished
+  await expect(page.getByRole('heading', { name: /resumed queued-tip/ })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Finished' })).toBeVisible({ timeout: 20_000 })
+  expect(fs.existsSync(path.join(dir, 'queued-tip.md'))).toBe(false)
 })

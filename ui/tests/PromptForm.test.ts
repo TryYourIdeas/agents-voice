@@ -67,7 +67,15 @@ describe('PromptForm', () => {
   it('disables resume when nothing is interrupted', async () => {
     vi.stubGlobal('$fetch', vi.fn().mockResolvedValue({ pending: [], interrupted: [] }))
     render(PromptForm)
-    expect(await screen.findByText('Nothing interrupted for this type.')).toBeInTheDocument()
+    expect(await screen.findByText('Nothing interrupted or queued for this type.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Resume interrupted' })).toBeDisabled()
+  })
+
+  it('lets queued prompts be run when nothing is interrupted', async () => {
+    vi.stubGlobal('$fetch', vi.fn().mockResolvedValue({ pending: ['isa.md'], interrupted: [] }))
+    const user = userEvent.setup()
+    const { emitted } = render(PromptForm)
+    await user.click(await screen.findByRole('button', { name: 'Run queued prompts' }))
+    expect(emitted().resume[0]).toEqual([{ type: 'post-image', options: { noPost: false, imageOnly: false } }])
   })
 })

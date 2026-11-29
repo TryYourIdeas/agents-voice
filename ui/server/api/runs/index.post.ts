@@ -26,7 +26,7 @@ function runError(e: unknown, name = '') {
   const msg = (e as Error).message
   if (msg === 'RUN_IN_PROGRESS') return createError({ statusCode: 409, statusMessage: 'A run is already in progress' })
   if (msg === 'PROMPT_EXISTS') return createError({ statusCode: 409, statusMessage: `A prompt named "${name}" is already queued` })
-  if (msg === 'NOTHING_TO_RESUME') return createError({ statusCode: 409, statusMessage: 'There are no interrupted prompts to resume' })
+  if (msg === 'NOTHING_TO_RESUME') return createError({ statusCode: 409, statusMessage: 'There are no interrupted or queued prompts to run' })
   console.error('[generate-ui] failed to start run', e)
   return createError({ statusCode: 500, statusMessage: 'Could not start the run' })
 }
