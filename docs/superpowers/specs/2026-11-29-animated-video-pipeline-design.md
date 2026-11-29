@@ -4,7 +4,7 @@ Status: awaiting approval
 
 ## Intent
 
-`post-with-video.js` turns a queued prompt into a post and a video. Today the video is one Wan clip of at most 10 seconds. Replace it with an original, narrated, didactic animation about AI topics, drawn with SVG/CSS so that characters, camera and timing are controlled exactly, with music, sound effects and a voice produced by `ALIBABA_AUDIO_MODEL`.
+`post-with-video.js` turns a queued prompt into a post and a video: one Wan clip of at most 10 seconds. Add a new script, `post-with-animation.js`, that turns a queued prompt into a post and an original, narrated, didactic animation about AI topics, drawn with SVG/CSS so that characters, camera and timing are controlled exactly, with music, sound effects and a voice produced by `ALIBABA_AUDIO_MODEL`.
 
 The long-term goal comes from `master-prompt.md`: narrative structure, animation behaviour and camera language as consistent as practical with the GeoGlobeTales format, without copying its content or assets.
 
@@ -24,12 +24,13 @@ Piece 2 should only need to change skill text and the configuration files descri
 |---|---|---|
 | ElevenLabs voice | `ALIBABA_AUDIO_MODEL` | User instruction |
 | Repair the existing skill | New skills | User asked for new ones |
-| Output in `FINAL/` | `prompts-video/output/<prompt>/` | The pipeline and web UI already use it (builder's call) |
+| Output in `FINAL/` | `prompts-animation/output/<prompt>/` | Same layout as the other pipelines (builder's call) |
 | Calibrate before building the engine | Build first, calibrate later | No authorised reference files yet |
 
 ## Non-goals and anti-goals
 
 - No claim that the output matches GeoGlobeTales. Nothing has been measured yet.
+- No change to `post-with-video.js`; it keeps working with Wan.
 - No AI image or video generation. No stock footage.
 - No downloading of reference videos.
 - Not 3D.
@@ -47,7 +48,9 @@ The user chose code-drawn SVG/CSS animation over keeping Wan, because AI topics 
 
 ## Pipeline
 
-The post steps (improve, write, humanize, metadata, social post) do not change. The video prompt and Wan steps are replaced by:
+`post-with-animation.js` is a new script. It has its own queue, `prompts-animation/` (`pending`, `in-progress`, `done`, `output`), so the two scripts never pick up each other's prompts (builder's call).
+
+It runs the same post steps as `post-with-video.js` (improve, write, humanize, metadata, social post), with the same behaviour. Those functions are not exported today, so they are copied into a module used by the new script, which leaves `post-with-video.js` untouched (builder's call). Sharing one module between both scripts goes in the backlog. In place of the video prompt and Wan steps, it runs:
 
 1. **Script.** The `video-script` skill turns the post into JSON: an ordered list of beats, each with an `id`, a narrative `role`, the `narration` text and a visual intent. Roles and their required order come from `config/video/narrative.json` (provisional: hook, setup, question, explanation, turn, reveal, payoff). Code validates the order and the total word count, which gives a video of about 30–60 seconds.
 2. **Voice.** Each beat is synthesised separately to WAV. Each file's measured duration sets the length of its scene, so scenes and narration stay aligned without word timestamps.
@@ -59,7 +62,7 @@ The post steps (improve, write, humanize, metadata, social post) do not change. 
 
 The user's order (animation, then music and sound, then voice) is the **mixing** order. The voice files have to be **generated** before rendering, because their durations set the animation timing.
 
-Steps 1 and 3 get at most two retries, with the validation errors sent back to the model. After that the run fails and the prompt stays in `in-progress/`, as today. The pipeline never falls back to Wan or to a placeholder video.
+Steps 1 and 3 get at most two retries, with the validation errors sent back to the model. After that the run fails and the prompt stays in `in-progress/`, as today. The new pipeline never falls back to Wan or to a placeholder video.
 
 ## Renderer
 
@@ -90,27 +93,28 @@ Steps 1 and 3 get at most two retries, with the validation errors sent back to t
 
 ## Code and configuration
 
-- New code is TypeScript in `video-engine/`, run directly by Node 26 and imported by `post-with-video.js`. Separate modules for script, voice, storyboard and validation, renderer, and audio mix.
+- New code is TypeScript in `video-engine/`, run directly by Node 26 and imported by `post-with-animation.js`. Separate modules for script, voice, storyboard and validation, renderer, and audio mix.
 - Skills: `skills/video-script/` (role `video-script`) and `skills/video-storyboard/` (role `video-storyboard`), loaded with the existing `findSkillByRole`. The catalogue and narrative rules are inserted into their prompts from the same files the validator and renderer read, so they cannot drift apart. A test fails if a configuration entry is unused or a catalogue entry has no implementation.
 - New required `.env` values, with no hidden defaults: `ALIBABA_AUDIO_GENERATION_PATH`, `ALIBABA_AUDIO_VOICE`, `VIDEO_WIDTH`, `VIDEO_HEIGHT`, `VIDEO_FPS`. Proposed: 1080, 1920, 30 (vertical, like Shorts). `ALIBABA_AUDIO_MODEL` already exists. `NUXT_ADD_DEBUG_LOGS` turns on trace logs.
 - New dependencies: `playwright` and `vitest`. `ffmpeg` and `ffprobe` must be installed.
-- Saved per run: the existing post files plus `video-script.json`, `narration/*.wav`, `storyboard.json` and the MP4. `video-prompt.txt` is no longer written.
-- `post-with-video.js --render-only <output-dir>` re-renders from the saved script, narration and storyboard, with no model calls.
-- Web UI: update the video pipeline steps in `ui/shared/pipeline.ts` and the test fixture to match the new log lines.
-- `video.js`, `generate-video.js` and the `post-video` skill stay as they are, for standalone Wan use.
+- Saved per run: the existing post files plus `video-script.json`, `narration/*.wav`, `storyboard.json` and the MP4. No `video-prompt.txt` is written.
+- `post-with-animation.js --render-only <output-dir>` re-renders from the saved script, narration and storyboard, with no model calls.
+- `post-with-animation.js` also supports `--social-post-only <output-dir>`, like `post-with-video.js`.
+- Web UI: no change in this version, so the new script runs from the command line. Adding it to the UI goes in the backlog (builder's call).
+- `post-with-video.js`, `video.js`, `generate-video.js` and the `post-video` skill stay as they are.
 
 ## Verification
 
 - Unit tests (vitest): script and storyboard validation, timing, camera curves, caption timing, the voice request (with a stubbed network) and configuration coverage.
 - Renderer: the same time gives the same frame twice; a short fixture storyboard produces an MP4 whose size, frame rate and duration are checked with `ffprobe`.
 - Audio: the final file has an audio stream matching the video length, and does not clip.
-- UI: existing vitest and Playwright tests pass.
+- Unchanged scripts: `git diff` shows no change to `post-with-video.js` or `ui/`.
 - **Look checkpoint:** after voice works, render a sample of about 10 seconds and get the user's opinion on the look **before** building the rest of the catalogue. Measure render time here, as it is unknown.
-- **End to end:** run the queued prompt "Generate a didactic video on AI security." Inspect frames from the real MP4 and report visible problems. The user judges look and sound; the builder cannot listen to audio and must say so.
+- **End to end:** run a copy of the queued prompt "Generate a didactic video on AI security." in `prompts-animation/pending/`. Inspect frames from the real MP4 and report visible problems. The user judges look and sound; the builder cannot listen to audio and must say so.
 
 ## Documentation
 
-Update `README.md` and `docs/changes.md`; add `docs/user-guides/` (config, manual, features), `docs/index.md` and `docs/backlog.md` entries for pieces 2 and 3; record the renderer decision as an ADR in `web/docs/architecture/`.
+Update `README.md` and `docs/changes.md`; add `docs/user-guides/` (config, manual, features), `docs/index.md` and `docs/backlog.md` entries for pieces 2 and 3, the shared post-steps module and web UI support; record the renderer decision as an ADR in `web/docs/architecture/`.
 
 ## Left to the builder
 
