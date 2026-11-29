@@ -1,11 +1,11 @@
-const fs = require('fs');
-const path = require('path');
-const { loadEnv } = require('./env');
-const { findSkillByRole, findSkillsByCategory } = require('./skills');
-const { chatDispatcher } = require('./http');
-const { generateImage } = require('./image');
+import fs from 'fs';
+import path from 'path';
+import { loadEnv } from './env.js';
+import { findSkillByRole, findSkillsByCategory } from './skills.js';
+import { chatDispatcher } from './http.js';
+import { generateImage } from './image.js';
 
-const PROMPTS_DIR = path.join(__dirname, 'prompts-tip');
+const PROMPTS_DIR = path.join(import.meta.dirname, 'prompts-tip');
 const OUTPUT_DIR = path.join(PROMPTS_DIR, 'output');
 const PENDING_DIR = path.join(PROMPTS_DIR, 'pending');
 const IN_PROGRESS_DIR = path.join(PROMPTS_DIR, 'in-progress');
@@ -101,7 +101,7 @@ async function fetchChatWithRetry(url, options) {
 }
 
 function getChatConfig() {
-  const env = loadEnv(path.join(__dirname, '.env'));
+  const env = loadEnv(path.join(import.meta.dirname, '.env'));
   const apiKey = env.ALIBABA_API_KEY;
   const baseUrl = env.ALIBABA_COMPATIBLE_BASE_URL;
   const completionsPath = env.ALIBABA_CHAT_COMPLETIONS_PATH;
@@ -124,7 +124,7 @@ function getChatConfig() {
 }
 
 function getPublishConfig() {
-  const env = loadEnv(path.join(__dirname, '.env'));
+  const env = loadEnv(path.join(import.meta.dirname, '.env'));
   const apiKey = env.PUBLISH_POST_API_KEY;
 
   if (!apiKey) {

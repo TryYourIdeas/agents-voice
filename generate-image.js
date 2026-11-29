@@ -1,9 +1,9 @@
-const path = require('path');
-const { generateImage } = require('./image');
+import path from 'path';
+import { generateImage } from './image.js';
 
 async function main() {
   const prompt = process.argv.slice(2).join(' ') || 'generate the image of a boat';
-  const outputDir = path.join(__dirname, 'output');
+  const outputDir = path.join(import.meta.dirname, 'output');
 
   console.log(`Generating image for prompt: "${prompt}"`);
   const files = await generateImage(prompt, outputDir);

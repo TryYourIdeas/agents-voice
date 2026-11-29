@@ -8,7 +8,7 @@ Scripts that turn a rough topic into a finished post plus an AI-generated image 
 npm install
 ```
 
-Requires Node.js with native TypeScript support (Node 23.6+; developed against Node 26) since `s3-upload.ts` is run directly with `node`.
+Requires Node.js with native TypeScript support (Node 23.6+; developed against Node 26) since `s3-upload.ts` is run directly with `node`. The code uses ES modules (`"type": "module"`), so relative imports need the `.js` file extension.
 
 Create a `.env` file in the project root with the following variables:
 
@@ -16,12 +16,19 @@ Create a `.env` file in the project root with the following variables:
 |---|---|---|
 | `ALIBABA_API_KEY` | image, video, chat | DashScope / Alibaba Cloud Model Studio API key |
 | `ALIBABA_API_BASE_URL` | image, video | Base URL for the image/video synthesis + task-status endpoints |
-| `ALIBABA_IMAGE_SYNTHESIS_PATH` | image | Path for the image-synthesis endpoint |
+| `ALIBABA_IMAGE_MODEL` | image | Image model name (optional, default `qwen-image-3.0`) |
+| `ALIBABA_IMAGE_GENERATION_PATH` | image | Path for the synchronous image generation endpoint (optional, default `/api/v1/services/aigc/multimodal-generation/generation`) |
 | `ALIBABA_VIDEO_SYNTHESIS_PATH` | video | Path for the video-synthesis endpoint |
-| `ALIBABA_TASK_STATUS_PATH` | image, video | Path for polling async task status |
+| `ALIBABA_TASK_STATUS_PATH` | video | Path for polling async task status |
+| `ALIBABA_IMAGE_GENERATION_PATH` | image | Path for the synchronous multimodal image-generation endpoint |
+| `ALIBABA_IMAGE_MODEL` | image | Image model name (e.g. `qwen-image-3.0-pro`) |
+| `ALIBABA_VIDEO_MODEL` | video | Video model name (e.g. `wan3.0-video`) |
+| `ALIBABA_VIDEO_GENERATION_PATH` | video | Path for the asynchronous video-generation endpoint |
+| `ALIBABA_VIDEO_GENERATION_TASK_STATUS_PATH` | video | Path for polling the video task status |
 | `ALIBABA_COMPATIBLE_BASE_URL` | chat | OpenAI-compatible base URL for chat completions |
 | `ALIBABA_CHAT_COMPLETIONS_PATH` | chat | Path for the chat completions endpoint |
 | `ALIBABA_CHAT_MODEL` | chat | Chat model name (e.g. `qwen3.8-flash`) |
+| `ANTHROPIC_COMPATIBLE_BASE_URL` | `test-anthropic.ts` | Base URL of the Anthropic-compatible API (the SDK appends `/v1/messages`). The test also uses `ALIBABA_API_KEY` and `ALIBABA_CHAT_MODEL` |
 | `AWS_REGION` | s3 upload | AWS region for the S3 bucket |
 | `AWS_S3_BUCKET` | s3 upload | Bucket used to host uploaded images |
 | `AWS_S3_BUCKET_DIRECTORY` | s3 upload | Optional key prefix (folder path) uploaded images are placed under within the bucket |
@@ -76,7 +83,7 @@ node post-with-video.js --social-post-only <path-to-post-directory>
 **What it does, per queued prompt file:**
 1. Improves the prompt, writes the post, humanizes it (same steps as above).
 2. Generates article metadata (`title`, `description`, `slug`) — saved for reference, not published.
-3. Builds a video prompt from the finished post (`post-video-prompt` skill) and generates a 10-second, 720P, 16:9 clip via `wan3.0-video-prime`.
+3. Builds a video prompt from the finished post (`post-video-prompt` skill) and generates a 10-second, 720P, 16:9 clip with the `ALIBABA_VIDEO_MODEL` model.
 4. Builds a condensed, ≤500-word social post ending with a `See full post in https://www.tryyourideas.com/news/<slug>` link.
 
 **Queue:** drop a prompt file into `prompts-video/pending/` (same pending → in-progress → done flow as above, in its own directory tree so it doesn't collide with the image pipeline's queue).
@@ -147,7 +154,23 @@ node generate-video.js "<prompt>" [duration]
 
 - `duration` — optional integer seconds, clamped to `2`–`10` (default `5`). Must be the last argument.
 - Defaults to a sample sailing-boat prompt if none is given.
-- Saves into `output/`. Uses `video.js` (720P, 16:9, `wan3.0-video-prime`).
+- Saves into `output/`. Uses `video.js` (720P, 16:9, model from `ALIBABA_VIDEO_MODEL`).
+
+### `list-models.ts` — list available models
+
+Prints the IDs of the models returned by `ALIBABA_COMPATIBLE_BASE_URL` + `/models` for your `ALIBABA_API_KEY`, one per line, sorted. Useful for choosing `ALIBABA_CHAT_MODEL` and `ALIBABA_IMAGE_MODEL`.
+
+```
+npx tsx list-models.ts
+```
+
+### `test-anthropic.ts` — check the Anthropic-compatible API
+
+Uses the Anthropic SDK (`@anthropic-ai/sdk`) to run three tests against the Anthropic-compatible endpoint: a basic message, streaming, and a tool-use round trip. Prints `PASS`/`FAIL` for each and exits with code 1 if any test fails. It makes real API calls (four requests), so it uses a small amount of quota.
+
+```
+npx tsx test-anthropic.ts
+```
 
 ### `s3-upload.ts` — manual S3 upload
 
@@ -169,7 +192,7 @@ npx tsx s3-upload.ts <path-to-image> [s3-key]
   - `listSkills()` — lists every skill's `name`/`description`.
 - `image.js` — DashScope image-synthesis client used by `generate-image.js` and `post-with-image.js`; also compresses output to ≤900KB
 - `video.js` — DashScope video-synthesis client used by `generate-video.js` and `post-with-video.js`
-- `s3.js` — CommonJS S3 upload helper (`uploadFile`) used by `post-with-image.js` to get a public image URL before publishing
+- `s3.js` — S3 upload helper (`uploadFile`) used by `post-with-image.js` to get a public image URL before publishing
 
 ## Skills (`skills/`)
 
