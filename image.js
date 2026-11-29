@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
 import { loadEnv } from './env.js';
+import { chatDispatcher } from './http.js';
 
 const MAX_IMAGE_BYTES = 900 * 1024;
 
