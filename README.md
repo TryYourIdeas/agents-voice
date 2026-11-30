@@ -21,6 +21,10 @@ Create a `.env` file in the project root with the following variables:
 | `ALIBABA_VIDEO_MODEL` | video | Video model name (e.g. `wan3.0-video`) |
 | `ALIBABA_VIDEO_GENERATION_PATH` | video | Path for the asynchronous video-generation endpoint |
 | `ALIBABA_VIDEO_GENERATION_TASK_STATUS_PATH` | video | Path for polling the video task status |
+| `ALIBABA_AUDIO_MODEL` | post-with-animation | Speech model (e.g. `qwen-audio-3.0-tts-plus`) |
+| `ALIBABA_AUDIO_GENERATION_PATH` | post-with-animation | Speech path (`/api/v1/services/audio/tts/SpeechSynthesizer`) |
+| `ALIBABA_AUDIO_VOICE` | post-with-animation | A voice of that model (e.g. `longanlingxin`) |
+| `VIDEO_WIDTH` / `VIDEO_HEIGHT` / `VIDEO_FPS` | post-with-animation | Frame size and rate (e.g. `1080`, `1920`, `30`) |
 | `ALIBABA_COMPATIBLE_BASE_URL` | chat | OpenAI-compatible base URL for chat completions |
 | `ALIBABA_CHAT_COMPLETIONS_PATH` | chat | Path for the chat completions endpoint |
 | `ALIBABA_CHAT_MODEL` | chat | Chat model name (e.g. `qwen3.8-flash`) |
@@ -85,6 +89,22 @@ node post-with-video.js --social-post-only <path-to-post-directory>
 **Queue:** drop a prompt file into `prompts-video/pending/` (same pending → in-progress → done flow as above, in its own directory tree so it doesn't collide with the image pipeline's queue).
 
 **Output:** `prompts-video/output/<name>/post.md`, `metadata.json`, `video-prompt.txt`, `post-for-social-networks.md`, and `video-<timestamp>.mp4`.
+
+### `post-with-animation.js` — post + narrated animation pipeline
+
+Turns each queued prompt into a post and an original, narrated SVG animation with captions, sound effects, music and a generated voice. It does not use a video-generation model. See the [user guide](docs/user-guides/manual.md) and [configuration](docs/user-guides/config.md). Needs `ffmpeg` and `npx playwright install chromium`.
+
+```
+node post-with-animation.js
+node post-with-animation.js --render-only <path-to-post-directory>
+node post-with-animation.js --social-post-only <path-to-post-directory>
+```
+
+**Queue:** `prompts-animation/pending/` → `in-progress/` → `done/`.
+
+**Output:** `prompts-animation/output/<name>/` with `post.md`, `metadata.json`, `video-script.json`, `narration/*.wav`, `storyboard.json`, `post-for-social-networks.md` and `video-<timestamp>.mp4`.
+
+`--render-only` rebuilds the video from the saved script, narration and storyboard with no API calls.
 
 ### `tips-with-image.js` — tip + image pipeline
 
@@ -178,8 +198,18 @@ npx tsx s3-upload.ts <path-to-image> [s3-key]
 
 - `s3-key` — optional object key; defaults to the file's basename.
 
+## Tests
+
+```
+npm test            # vitest: the animated video pipeline (needs ffmpeg and Chromium)
+npm run typecheck
+```
+
 ## Internal modules (not run directly)
 
+- `video-engine/` — TypeScript engine of `post-with-animation.js`: script, speech, storyboard, SVG renderer and sound mixing; rules in `config/video/`
+- `assets/characters/` — the reusable characters (SVG code, descriptions, reference sheet); see its [README](assets/characters/README.md)
+- `post-common.js` — the post steps used by `post-with-animation.js`, copied from `post-with-video.js`
 - `env.js` — tiny `.env` parser (`loadEnv`)
 - `skills.js` — dynamically scans every subdirectory of `skills/`, parses each `SKILL.md`'s frontmatter, and exposes:
   - `findSkillByRole(role)` — looks up a single skill by its `role:` frontmatter field, not the directory name. Throws if no skill (or more than one) declares that role.
@@ -205,6 +235,8 @@ The image-prompt step is different: `post-with-image.js` calls `findSkillsByCate
 | `post-illustration-prompt` | `image-prompt` | `image-prompt` | `post-with-image.js`, serious/illustration-style image prompt candidate |
 | `funny-post-image-prompt` | `image-prompt-funny` | `image-prompt` | `post-with-image.js`, funny/meme-style image prompt candidate |
 | `post-video-prompt` | `video-prompt` | — | `post-with-video.js`, to turn the post into a 10s 16:9 video prompt |
+| `video-script` | `video-script` | — | `post-with-animation.js`, to write the narrated story beats |
+| `video-storyboard` | `video-storyboard` | — | `post-with-animation.js`, to choose scenes, camera moves and cues |
 | `didactic-video-prompt` | *(none)* | — | standalone; an educational-explainer video-prompt style (not wired into either pipeline) |
 
 ## Generation UI (`ui/`)

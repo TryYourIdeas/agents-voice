@@ -1,0 +1,11 @@
+{
+  "name": "TryYourIdeas",
+  "barHeight": 0.05,
+  "outroLogoHeight": 0.3333,
+  "outro": {
+    "caption": "Follow TryYourIdeas.com for more tips on AI.",
+    "spoken": "Follow Try Your Ideas dot com for more tips on AI.",
+    "moveMs": 1200,
+    "holdMs": 900
+  }
+}
