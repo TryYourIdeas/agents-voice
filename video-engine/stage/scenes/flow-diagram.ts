@@ -1,5 +1,5 @@
-import { drawIcon } from '../icons.ts';
 import { el, textBlock } from '../svg.ts';
+import { namedPicture } from './common.ts';
 import type { SceneDrawing, Target } from './index.ts';
 
 interface Content {
@@ -30,7 +30,7 @@ export const flowDiagram: SceneDrawing = ({ layer, area, unit, style }, content)
   const nameH = Math.min(boxH * 0.22, 84 * unit);
   // Arrows stop short of the figures they join.
   const clear = 16 * unit;
-  const pictureH = Math.min(boxH - nameH, boxW);
+  
   const centres = nodes.map((_, i) => ({
     x: vertical ? area.x + area.width / 2 : area.x + slot * (i + 0.5),
     y: vertical ? area.y + slot * (i + 0.5) : area.y + area.height / 2,
@@ -42,16 +42,7 @@ export const flowDiagram: SceneDrawing = ({ layer, area, unit, style }, content)
   nodes.forEach((node, i) => {
     const { x, y } = centres[i];
     const group = el('g', { 'data-id': node.id }, layer);
-    drawIcon(group, node.icon, x, y - boxH / 2 + (boxH - nameH) / 2, pictureH, style);
-    const nameY = y + boxH / 2 - nameH / 2;
-    el('rect', {
-      x: x - boxW / 2, y: nameY - nameH / 2, width: boxW, height: nameH, rx: Math.min(style.cornerRadius * unit, nameH / 2),
-      fill: palette.surface, stroke: palette.accent, 'stroke-width': strokeWidth * unit,
-    }, group);
-    textBlock(group, {
-      text: node.label, x, y: nameY, maxWidth: boxW * 0.9, maxHeight: nameH * 0.92,
-      size: fontSizes.label * unit, family, color: palette.ink, weight: 700,
-    });
+    namedPicture(group, { icon: node.icon, label: node.label, x, y, width: boxW, height: boxH, nameHeight: nameH, unit, style });
     targets.set(node.id, { element: group, x, y });
   });
 

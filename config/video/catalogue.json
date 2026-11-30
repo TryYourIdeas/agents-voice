@@ -78,7 +78,7 @@
       }
     },
     "chat-window": {
-      "description": "A conversation between a user and an AI, appearing message by message.",
+      "description": "A conversation between a person (from: user) and the robot agent (from: ai), appearing message by message.",
       "fields": {
         "messages": {
           "type": "list",
@@ -112,7 +112,7 @@
       }
     },
     "neural-network": {
-      "description": "Signals pass from an input through layers of a neural network to an output.",
+      "description": "An input, shown as a picture, passes through layers of a neural network to an output.",
       "fields": {
         "layers": {
           "type": "int",
@@ -125,19 +125,61 @@
           "max": 18,
           "required": true
         },
+        "inputIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "tool"
+          ],
+          "required": true
+        },
         "outputLabel": {
           "type": "text",
           "max": 18,
+          "required": true
+        },
+        "outputIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "tool"
+          ],
           "required": true
         }
       }
     },
     "shield-attack": {
-      "description": "Attacks fly at a protected asset; the shield blocks them or is breached.",
+      "description": "Attacks, each a picture, fly at a protected asset; the shield blocks them or is breached.",
       "fields": {
         "asset": {
           "type": "text",
           "max": 18,
+          "required": true
+        },
+        "assetIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "tool"
+          ],
           "required": true
         },
         "attacks": {
@@ -157,6 +199,20 @@
                 "type": "text",
                 "max": 18,
                 "required": true
+              },
+              "icon": {
+                "type": "enum",
+                "values": [
+                  "person",
+                  "robot",
+                  "webpage",
+                  "document",
+                  "database",
+                  "server",
+                  "email",
+                  "tool"
+                ],
+                "required": true
               }
             }
           }
@@ -172,7 +228,7 @@
       }
     },
     "document-pipeline": {
-      "description": "Documents move into a processor, which produces a result.",
+      "description": "Documents move into a processor (usually the robot), which produces a result.",
       "fields": {
         "documents": {
           "type": "list",
@@ -200,15 +256,43 @@
           "max": 18,
           "required": true
         },
+        "processorIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "tool"
+          ],
+          "required": true
+        },
         "result": {
           "type": "text",
           "max": 18,
+          "required": true
+        },
+        "resultIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "tool"
+          ],
           "required": true
         }
       }
     },
     "comparison": {
-      "description": "Two titled panels side by side, such as before and after.",
+      "description": "Two titled panels, each headed by a picture, such as before and after.",
       "fields": {
         "left": {
           "type": "object",
@@ -217,6 +301,20 @@
             "title": {
               "type": "text",
               "max": 18,
+              "required": true
+            },
+            "icon": {
+              "type": "enum",
+              "values": [
+                "person",
+                "robot",
+                "webpage",
+                "document",
+                "database",
+                "server",
+                "email",
+                "tool"
+              ],
               "required": true
             },
             "items": {
@@ -249,6 +347,20 @@
             "title": {
               "type": "text",
               "max": 18,
+              "required": true
+            },
+            "icon": {
+              "type": "enum",
+              "values": [
+                "person",
+                "robot",
+                "webpage",
+                "document",
+                "database",
+                "server",
+                "email",
+                "tool"
+              ],
               "required": true
             },
             "items": {

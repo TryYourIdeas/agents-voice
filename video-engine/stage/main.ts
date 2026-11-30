@@ -51,7 +51,9 @@ function buildBeat(input: StageInput, svg: SVGSVGElement, beat: TimedBeat, unit:
 
   // Captions take the bottom of the frame, characters stand above them, and the scene gets the rest.
   const floor = height * 0.775;
-  const characterHeight = characters.length ? Math.min(height * 0.27, width * 0.52) : 0;
+  // Characters are the subject of some scenes; next to a diagram they are smaller, to leave it room.
+  const featured = scene.type === 'character-scene' || scene.type === 'title-card';
+  const characterHeight = characters.length ? Math.min(height * (featured ? 0.27 : 0.19), width * 0.52) : 0;
   const margin = { x: width * 0.08, y: height * 0.07 };
   const bottom = characters.length ? floor - characterHeight - height * 0.02 : floor - height * 0.01;
   const area = { x: margin.x, y: margin.y, width: width - 2 * margin.x, height: bottom - margin.y };
@@ -70,7 +72,7 @@ function buildBeat(input: StageInput, svg: SVGSVGElement, beat: TimedBeat, unit:
     targets.set(character.id, { element: group, x, y: floor - characterHeight / 2 });
   }
   // Measured with everything in its finished position, plus room for glows and pulses.
-  view.update({ progress: 1, localMs: beat.durationMs, shown: () => 1 });
+  view.update({ progress: 1, localMs: beat.durationMs, shown: () => 1, cued: () => false });
   const box = world.getBBox();
   const pad = 20 * unit;
   const left = Math.max(0, box.x - pad);
@@ -167,7 +169,8 @@ function seek(timeMs: number): void {
   const localMs = time - beat.startMs;
   const progress = clamp(localMs / beat.durationMs, 0, 1);
   const shown = applyCues(current, localMs, style, unit);
-  view.update({ progress, localMs, shown });
+  const cued = (id: string) => beat.storyboard.cues.some((c) => c.target === id && c.effect === 'appear');
+  view.update({ progress, localMs, shown, cued });
 
   const shot = beat.storyboard.camera;
   const focus = shot.target === undefined ? undefined : targets.get(shot.target);

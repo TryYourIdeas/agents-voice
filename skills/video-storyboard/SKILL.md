@@ -14,6 +14,7 @@ Viewers must see **who is doing what**, not a chart of abstract boxes.
 
 - Show people and agents as figures. In a `flow-diagram`, the viewer or user is a node with icon `person` (label it "You" when the narration says "you"), and the AI model or agent is a node with icon `robot`. Give every other part the icon that matches what it is: a web page, a document, a database, a server, an email or a tool.
 - As characters, `person` is a human and `ai` is the same robot. Keep one robot for one agent through the whole video, with the same label wherever it is a node.
+- Diagram scenes already contain their actors as pictures. Add `characters` mainly to `title-card` and `character-scene` beats; characters beside a diagram make it small.
 - Do not show the same actor twice in a beat: when someone is a node in a diagram, do not also add them as a character.
 - Label links with what actually travels or happens ("your question", "the page text"), never with abstractions ("data", "process").
 

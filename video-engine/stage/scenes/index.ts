@@ -1,5 +1,10 @@
 import type { Style } from '../../types.ts';
 import { characterScene } from './character-scene.ts';
+import { chatWindow } from './chat-window.ts';
+import { comparison } from './comparison.ts';
+import { documentPipeline } from './document-pipeline.ts';
+import { neuralNetwork } from './neural-network.ts';
+import { shieldAttack } from './shield-attack.ts';
 import { flowDiagram } from './flow-diagram.ts';
 import { titleCard } from './title-card.ts';
 
@@ -36,6 +41,8 @@ export interface FrameState {
   localMs: number;
   /** 0 while an element waits for its "appear" cue, 1 once shown. */
   shown(id: string): number;
+  /** True when an "appear" cue decides when this element shows, instead of the scene. */
+  cued(id: string): boolean;
 }
 
 export interface SceneView {
@@ -49,4 +56,9 @@ export const SCENES: Record<string, SceneDrawing> = {
   'title-card': titleCard,
   'flow-diagram': flowDiagram,
   'character-scene': characterScene,
+  'chat-window': chatWindow,
+  'neural-network': neuralNetwork,
+  'shield-attack': shieldAttack,
+  'document-pipeline': documentPipeline,
+  comparison,
 };
