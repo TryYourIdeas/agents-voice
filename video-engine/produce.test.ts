@@ -15,10 +15,13 @@ const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'produce-'));
 const tone = path.join(temp(), 'tone.wav');
 execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=500:duration=0.8', tone]);
 
-const speech = (async (url: string | URL | Request) =>
-  String(url).endsWith('/speech')
-    ? Response.json({ output: { audio: { url: 'https://files.test/a.wav' } } })
-    : new Response(new Uint8Array(fs.readFileSync(tone)))) as typeof fetch;
+/** Every text sent to the speech service. */
+const spoken: string[] = [];
+const speech = (async (url: string | URL | Request, init?: RequestInit) => {
+  if (!String(url).endsWith('/speech')) return new Response(new Uint8Array(fs.readFileSync(tone)));
+  spoken.push(JSON.parse(String(init!.body)).input.text);
+  return Response.json({ output: { audio: { url: 'https://files.test/a.wav' } } });
+}) as typeof fetch;
 const chat = async (system: string) => JSON.stringify(system.startsWith('# Video narration script') ? SCRIPT : STORYBOARD);
 
 afterEach(() => vi.restoreAllMocks());
@@ -36,7 +39,11 @@ describe('produceVideo', () => {
     const result = await produceVideo({ chat, post: 'The post', outputDir: dir, settings: SETTINGS, seed: 'slug', fetchImpl: speech });
     expect(JSON.parse(fs.readFileSync(result.scriptPath, 'utf8'))).toEqual(SCRIPT);
     expect(JSON.parse(fs.readFileSync(result.storyboardPath, 'utf8'))).toEqual(STORYBOARD);
-    expect(fs.readdirSync(path.join(dir, 'narration'))).toHaveLength(7);
+    expect(fs.readdirSync(path.join(dir, 'narration'))).toHaveLength(8);
+    expect(spoken.at(-1)).toBe('Follow Try Your Ideas dot com for more tips on AI.');
+    // Seven beats and the sign-off, each with its silences, and the pause on the logo at the end.
+    const seconds = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', result.videoPath]).toString());
+    expect(seconds).toBeGreaterThan(8 * 1.2 + 0.8);
     expect(videos(dir)).toEqual([path.basename(result.videoPath)]);
     expect(path.basename(result.videoPath)).toMatch(/^video-\d+\.mp4$/);
     expect(fs.readdirSync(dir).sort()).toEqual(['narration', 'storyboard.json', path.basename(result.videoPath), 'video-script.json'].sort());
@@ -77,6 +84,15 @@ describe('renderOnly', () => {
     expect(fs.existsSync(video)).toBe(true);
     expect(videos(dir)).toHaveLength(2);
     expect(network).not.toHaveBeenCalled();
+  }, 180000);
+
+  it('speaks only the sign-off for a run saved without one', async () => {
+    const dir = await produced();
+    fs.rmSync(path.join(dir, 'narration', '_outro.wav'));
+    spoken.length = 0;
+    await renderOnly(dir, SETTINGS, speech);
+    expect(spoken).toEqual(['Follow Try Your Ideas dot com for more tips on AI.']);
+    expect(fs.existsSync(path.join(dir, 'narration', '_outro.wav'))).toBe(true);
   }, 180000);
 
   it('checks the saved documents again', async () => {

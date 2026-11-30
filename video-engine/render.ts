@@ -13,8 +13,9 @@ const LAUNCH_ARGS = ['--disable-partial-raster'];
 const STAGE_DIR = path.join(import.meta.dirname, 'stage');
 const FONT_DIR = path.join(import.meta.dirname, 'assets', 'fonts');
 const CHARACTER_DIR = path.join(import.meta.dirname, '..', 'assets', 'characters');
+const BRAND_DIR = path.join(import.meta.dirname, '..', 'assets', 'brand');
 /** The folders whose modules the page may load, by the address it asks for. */
-const MODULE_DIRS: Record<string, string> = { '/stage/': STAGE_DIR, '/assets/characters/': CHARACTER_DIR };
+const MODULE_DIRS: Record<string, string> = { '/stage/': STAGE_DIR, '/assets/characters/': CHARACTER_DIR, '/assets/brand/': BRAND_DIR };
 
 export interface Stage {
   page: Page;
@@ -65,7 +66,7 @@ export async function openStage(timeline: Timeline, config: VideoConfig): Promis
     await page.goto(`${ORIGIN}/`);
     check();
     await page.waitForFunction(() => 'stage' in window, undefined, { timeout: 15000 });
-    await page.evaluate((input) => (window as any).stage.load(input), { timeline, style: config.style, camera: config.camera });
+    await page.evaluate((input) => (window as any).stage.load(input), { timeline, style: config.style, camera: config.camera, brand: config.brand });
     check();
     return {
       page,

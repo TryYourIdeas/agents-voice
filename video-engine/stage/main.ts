@@ -1,16 +1,18 @@
 import { cameraAt } from './camera.ts';
 import { captionAt, splitCaption } from './captions.ts';
+import { LOGO_HEIGHT, LOGO_WIDTH, drawLogo } from '../../assets/brand/logo.ts';
 import { CHARACTER_HEIGHT, characterCss, drawCharacter } from '../../assets/characters/index.ts';
-import { clamp, ease, seededRandom } from './motion.ts';
+import { clamp, ease, lerp, seededRandom } from './motion.ts';
 import { SCENES } from './scenes/index.ts';
 import type { SceneView, Target } from './scenes/index.ts';
 import { el, textBlock } from './svg.ts';
-import type { CameraConfig, Style, TimedBeat, Timeline } from '../types.ts';
+import type { Brand, CameraConfig, Style, TimedBeat, Timeline } from '../types.ts';
 
 export interface StageInput {
   timeline: Timeline;
   style: Style;
   camera: CameraConfig;
+  brand: Brand;
 }
 
 interface BuiltBeat {
@@ -29,6 +31,8 @@ const POSITIONS = { left: 0.22, center: 0.5, right: 0.78 };
 const PAIR = [0.25, 0.75];
 /** Fraction of the height below which only captions appear. */
 const CAPTION_TOP = 0.785;
+/** Fraction of the height kept clear between the brand strip and any drawing. */
+const BRAND_GAP = 0.01;
 
 interface Transition {
   /** Whether the scene before stays on screen while this one arrives. */
@@ -58,7 +62,60 @@ const TRANSITIONS: Record<string, Transition> = {
 
 const EFFECTS = ['appear', 'highlight', 'pulse'];
 
-let state: (StageInput & { beats: BuiltBeat[]; captions: SVGGElement; unit: number }) | undefined;
+/** How far through the move the name leaves the logo's side, and when it has reappeared below. */
+const NAME_LEAVES = 0.15;
+const NAME_BACK = 0.5;
+
+/** Places the logo and name: 0 is the top left corner, 1 the middle of the frame. */
+type PoseBrand = (amount: number) => void;
+
+let state: (StageInput & { beats: BuiltBeat[]; signOff: string[]; placeBrand: PoseBrand; captions: SVGGElement; unit: number }) | undefined;
+
+function buildBrand(input: StageInput, svg: SVGSVGElement, unit: number): PoseBrand {
+  const { timeline, style, brand } = input;
+  const { width, height } = timeline;
+  const group = el('g', {}, svg);
+  const logo = el('g', { 'data-brand-logo': '' }, group);
+  drawLogo(logo);
+  const name = el('text', {
+    'data-brand-name': '', 'font-family': style.fontFamily, 'font-weight': 700, 'font-size': 100,
+    'text-anchor': 'middle', 'dominant-baseline': 'central', fill: style.palette.textOnDark,
+  }, group);
+  name.textContent = brand.name;
+  // Measured at 100 units and then scaled, so that the width is exact at any size.
+  const nameWidth = name.getComputedTextLength();
+  name.setAttribute('data-max-width', String(Math.ceil(name.getBBox().width)));
+
+  // The corner: logo and name side by side, inside the strip at the top.
+  const margin = Math.min(width, height) * 0.025;
+  const cornerLogo = (height * brand.barHeight * 0.73) / LOGO_HEIGHT;
+  const cornerName = height * brand.barHeight * 0.5;
+  const corner = {
+    logo: { x: margin + (LOGO_WIDTH * cornerLogo) / 2, y: height * brand.barHeight * 0.56, scale: cornerLogo },
+    name: { x: margin + LOGO_WIDTH * cornerLogo + 18 * unit + (nameWidth * cornerName) / 200, y: height * brand.barHeight * 0.5, size: cornerName },
+  };
+  // The ending: the logo in the middle, with the name placed below it.
+  const endLogo = Math.min((height * brand.outroLogoHeight) / LOGO_HEIGHT, (width * 0.9) / LOGO_WIDTH);
+  const endName = Math.min(height * 0.084, (width * 0.8 * 100) / nameWidth);
+  const centre = { logo: { x: width / 2, y: height / 2, scale: endLogo }, name: { size: endName } };
+
+  return (amount) => {
+    const at = (from: number, to: number) => lerp(from, to, amount);
+    const mark = { x: at(corner.logo.x, centre.logo.x), y: at(corner.logo.y, centre.logo.y), scale: at(corner.logo.scale, centre.logo.scale) };
+    logo.setAttribute('transform', `translate(${mark.x} ${mark.y}) scale(${mark.scale})`);
+    // Going straight from beside the logo to below it would cross it, so the name fades out at its side and back in underneath.
+    const beside = amount < NAME_LEAVES;
+    const size = beside ? corner.name.size : at(corner.name.size, centre.name.size);
+    const half = (nameWidth * size) / 200;
+    const x = beside
+      ? mark.x + (LOGO_WIDTH * mark.scale) / 2 + 18 * unit + half
+      : clamp(mark.x, half + margin, width - half - margin);
+    const y = beside ? mark.y : mark.y + (LOGO_HEIGHT * mark.scale) / 2 + height * 0.015 + size * 0.68;
+    const opacity = beside ? 1 - amount / NAME_LEAVES : (amount - NAME_LEAVES) / (NAME_BACK - NAME_LEAVES);
+    name.setAttribute('transform', `translate(${x} ${y}) scale(${size / 100})`);
+    name.setAttribute('opacity', String(clamp(opacity, 0, 1)));
+  };
+}
 
 function buildBeat(input: StageInput, svg: SVGSVGElement, beat: TimedBeat, unit: number): BuiltBeat {
   const { timeline, style } = input;
@@ -78,7 +135,7 @@ function buildBeat(input: StageInput, svg: SVGSVGElement, beat: TimedBeat, unit:
   // Characters are the subject of some scenes; next to a diagram they are smaller, to leave it room.
   const featured = scene.type === 'character-scene' || scene.type === 'title-card';
   const characterHeight = characters.length ? Math.min(height * (featured ? 0.27 : 0.19), width * 0.52) : 0;
-  const margin = { x: width * 0.08, y: height * 0.07 };
+  const margin = { x: width * 0.08, y: height * 0.08 };
   const bottom = characters.length ? floor - characterHeight - height * 0.02 : floor - height * 0.01;
   const area = { x: margin.x, y: margin.y, width: width - 2 * margin.x, height: bottom - margin.y };
   // Two characters keep their left-to-right order.
@@ -130,7 +187,10 @@ async function load(input: StageInput): Promise<void> {
   drawBackground(svg, input, unit);
   const beats = timeline.beats.map((beat) => buildBeat(input, svg, beat, unit));
   for (const built of beats) built.layer.setAttribute('display', 'none');
-  state = { ...input, beats, captions: el('g', {}, svg), unit };
+  // Added after the scenes, so that it is drawn over them. The captions stay last.
+  const placeBrand = buildBrand(input, svg, unit);
+  const signOff = timeline.outro ? splitCaption(timeline.outro.caption, style.captionMaxChars) : [];
+  state = { ...input, beats, signOff, placeBrand, captions: el('g', {}, svg), unit };
 }
 
 function applyCues(built: BuiltBeat, localMs: number, style: Style, unit: number): (id: string) => number {
@@ -164,10 +224,11 @@ function applyCues(built: BuiltBeat, localMs: number, style: Style, unit: number
   return (id) => opacity.get(id) ?? 1;
 }
 
-function drawCaption(timeMs: number, built: BuiltBeat): void {
+/** Shows the phrase being spoken, this long after the voice began. */
+function drawCaption(phrases: string[], spokenMs: number, audioMs: number): void {
   const { captions, timeline, style, unit } = state!;
   captions.replaceChildren();
-  const text = captionAt(built.phrases, timeMs - built.beat.voiceStartMs, built.beat.audioMs);
+  const text = captionAt(phrases, spokenMs, audioMs);
   if (!text) return;
   const { width, height } = timeline;
   const panel = el('rect', { rx: style.cornerRadius * unit, fill: style.palette.outline, opacity: 0.78 }, captions);
@@ -194,7 +255,8 @@ function drawBeat(built: BuiltBeat, localMs: number): void {
 
   const shot = beat.storyboard.camera;
   const focus = shot.target === undefined ? undefined : targets.get(shot.target);
-  const frame = { width: timeline.width, height: timeline.height, floor: timeline.height * CAPTION_TOP };
+  const ceiling = timeline.height * (state!.brand.barHeight + BRAND_GAP);
+  const frame = { width: timeline.width, height: timeline.height, floor: timeline.height * CAPTION_TOP, ceiling };
   const { scale, cx, cy } = cameraAt(camera.moves[shot.move], progress, frame, focus, built.bounds);
   world.setAttribute('transform', `translate(${timeline.width / 2} ${timeline.height / 2}) scale(${scale}) translate(${-cx} ${-cy})`);
 
@@ -206,21 +268,37 @@ function drawBeat(built: BuiltBeat, localMs: number): void {
 /** Draws the frame for one moment. Everything depends only on timeMs. */
 function seek(timeMs: number): void {
   if (!state) throw new Error('The stage is not loaded');
-  const { timeline, style, beats } = state;
+  const { timeline, style, beats, placeBrand, signOff } = state;
+  const { outro } = timeline;
   const time = clamp(timeMs, 0, timeline.totalMs);
   const index = Math.max(0, beats.findLastIndex((b) => b.beat.startMs <= time));
   const current = beats[index];
   for (const built of beats) built.layer.setAttribute('display', 'none');
 
-  const localMs = time - current.beat.startMs;
-  const transition = TRANSITIONS[current.beat.storyboard.transition];
-  const changing = localMs < style.transitionMs;
-  const previous = changing && transition.overlaps ? beats[index - 1] : undefined;
-  const times = new Map([[current, localMs]]);
-  if (previous) times.set(previous, previous.beat.durationMs + localMs);
-  for (const [built, since] of times) drawBeat(built, since);
-  transition.apply(current.layer, previous?.layer, clamp(localMs / style.transitionMs, 0, 1), timeline.width);
-  drawCaption(time, current);
+  const ending = outro && time >= outro.startMs ? outro : undefined;
+  const localMs = time - (ending ?? current.beat).startMs;
+  const times = new Map<BuiltBeat, number>();
+  if (ending) {
+    // The last scene fades away while the logo comes to the centre.
+    const amount = ease('inOutCubic', localMs / ending.moveMs);
+    if (amount < 1) {
+      times.set(current, current.beat.durationMs + localMs);
+      drawBeat(current, current.beat.durationMs + localMs);
+      current.layer.setAttribute('opacity', String(1 - amount));
+    }
+    placeBrand(amount);
+    drawCaption(signOff, time - ending.voiceStartMs, ending.audioMs);
+  } else {
+    const transition = TRANSITIONS[current.beat.storyboard.transition];
+    const changing = localMs < style.transitionMs;
+    const previous = changing && transition.overlaps ? beats[index - 1] : undefined;
+    times.set(current, localMs);
+    if (previous) times.set(previous, previous.beat.durationMs + localMs);
+    for (const [built, since] of times) drawBeat(built, since);
+    transition.apply(current.layer, previous?.layer, clamp(localMs / style.transitionMs, 0, 1), timeline.width);
+    placeBrand(0);
+    drawCaption(current.phrases, time - current.beat.voiceStartMs, current.beat.audioMs);
+  }
 
   // Reading layout creates any new CSS animations before they are positioned.
   document.body.getBoundingClientRect();

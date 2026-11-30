@@ -96,6 +96,22 @@ describe('addVoice', () => {
     expect(before - during).toBeGreaterThan(6);
   }, 60000);
 
+  it('speaks the sign-off after the last beat', async () => {
+    const parts = setup();
+    for (const beat of parts.timeline.beats) beat.storyboard.cues = [];
+    const startMs = parts.timeline.totalMs;
+    const audioFile = lavfi(path.join(parts.dir, 'outro.wav'), 'sine=frequency=3000:sample_rate=24000:duration=1,volume=6');
+    parts.timeline.outro = { startMs, durationMs: 2000, voiceStartMs: startMs + 150, audioMs: 1000, audioFile, caption: 'c', moveMs: 500 };
+    parts.timeline.totalMs += 2000;
+    parts.timeline.frameCount += 20;
+    ff('-f', 'lavfi', '-i', 'color=c=navy:s=64x64:r=10', '-frames:v', String(parts.timeline.frameCount), '-pix_fmt', 'yuv420p', '-c:v', 'libx264', parts.video);
+    const bed = await addMusicAndSound(parts.timeline, path.join(parts.dir, 'none'), 'seed', parts.dir);
+    const out = path.join(parts.dir, 'final.mp4');
+    await addVoice(parts.video, bed, parts.timeline, parts.beats, out);
+    // The tone is far louder than the music alone.
+    expect(level(out, 'mean', startMs / 1000 + 0.3, 0.6)).toBeGreaterThan(-24);
+  }, 60000);
+
   it('leaves no video behind when mixing fails', async () => {
     const { dir, video, timeline, beats } = setup();
     const out = path.join(dir, 'final.mp4');
