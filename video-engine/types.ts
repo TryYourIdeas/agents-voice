@@ -90,10 +90,47 @@ export interface Storyboard {
   beats: StoryboardBeat[];
 }
 
+export interface Style {
+  status: string;
+  leadInMs: number;
+  tailMs: number;
+  transitionMs: number;
+  captionMaxChars: number;
+  fontFamily: string;
+  /** Sizes in units of 1/1080 of the frame's shorter side. */
+  fontSizes: { title: number; heading: number; label: number; body: number; caption: number };
+  strokeWidth: number;
+  cornerRadius: number;
+  palette: Record<
+    'background' | 'backgroundAccent' | 'surface' | 'ink' | 'textOnDark' | 'muted' | 'accent' | 'good' | 'bad' | 'ai' | 'skin' | 'person' | 'outline',
+    string
+  >;
+  motion: { appearMs: number; pulseMs: number; flowMs: number; bobMs: number; blinkMs: number };
+}
+
+export interface TimedBeat {
+  storyboard: StoryboardBeat;
+  narration: string;
+  startMs: number;
+  durationMs: number;
+  voiceStartMs: number;
+  audioMs: number;
+}
+
+export interface Timeline {
+  width: number;
+  height: number;
+  fps: number;
+  totalMs: number;
+  frameCount: number;
+  beats: TimedBeat[];
+}
+
 export interface VideoConfig {
   narrative: NarrativeRules;
   camera: CameraConfig;
   catalogue: Catalogue;
+  style: Style;
 }
 
 export type ChatFn = (system: string, user: string) => Promise<string>;

@@ -13,5 +13,6 @@ export function loadVideoConfig(): VideoConfig {
     narrative: readJson('narrative.json'),
     camera: readJson('camera.json'),
     catalogue: readJson('catalogue.json'),
+    style: readJson('style.json'),
   };
 }
