@@ -1,0 +1,14 @@
+{
+  "status": "provisional",
+  "roles": [
+    { "id": "hook", "description": "One surprising, concrete sentence that makes the viewer need the answer.", "maxRepeat": 1 },
+    { "id": "setup", "description": "The everyday situation the story happens in.", "maxRepeat": 1 },
+    { "id": "question", "description": "The central question the video will answer.", "maxRepeat": 1 },
+    { "id": "explanation", "description": "One step of how it works. Each repeat builds on the previous one.", "maxRepeat": 3 },
+    { "id": "turn", "description": "The complication that changes what the viewer assumed.", "maxRepeat": 1 },
+    { "id": "reveal", "description": "The answer to the central question.", "maxRepeat": 1 },
+    { "id": "payoff", "description": "Why it matters to the viewer, ending on a memorable line.", "maxRepeat": 1 }
+  ],
+  "totalWords": { "min": 75, "max": 150 },
+  "maxBeatWords": 40
+}

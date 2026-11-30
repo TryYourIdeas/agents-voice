@@ -7,3 +7,5 @@
 - 2026-11-25: Converted the pipeline scripts, `list-models.ts` and the UI test fixtures from CommonJS to ES modules.
 - 2026-11-25: Video generation now reads the model, generation path and task status path from `.env` (`ALIBABA_VIDEO_MODEL`, `ALIBABA_VIDEO_GENERATION_PATH`, `ALIBABA_VIDEO_GENERATION_TASK_STATUS_PATH`) instead of a hardcoded model and the old variable names.
 - 2026-11-25: Added `test-anthropic.ts`, which tests the Anthropic-compatible API (message, streaming, tool use) with the Anthropic SDK.
+- 2026-11-29: Added `post-with-animation.js`, which makes a post with a narrated, didactic SVG animation (voice from `ALIBABA_AUDIO_MODEL`, captions, sound effects and music), with the `video-script` and `video-storyboard` skills, the `video-engine/` renderer, tests, and user guides.
+- 2026-11-29: Moved the animation characters to `assets/characters/`, with their descriptions, a usage guide and a reference sheet, so other animations can reuse them.
