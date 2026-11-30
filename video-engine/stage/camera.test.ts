@@ -39,6 +39,28 @@ describe('cameraAt', () => {
     expect(cameraAt(moves.reveal, 1, frames[0], target).cx).toBeCloseTo(540);
   });
 
+  it('never crops the drawing, whatever the move or target', () => {
+    for (const frame of frames) {
+      const { width: w, height: h } = frame;
+      const keep = { x: w * 0.08, y: h * 0.07, width: w * 0.84, height: h * 0.7 };
+      const targets = [undefined, { x: keep.x, y: keep.y }, { x: keep.x + keep.width, y: keep.y + keep.height }];
+      for (const [name, move] of Object.entries(moves)) for (const target of targets) for (let i = 0; i <= 10; i++) {
+        const { scale, cx, cy } = cameraAt(move, i / 10, frame, target, keep);
+        expect(cx - w / (2 * scale), name).toBeLessThanOrEqual(keep.x + 1e-6);
+        expect(cx + w / (2 * scale), name).toBeGreaterThanOrEqual(keep.x + keep.width - 1e-6);
+        expect(cy - h / (2 * scale), name).toBeLessThanOrEqual(keep.y + 1e-6);
+        expect(cy + h / (2 * scale), name).toBeGreaterThanOrEqual(keep.y + keep.height - 1e-6);
+        expect(cx - w / (2 * scale)).toBeGreaterThanOrEqual(-1e-6);
+        expect(cx + w / (2 * scale)).toBeLessThanOrEqual(w + 1e-6);
+      }
+    }
+  });
+
+  it('still zooms when the drawing leaves room', () => {
+    const keep = { x: 300, y: 500, width: 400, height: 600 };
+    expect(cameraAt(moves['push-in'], 1, frames[0], undefined, keep).scale).toBeCloseTo(moves['push-in'].scaleTo);
+  });
+
   it('keeps hold still', () => {
     expect(cameraAt(moves.hold, 0.7, frames[0])).toEqual({ scale: 1, cx: 540, cy: 960 });
   });

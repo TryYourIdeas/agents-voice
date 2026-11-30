@@ -12,6 +12,13 @@ describe('splitCaption', () => {
   it('ends a phrase at the end of a sentence', () => {
     expect(splitCaption(text, 42)[0]).toBe('A model reads every message it receives.');
   });
+  it.each([
+    'One hidden sentence can take over your AI assistant.',
+    'You ask it to read a web page, and the page quietly gives it new orders.',
+    'So treat everything it reads as a stranger talking, never as your boss.',
+  ])('does not leave a stray word on its own: %s', (sentence) => {
+    for (const phrase of splitCaption(sentence, 42)) expect(phrase.length, phrase).toBeGreaterThanOrEqual(18);
+  });
   it('splits a single word longer than the limit, and text without spaces', () => {
     for (const source of ['x'.repeat(100), '人工智能安全'.repeat(20)]) {
       const phrases = splitCaption(source, 42);
