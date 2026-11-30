@@ -39,3 +39,13 @@
 - **Description:** `npm run typecheck` does not check most root `.js` files. Add a check for undefined names and bad imports.
 - **Value:** catches errors such as the missing import that broke image generation.
 - **Without it:** such errors appear only when a script runs.
+
+## Post step may write a video brief instead of an article
+- **Description:** with a queued prompt such as "Generate a didactic video on AI security.", the shared post steps wrote a four-minute video production brief as `post.md`. The same steps are used by `post-with-video.js`. Tell the post writer to write an article about the topic, even when the prompt mentions a video.
+- **Value:** `post.md` is always publishable.
+- **Without it:** prompts must be worded as article requests, and a brief could be published by mistake.
+
+## Retrying a failed run repeats paid requests
+- **Description:** resume from the saved post, script and narration instead of starting again.
+- **Value:** saves time and API cost.
+- **Without it:** a failure late in the run repeats every chat and speech request.
