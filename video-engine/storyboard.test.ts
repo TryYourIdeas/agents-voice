@@ -25,6 +25,10 @@ describe('validateStoryboard', () => {
     expect(validateStoryboard(storyboard(), BEATS, config).value).toEqual(storyboard());
   });
 
+  it('accepts a malicious email as a picture', () => {
+    expect(errorsAfter((b) => { flow(b).scene.content.nodes[0].icon = 'malicious-email'; })).toBe('');
+  });
+
   it('defaults omitted characters and cues to empty lists', () => {
     const board = storyboard() as any;
     delete board.beats[0].characters;
