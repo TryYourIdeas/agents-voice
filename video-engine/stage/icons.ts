@@ -11,6 +11,12 @@ function textLines(parent: Element, x: number, y: number, widths: number[], colo
   widths.forEach((width, i) => el('rect', { x, y: y + i * 26, width, height: 11, rx: 5, fill: color }, parent));
 }
 
+function envelope(parent: Element, style: Style, fill: string, badge: string): void {
+  el('rect', { x: -94, y: -62, width: 188, height: 128, rx: 14, ...outlined(style, fill) }, parent);
+  el('path', { d: 'M -88 -54 L 0 14 L 88 -54', ...outlined(style, 'none') }, parent);
+  el('circle', { cx: 78, cy: -54, r: 22, ...outlined(style, badge) }, parent);
+}
+
 const OBJECTS: Record<string, Draw> = {
   webpage(parent, style) {
     el('rect', { x: -95, y: -76, width: 190, height: 152, rx: 14, ...outlined(style, style.palette.surface) }, parent);
@@ -39,9 +45,10 @@ const OBJECTS: Record<string, Draw> = {
     }
   },
   email(parent, style) {
-    el('rect', { x: -94, y: -62, width: 188, height: 128, rx: 14, ...outlined(style, style.palette.surface) }, parent);
-    el('path', { d: 'M -88 -54 L 0 14 L 88 -54', ...outlined(style, 'none') }, parent);
-    el('circle', { cx: 78, cy: -54, r: 22, ...outlined(style, style.palette.bad) }, parent);
+    envelope(parent, style, style.palette.surface, style.palette.bad);
+  },
+  'malicious-email'(parent, style) {
+    envelope(parent, style, style.palette.bad, style.palette.accent);
   },
   shield(parent, style) {
     el('path', { d: 'M 0 -92 L 74 -64 L 70 14 Q 58 68 0 94 Q -58 68 -70 14 L -74 -64 Z', ...outlined(style, style.palette.good) }, parent);

@@ -12,7 +12,7 @@ You direct a short animated explainer. The narration is already recorded. For ea
 
 Viewers must see **who is doing what**, not a chart of abstract boxes.
 
-- Show people and agents as figures. In a `flow-diagram`, the viewer or user is a node with icon `person` (label it "You" when the narration says "you"), and the AI model or agent is a node with icon `robot`. An adversary is a node with icon `attacker`, never `person`. A safeguard, boundary or filter has icon `shield`. Give every other part the icon that matches what it is: a web page, a document, a database, a server, an email or a tool.
+- Show people and agents as figures. In a `flow-diagram`, the viewer or user is a node with icon `person` (label it "You" when the narration says "you"), and the AI model or agent is a node with icon `robot`. An adversary is a node with icon `attacker`, never `person`. A safeguard, boundary or filter has icon `shield`. An email that carries the attack (hidden instructions, a trap, phishing) has icon `malicious-email`, which is drawn in red, in every beat where it appears; every harmless email has icon `email`. Give every other part the icon that matches what it is: a web page, a document, a database, a server, an email or a tool.
 - Keep a workflow to 2 to 4 parts where you can, so the figures stay large. Show only the parts the narration of that beat talks about.
 - As characters, `person` is a human and `ai` is the same robot. Keep one robot for one agent through the whole video, with the same label wherever it is a node.
 - Diagram scenes already contain their actors as pictures. Add `characters` mainly to `title-card` and `character-scene` beats; characters beside a diagram make it small.

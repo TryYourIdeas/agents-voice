@@ -182,6 +182,14 @@ describe('stage', () => {
     }
   }, 60000);
 
+  it('draws a malicious email in red, so that it stands out from a normal one', async () => {
+    const nodes = [{ id: 'good', label: 'Email', icon: 'email' }, { id: 'bad', label: 'Evil email', icon: 'malicious-email' }];
+    const stage = await open(single({ scene: { type: 'flow-diagram', content: { nodes, links: [{ from: 'good', to: 'bad' }] } } }));
+    await stage.frame(500);
+    const envelopes = await stage.page.evaluate(() => ['good', 'bad'].map((id) => document.querySelector(`.beat [data-id="${id}"] [data-icon] rect`)!.getAttribute('fill')));
+    expect(envelopes).toEqual([config.style.palette.surface, config.style.palette.bad]);
+  }, 60000);
+
   it('stops arrows short of the figures', async () => {
     const timeline = single({ scene: sampleTimeline(config, SIZE).beats[1].storyboard.scene }, { width: 1080, height: 1920, fps: 10 });
     Object.assign(timeline, { width: 1080, height: 1920 });
