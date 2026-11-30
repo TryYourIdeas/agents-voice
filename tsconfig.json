@@ -24,6 +24,7 @@
   "include": [
     "*.ts",
     "video-engine/**/*.ts",
+    "assets/**/*.ts",
     "tests/**/*.ts"
   ]
 }

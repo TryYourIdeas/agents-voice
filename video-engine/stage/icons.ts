@@ -1,4 +1,4 @@
-import { CHARACTER_HEIGHT, drawCharacter } from './characters.ts';
+import { CHARACTER_HEIGHT, drawCharacter } from '../../assets/characters/index.ts';
 import { el } from './svg.ts';
 import type { Style } from '../types.ts';
 

@@ -1,3 +1,5 @@
+import type { CharacterSpec } from '../assets/characters/index.ts';
+
 export interface ScriptBeat {
   id: string;
   role: string;
@@ -72,12 +74,7 @@ export interface Cue {
   sound?: string;
 }
 
-export interface CharacterSpec {
-  id: string;
-  kind: string;
-  action: string;
-  position: 'left' | 'center' | 'right';
-}
+export type { CharacterSpec };
 
 export interface StoryboardBeat {
   beatId: string;

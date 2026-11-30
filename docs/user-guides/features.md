@@ -1,0 +1,22 @@
+# Features: animated videos
+
+`post-with-animation.js` turns a queued prompt into a post and a narrated, animated explainer about it.
+
+- **Story structure:** hook, setup, question, up to three explanation steps, turn, reveal and payoff, checked by code. 75–150 words.
+- **Voice:** generated with `ALIBABA_AUDIO_MODEL`. Each scene lasts as long as its narration.
+- **Concrete pictures:** a person for "you", a robot for the AI agent, and web pages, documents, databases, servers, emails and tools.
+- **Eight scene types:** title card, workflow diagram, chat window, neural network, shield and attacks, document pipeline, comparison, and a character with a speech or thought bubble.
+- **Two characters** (person and robot) with five actions: idle, talk, point, think, react. Their code and descriptions are reusable: [`assets/characters/`](../../assets/characters/README.md).
+- **Camera:** six moves, limited by the beat's role in the story. The camera never crops the drawing.
+- **Captions**, sound effects, background music lowered under the voice.
+- **Repeatable drawing:** the same storyboard produces the same frames.
+- **Re-render** a finished video from its saved files without any API calls.
+
+The style is **provisional**. It has not been measured against any reference channel.
+
+## Limits
+- Visual variety is limited to the catalogue above.
+- Cues and captions inside a scene are placed proportionally, not word by word.
+- Not available in the web UI.
+
+Open items are in [`../backlog.md`](../backlog.md).

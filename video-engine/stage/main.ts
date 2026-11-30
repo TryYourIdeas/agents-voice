@@ -1,6 +1,6 @@
 import { cameraAt } from './camera.ts';
 import { captionAt, splitCaption } from './captions.ts';
-import { CHARACTER_HEIGHT, characterCss, drawCharacter } from './characters.ts';
+import { CHARACTER_HEIGHT, characterCss, drawCharacter } from '../../assets/characters/index.ts';
 import { clamp, ease, seededRandom } from './motion.ts';
 import { SCENES } from './scenes/index.ts';
 import type { SceneView, Target } from './scenes/index.ts';

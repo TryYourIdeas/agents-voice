@@ -5,7 +5,7 @@ import { loadVideoConfig } from './config.ts';
 import { SFX } from './sound.ts';
 import { STAGE_EFFECTS, STAGE_TRANSITIONS } from './stage/main.ts';
 import { SCENES } from './stage/scenes/index.ts';
-import { CHARACTER_ACTIONS, CHARACTER_KINDS } from './stage/characters.ts';
+import { CHARACTER_ACTIONS, CHARACTER_KINDS } from '../assets/characters/index.ts';
 import { ICON_NAMES } from './stage/icons.ts';
 import type { Field } from './types.ts';
 
@@ -50,7 +50,7 @@ describe('style.json', () => {
     if (entry.isDirectory()) return entry.name === 'assets' || entry.name === 'fixtures' ? [] : sources(file);
     return file.endsWith('.ts') && !file.endsWith('.test.ts') && entry.name !== 'types.ts' ? [fs.readFileSync(file, 'utf8')] : [];
   });
-  const code = sources(import.meta.dirname).join('\n');
+  const code = [...sources(import.meta.dirname), ...sources(path.join(import.meta.dirname, '..', 'assets', 'characters'))].join('\n');
   const keys = (value: object): string[] => Object.entries(value).flatMap(([key, inner]) => (typeof inner === 'object' ? [key, ...keys(inner)] : [key]));
 
   it.each(keys(style).filter((key) => key !== 'status'))('"%s" is used by the engine', (key) => {

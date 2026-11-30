@@ -12,6 +12,9 @@ const ORIGIN = 'http://stage.local';
 const LAUNCH_ARGS = ['--disable-partial-raster'];
 const STAGE_DIR = path.join(import.meta.dirname, 'stage');
 const FONT_DIR = path.join(import.meta.dirname, 'assets', 'fonts');
+const CHARACTER_DIR = path.join(import.meta.dirname, '..', 'assets', 'characters');
+/** The folders whose modules the page may load, by the address it asks for. */
+const MODULE_DIRS: Record<string, string> = { '/stage/': STAGE_DIR, '/assets/characters/': CHARACTER_DIR };
 
 export interface Stage {
   page: Page;
@@ -37,8 +40,9 @@ async function serve(page: Page, family: string, failures: string[]): Promise<vo
       if (url.pathname === `/fonts/${name}` && fs.existsSync(path.join(FONT_DIR, name))) {
         return route.fulfill({ contentType: 'font/ttf', body: fs.readFileSync(path.join(FONT_DIR, name)) });
       }
-      const file = path.resolve(STAGE_DIR, `.${url.pathname.slice('/stage'.length)}`);
-      if (url.pathname.startsWith('/stage/') && file.startsWith(STAGE_DIR + path.sep) && fs.existsSync(file)) {
+      const [prefix, dir] = Object.entries(MODULE_DIRS).find(([start]) => url.pathname.startsWith(start)) ?? [];
+      const file = dir && path.resolve(dir, url.pathname.slice(prefix!.length));
+      if (file && file.startsWith(dir + path.sep) && fs.existsSync(file)) {
         return route.fulfill({ contentType: 'text/javascript', body: stripTypeScriptTypes(fs.readFileSync(file, 'utf8')) });
       }
     }

@@ -418,10 +418,6 @@
     "email",
     "tool"
   ],
-  "characterKinds": {
-    "person": "A person.",
-    "ai": "The AI agent, drawn as a friendly robot."
-  },
   "actions": [
     "idle",
     "talk",
