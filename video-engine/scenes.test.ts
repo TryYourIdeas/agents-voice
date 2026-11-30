@@ -113,3 +113,37 @@ describe.each(SIZES)('diagrams with characters, %s', (_layout, size) => {
     expect(tallest).toBeLessThan(size.height * 0.21);
   }, 60000);
 });
+
+describe('two characters in a vertical video', () => {
+  const size = SIZES[0][1];
+  const pairs = [['left', 'center'], ['center', 'right'], ['right', 'left'], ['center', 'left']] as const;
+  const actions = [['point', 'react'], ['talk', 'think'], ['react', 'point']] as const;
+
+  it.each(pairs)('stand apart and inside the frame when placed %s and %s', async (first, second) => {
+    const scene = { type: 'character-scene', content: { bubble: 'What does the agent do with it?', bubbleType: 'say' }, ids: [] as string[] };
+    for (const [one, two] of actions) {
+      const timeline = beatOf(scene, size);
+      timeline.beats[0].storyboard.characters = [
+        { id: 'ana', kind: 'person', action: one, position: first },
+        { id: 'bot', kind: 'ai', action: two, position: second },
+      ];
+      const stage = await open(timeline);
+      for (const time of [900, 2200, 3700, 5900]) {
+        await stage.frame(time);
+        const [a, b] = await stage.page.evaluate(() => ['ana', 'bot'].map((id) => {
+          const r = document.querySelector(`.beat [data-id="${id}"]`)!.getBoundingClientRect();
+          return { left: r.left, right: r.right };
+        }));
+        const [near, far] = a.left < b.left ? [a, b] : [b, a];
+        const at = `${one}/${two} at ${time}ms`;
+        expect(far.left - near.right, `gap, ${at}`).toBeGreaterThan(0);
+        expect(near.left, at).toBeGreaterThanOrEqual(0);
+        expect(far.right, at).toBeLessThanOrEqual(size.width);
+        // The one placed further left stays on the left.
+        const order = ['left', 'center', 'right'];
+        expect(a.left < b.left, at).toBe(order.indexOf(first) < order.indexOf(second));
+      }
+      await Promise.all(stages.splice(0).map((s) => s.close()));
+    }
+  }, 120000);
+});

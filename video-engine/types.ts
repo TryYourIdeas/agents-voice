@@ -46,7 +46,8 @@ export interface CameraConfig {
 
 export type Field =
   | { type: 'text'; max: number; required?: boolean }
-  | { type: 'ref'; required?: boolean }
+  /** The id of an item in the named list of the scene's content. */
+  | { type: 'ref'; list: string; required?: boolean }
   | { type: 'int'; min: number; max: number; required?: boolean }
   | { type: 'enum'; values: string[]; required?: boolean }
   | { type: 'object'; fields: Record<string, Field>; required?: boolean }

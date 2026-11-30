@@ -64,10 +64,12 @@
             "fields": {
               "from": {
                 "type": "ref",
+                "list": "nodes",
                 "required": true
               },
               "to": {
                 "type": "ref",
+                "list": "nodes",
                 "required": true
               },
               "label": {

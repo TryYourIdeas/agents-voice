@@ -24,7 +24,7 @@ interface Found {
   errors: string[];
   /** Ids of elements that cues, links and the camera may point at. */
   ids: string[];
-  refs: { path: string; target: string }[];
+  refs: { path: string; target: string; list: string }[];
 }
 
 function checkFields(value: unknown, fields: Record<string, Field>, path: string, found: Found): void {
@@ -53,7 +53,7 @@ function checkField(value: unknown, field: Field, path: string, found: Found): v
       break;
     case 'ref':
       if (!isText(value)) found.errors.push(`${path} must be an element id`);
-      else found.refs.push({ path, target: value });
+      else found.refs.push({ path, target: value, list: field.list });
       break;
     case 'int':
       if (!Number.isInteger(value) || (value as number) < field.min || (value as number) > field.max) {
@@ -73,6 +73,18 @@ function checkField(value: unknown, field: Field, path: string, found: Found): v
       if (Array.isArray(value)) value.forEach((item, i) => checkField(item, field.item, `${path}[${i}]`, found));
       break;
   }
+}
+
+/** A repeated link, or one back to its own node, draws labels on top of each other. */
+function checkLinks(links: unknown, where: string, errors: string[]): void {
+  const seen = new Set<string>();
+  (Array.isArray(links) ? links : []).forEach((link, i) => {
+    if (!isObject(link) || !isText(link.from) || !isText(link.to)) return;
+    if (link.from === link.to) errors.push(`${where}: links[${i}] joins "${link.from}" to itself`);
+    const pair = JSON.stringify([link.from, link.to]);
+    if (seen.has(pair)) errors.push(`${where}: links[${i}] repeats the link from "${link.from}" to "${link.to}"`);
+    seen.add(pair);
+  });
 }
 
 function oneOf(value: unknown, allowed: string[], what: string, where: string, errors: string[]): void {
@@ -149,7 +161,14 @@ export function validateStoryboard(value: unknown, beats: NarratedBeat[], config
     const checkTarget = (target: unknown, what: string) => {
       if (typeof target !== 'string' || !targets.has(target)) errors.push(`${where}: ${what} "${String(target)}" names no element in this beat`);
     };
-    for (const ref of found.refs) checkTarget(ref.target, ref.path);
+    for (const ref of found.refs) {
+      const content = isObject(scene.content) ? scene.content : {};
+      const list = Array.isArray(content[ref.list]) ? (content[ref.list] as unknown[]) : [];
+      if (!list.some((item) => isObject(item) && item.id === ref.target)) {
+        errors.push(`${ref.path} "${ref.target}" names no item in ${ref.list}`);
+      }
+    }
+    if (type === 'flow-diagram' && isObject(scene.content)) checkLinks(scene.content.links, where, errors);
 
     if (cues.length > catalogue.maxCues) errors.push(`${where}: at most ${catalogue.maxCues} cues`);
     for (const cue of cues as unknown[]) {

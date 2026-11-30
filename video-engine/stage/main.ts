@@ -25,6 +25,8 @@ interface BuiltBeat {
 }
 
 const POSITIONS = { left: 0.22, center: 0.5, right: 0.78 };
+/** Where two characters stand. Neighbouring positions are too close for two figures in a narrow frame. */
+const PAIR = [0.25, 0.75];
 /** Fraction of the height below which only captions appear. */
 const CAPTION_TOP = 0.785;
 
@@ -59,7 +61,9 @@ function buildBeat(input: StageInput, svg: SVGSVGElement, beat: TimedBeat, unit:
   const margin = { x: width * 0.08, y: height * 0.07 };
   const bottom = characters.length ? floor - characterHeight - height * 0.02 : floor - height * 0.01;
   const area = { x: margin.x, y: margin.y, width: width - 2 * margin.x, height: bottom - margin.y };
-  const placeX = (position: keyof typeof POSITIONS) => width * POSITIONS[position];
+  // Two characters keep their left-to-right order.
+  const order = characters.map((c) => c.position).sort((a, b) => POSITIONS[a] - POSITIONS[b]);
+  const placeX = (position: keyof typeof POSITIONS) => width * (order.length === 2 ? PAIR[order.indexOf(position)] : POSITIONS[position]);
 
   const view = drawing(
     { layer: el('g', {}, world), area, unit, style, speakerX: characters[0] && placeX(characters[0].position) },

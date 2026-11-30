@@ -30,7 +30,7 @@ Viewers must see **who is doing what**, not a chart of abstract boxes.
 
 ## Catalogue
 
-Content must match each scene type's `fields` exactly: no other fields, and text no longer than `max` characters. A field of type `ref` holds the `id` of an element in the same beat. Fields named `id` must be unique within a beat, including character ids, and use only a-z, 0-9 and -. Cue targets and camera targets must be one of those ids.
+Content must match each scene type's `fields` exactly: no other fields, and text no longer than `max` characters. A field of type `ref` holds the `id` of an item in the content list named by its `list`: a link's `from` and `to` are node ids, never character ids. Join two different nodes, and use each `from`/`to` pair only once; put everything that travels that way in one label. Fields named `id` must be unique within a beat, including character ids, and use only a-z, 0-9 and -. Cue targets and camera targets must be one of those ids.
 
 ```json
 {{CATALOGUE}}
