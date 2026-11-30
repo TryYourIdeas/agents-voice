@@ -30,11 +30,6 @@
 - **Value:** a usable thumbnail.
 - **Without it:** platforms that use the first frame show a blank image.
 
-## Scene transitions without a gap
-- **Description:** `fade` and `slide` bring in the new scene over the plain background; keep the previous scene visible underneath.
-- **Value:** smoother editing.
-- **Without it:** each scene change briefly empties the screen.
-
 ## Check the JavaScript files for undefined names
 - **Description:** `npm run typecheck` does not check most root `.js` files. Add a check for undefined names and bad imports.
 - **Value:** catches errors such as the missing import that broke image generation.
@@ -79,3 +74,8 @@
 - **Description:** scale the whole shield crack path with the frame size (`video-engine/stage/scenes/shield-attack.ts`), and enlarge the document pipeline and short link labels in landscape (22–30 px at 1920x1080).
 - **Value:** correct drawing at any size, and easier reading.
 - **Without it:** the crack is slightly wrong at sizes other than 1080p, and some landscape labels are small.
+
+## Move carried things between scenes
+- **Description:** when a person or thing is in two beats in a row, move and resize it from its old place to its new one during the change, instead of fading it out in one place and in at another (`video-engine/stage/main.ts`).
+- **Value:** the video reads as one continuous picture, with no double images during a change.
+- **Without it:** halfway through a fade both pictures show at once, with labels over each other, and carried things seem to jump.
