@@ -9,5 +9,9 @@ function readJson<T>(name: string): T {
 }
 
 export function loadVideoConfig(): VideoConfig {
-  return { narrative: readJson('narrative.json') };
+  return {
+    narrative: readJson('narrative.json'),
+    camera: readJson('camera.json'),
+    catalogue: readJson('catalogue.json'),
+  };
 }

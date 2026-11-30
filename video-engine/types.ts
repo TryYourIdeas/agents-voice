@@ -22,8 +22,78 @@ export interface NarrativeRules {
   maxBeatWords: number;
 }
 
+export type EasingName = 'linear' | 'inOutCubic' | 'outCubic' | 'outBack';
+
+export interface CameraMove {
+  scaleFrom: number;
+  scaleTo: number;
+  /** Horizontal travel when there is no target: -1 is the left limit of the free space, 1 the right. */
+  xFrom: number;
+  xTo: number;
+  easing: EasingName;
+  /** The move needs a target element. Other moves may still name one. */
+  usesTarget: boolean;
+  static: boolean;
+}
+
+export interface CameraConfig {
+  status: string;
+  moves: Record<string, CameraMove>;
+  roleMoves: Record<string, string[]>;
+}
+
+export type Field =
+  | { type: 'text'; max: number; required?: boolean }
+  | { type: 'ref'; required?: boolean }
+  | { type: 'int'; min: number; max: number; required?: boolean }
+  | { type: 'enum'; values: string[]; required?: boolean }
+  | { type: 'object'; fields: Record<string, Field>; required?: boolean }
+  | { type: 'list'; min: number; max: number; item: Field; required?: boolean };
+
+export interface Catalogue {
+  sceneTypes: Record<string, { description: string; fields: Record<string, Field>; minCharacters?: number }>;
+  characterKinds: Record<string, string>;
+  actions: string[];
+  positions: string[];
+  transitions: string[];
+  effects: string[];
+  sounds: string[];
+  maxCharacters: number;
+  maxCues: number;
+}
+
+export interface Cue {
+  /** Fraction of the beat, 0 to 1. */
+  at: number;
+  target: string;
+  effect: string;
+  sound?: string;
+}
+
+export interface CharacterSpec {
+  id: string;
+  kind: string;
+  action: string;
+  position: 'left' | 'center' | 'right';
+}
+
+export interface StoryboardBeat {
+  beatId: string;
+  scene: { type: string; content: Record<string, unknown> };
+  characters: CharacterSpec[];
+  camera: { move: string; target?: string };
+  transition: string;
+  cues: Cue[];
+}
+
+export interface Storyboard {
+  beats: StoryboardBeat[];
+}
+
 export interface VideoConfig {
   narrative: NarrativeRules;
+  camera: CameraConfig;
+  catalogue: Catalogue;
 }
 
 export type ChatFn = (system: string, user: string) => Promise<string>;

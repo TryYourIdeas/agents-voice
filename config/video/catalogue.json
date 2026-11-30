@@ -1,0 +1,319 @@
+{
+  "sceneTypes": {
+    "title-card": {
+      "description": "A large title, for openings and endings.",
+      "fields": {
+        "title": {
+          "type": "text",
+          "max": 40,
+          "required": true
+        },
+        "subtitle": {
+          "type": "text",
+          "max": 60
+        }
+      }
+    },
+    "flow-diagram": {
+      "description": "Named parts joined by arrows, with data dots moving along each link. Links use node ids.",
+      "fields": {
+        "nodes": {
+          "type": "list",
+          "min": 2,
+          "max": 5,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "text",
+                "max": 24,
+                "required": true
+              },
+              "label": {
+                "type": "text",
+                "max": 18,
+                "required": true
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "list",
+          "min": 1,
+          "max": 6,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "from": {
+                "type": "ref",
+                "required": true
+              },
+              "to": {
+                "type": "ref",
+                "required": true
+              },
+              "label": {
+                "type": "text",
+                "max": 14
+              }
+            }
+          }
+        }
+      }
+    },
+    "chat-window": {
+      "description": "A conversation between a user and an AI, appearing message by message.",
+      "fields": {
+        "messages": {
+          "type": "list",
+          "min": 1,
+          "max": 4,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "text",
+                "max": 24,
+                "required": true
+              },
+              "from": {
+                "type": "enum",
+                "values": [
+                  "user",
+                  "ai"
+                ],
+                "required": true
+              },
+              "text": {
+                "type": "text",
+                "max": 80,
+                "required": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "neural-network": {
+      "description": "Signals pass from an input through layers of a neural network to an output.",
+      "fields": {
+        "layers": {
+          "type": "int",
+          "min": 2,
+          "max": 4,
+          "required": true
+        },
+        "inputLabel": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        },
+        "outputLabel": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        }
+      }
+    },
+    "shield-attack": {
+      "description": "Attacks fly at a protected asset; the shield blocks them or is breached.",
+      "fields": {
+        "asset": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        },
+        "attacks": {
+          "type": "list",
+          "min": 1,
+          "max": 3,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "text",
+                "max": 24,
+                "required": true
+              },
+              "label": {
+                "type": "text",
+                "max": 18,
+                "required": true
+              }
+            }
+          }
+        },
+        "outcome": {
+          "type": "enum",
+          "values": [
+            "blocked",
+            "breached"
+          ],
+          "required": true
+        }
+      }
+    },
+    "document-pipeline": {
+      "description": "Documents move into a processor, which produces a result.",
+      "fields": {
+        "documents": {
+          "type": "list",
+          "min": 1,
+          "max": 4,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "text",
+                "max": 24,
+                "required": true
+              },
+              "label": {
+                "type": "text",
+                "max": 18,
+                "required": true
+              }
+            }
+          }
+        },
+        "processor": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        },
+        "result": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        }
+      }
+    },
+    "comparison": {
+      "description": "Two titled panels side by side, such as before and after.",
+      "fields": {
+        "left": {
+          "type": "object",
+          "required": true,
+          "fields": {
+            "title": {
+              "type": "text",
+              "max": 18,
+              "required": true
+            },
+            "items": {
+              "type": "list",
+              "min": 1,
+              "max": 3,
+              "required": true,
+              "item": {
+                "type": "object",
+                "fields": {
+                  "id": {
+                    "type": "text",
+                    "max": 24,
+                    "required": true
+                  },
+                  "label": {
+                    "type": "text",
+                    "max": 24,
+                    "required": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "right": {
+          "type": "object",
+          "required": true,
+          "fields": {
+            "title": {
+              "type": "text",
+              "max": 18,
+              "required": true
+            },
+            "items": {
+              "type": "list",
+              "min": 1,
+              "max": 3,
+              "required": true,
+              "item": {
+                "type": "object",
+                "fields": {
+                  "id": {
+                    "type": "text",
+                    "max": 24,
+                    "required": true
+                  },
+                  "label": {
+                    "type": "text",
+                    "max": 24,
+                    "required": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "character-scene": {
+      "description": "The characters, with a speech or thought bubble belonging to the first one.",
+      "minCharacters": 1,
+      "fields": {
+        "bubble": {
+          "type": "text",
+          "max": 60,
+          "required": true
+        },
+        "bubbleType": {
+          "type": "enum",
+          "values": [
+            "say",
+            "think"
+          ],
+          "required": true
+        }
+      }
+    }
+  },
+  "characterKinds": {
+    "person": "A person.",
+    "ai": "An AI, drawn as a calm, human-like figure with luminous eyes."
+  },
+  "actions": [
+    "idle",
+    "talk",
+    "point",
+    "think",
+    "react"
+  ],
+  "positions": [
+    "left",
+    "center",
+    "right"
+  ],
+  "transitions": [
+    "cut",
+    "fade",
+    "slide"
+  ],
+  "effects": [
+    "appear",
+    "highlight",
+    "pulse"
+  ],
+  "sounds": [
+    "appear",
+    "whoosh",
+    "alert",
+    "success"
+  ],
+  "maxCharacters": 2,
+  "maxCues": 6
+}
