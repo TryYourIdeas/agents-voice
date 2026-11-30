@@ -212,6 +212,75 @@ describe('stage', () => {
   }, 60000);
 });
 
+describe('changing scenes', () => {
+  const timeline = sampleTimeline(config, SIZE);
+  const [, slid, faded] = timeline.beats;
+  const length = config.style.transitionMs;
+
+  /** What is on screen of each beat: whether it is drawn, how strongly, where, and with which camera. */
+  const layers = (stage: Stage) => stage.page.evaluate(() => [...document.querySelectorAll('.beat')].map((n) => ({
+    drawn: n.getAttribute('display') !== 'none',
+    opacity: Number(n.getAttribute('opacity') ?? 1),
+    x: Number(/translate\(([-0-9.e]+)/.exec(n.getAttribute('transform') ?? '')?.[1] ?? 0),
+    camera: n.firstElementChild!.getAttribute('transform'),
+  })));
+
+  it('fades the new scene in over the old one, so the screen is never empty', async () => {
+    const stage = await open(timeline);
+    await stage.frame(faded.startMs - 1);
+    const before = (await layers(stage))[1];
+
+    await stage.frame(faded.startMs + 1);
+    const start = await layers(stage);
+    expect(start.map((l) => l.drawn)).toEqual([false, true, true]);
+    expect(start[1].opacity).toBeGreaterThan(0.95);
+    expect(start[2].opacity).toBeLessThan(0.05);
+    // The old scene carries on from where it was, without the camera jumping.
+    expect(start[1].camera).toBe(before.camera);
+
+    await stage.frame(faded.startMs + length / 2);
+    const [, leaving, arriving] = await layers(stage);
+    expect(leaving.opacity + arriving.opacity).toBeCloseTo(1, 2);
+    expect(arriving.opacity).toBeGreaterThan(0.3);
+    expect(arriving.opacity).toBeLessThan(0.7);
+
+    await stage.frame(faded.startMs + length + 10);
+    const done = await layers(stage);
+    expect(done.map((l) => l.drawn)).toEqual([false, false, true]);
+    expect(done[2].opacity).toBe(1);
+  }, 60000);
+
+  it('slides the old scene out as the new one slides in', async () => {
+    const stage = await open(timeline);
+    await stage.frame(slid.startMs + length / 2);
+    const [leaving, arriving] = await layers(stage);
+    expect([leaving.drawn, arriving.drawn]).toEqual([true, true]);
+    expect(leaving.x).toBeLessThan(0);
+    expect(arriving.x - leaving.x).toBeCloseTo(SIZE.width, 3);
+
+    await stage.frame(slid.startMs + length + 10);
+    const done = await layers(stage);
+    expect(done.map((l) => l.drawn)).toEqual([false, true, false]);
+    expect(done[1].x).toBe(0);
+  }, 60000);
+
+  it('drops the old scene at once on a cut', async () => {
+    const cut = structuredClone(timeline);
+    cut.beats[2].storyboard.transition = 'cut';
+    const stage = await open(cut);
+    await stage.frame(faded.startMs + 1);
+    expect((await layers(stage)).map((l) => l.drawn)).toEqual([false, false, true]);
+  }, 60000);
+
+  it('draws the same frame in the middle of a change, whatever was drawn before', async () => {
+    const stage = await open(timeline);
+    const middle = await stage.frame(faded.startMs + length / 2);
+    await stage.frame(timeline.totalMs - 100);
+    await stage.frame(100);
+    expect((await stage.frame(faded.startMs + length / 2)).equals(middle)).toBe(true);
+  }, 60000);
+});
+
 describe('renderVideo', () => {
   it('writes an H.264 file with every frame', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'render-'));

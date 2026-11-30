@@ -30,10 +30,30 @@ const PAIR = [0.25, 0.75];
 /** Fraction of the height below which only captions appear. */
 const CAPTION_TOP = 0.785;
 
-const TRANSITIONS: Record<string, (layer: SVGGElement, p: number, width: number) => void> = {
-  cut: () => {},
-  fade: (layer, p) => layer.setAttribute('opacity', String(p)),
-  slide: (layer, p, width) => layer.setAttribute('transform', `translate(${(1 - ease('outCubic', p)) * width} 0)`),
+interface Transition {
+  /** Whether the scene before stays on screen while this one arrives. */
+  overlaps: boolean;
+  apply(incoming: SVGGElement, outgoing: SVGGElement | undefined, p: number, width: number): void;
+}
+
+const TRANSITIONS: Record<string, Transition> = {
+  cut: { overlaps: false, apply: () => {} },
+  fade: {
+    overlaps: true,
+    apply(incoming, outgoing, p) {
+      const amount = ease('inOutCubic', p);
+      incoming.setAttribute('opacity', String(amount));
+      outgoing?.setAttribute('opacity', String(1 - amount));
+    },
+  },
+  slide: {
+    overlaps: true,
+    apply(incoming, outgoing, p, width) {
+      const left = (1 - ease('inOutCubic', p)) * width;
+      incoming.setAttribute('transform', `translate(${left} 0)`);
+      outgoing?.setAttribute('transform', `translate(${left - width} 0)`);
+    },
+  },
 };
 
 const EFFECTS = ['appear', 'highlight', 'pulse'];
@@ -163,37 +183,52 @@ function drawCaption(timeMs: number, built: BuiltBeat): void {
   panel.setAttribute('height', String(box.height + 1.4 * padding));
 }
 
-/** Draws the frame for one moment. Everything depends only on timeMs. */
-function seek(timeMs: number): void {
-  if (!state) throw new Error('The stage is not loaded');
-  const { timeline, style, camera, beats, unit } = state;
-  const time = clamp(timeMs, 0, timeline.totalMs);
-  const current = beats.findLast((b) => b.beat.startMs <= time) ?? beats[0];
-  for (const built of beats) built.layer.setAttribute('display', built === current ? 'inline' : 'none');
-
-  const { beat, layer, world, view, targets } = current;
-  const localMs = time - beat.startMs;
+/** Draws one beat as it looks this long after it began. Past its end, it stays finished but keeps moving. */
+function drawBeat(built: BuiltBeat, localMs: number): void {
+  const { timeline, style, camera, unit } = state!;
+  const { beat, layer, world, view, targets } = built;
   const progress = clamp(localMs / beat.durationMs, 0, 1);
-  const shown = applyCues(current, localMs, style, unit);
+  const shown = applyCues(built, localMs, style, unit);
   const cued = (id: string) => beat.storyboard.cues.some((c) => c.target === id && c.effect === 'appear');
   view.update({ progress, localMs, shown, cued });
 
   const shot = beat.storyboard.camera;
   const focus = shot.target === undefined ? undefined : targets.get(shot.target);
   const frame = { width: timeline.width, height: timeline.height, floor: timeline.height * CAPTION_TOP };
-  const { scale, cx, cy } = cameraAt(camera.moves[shot.move], progress, frame, focus, current.bounds);
+  const { scale, cx, cy } = cameraAt(camera.moves[shot.move], progress, frame, focus, built.bounds);
   world.setAttribute('transform', `translate(${timeline.width / 2} ${timeline.height / 2}) scale(${scale}) translate(${-cx} ${-cy})`);
 
+  layer.setAttribute('display', 'inline');
   layer.removeAttribute('opacity');
   layer.removeAttribute('transform');
-  TRANSITIONS[beat.storyboard.transition](layer, clamp(localMs / style.transitionMs, 0, 1), timeline.width);
+}
+
+/** Draws the frame for one moment. Everything depends only on timeMs. */
+function seek(timeMs: number): void {
+  if (!state) throw new Error('The stage is not loaded');
+  const { timeline, style, beats } = state;
+  const time = clamp(timeMs, 0, timeline.totalMs);
+  const index = Math.max(0, beats.findLastIndex((b) => b.beat.startMs <= time));
+  const current = beats[index];
+  for (const built of beats) built.layer.setAttribute('display', 'none');
+
+  const localMs = time - current.beat.startMs;
+  const transition = TRANSITIONS[current.beat.storyboard.transition];
+  const changing = localMs < style.transitionMs;
+  const previous = changing && transition.overlaps ? beats[index - 1] : undefined;
+  const times = new Map([[current, localMs]]);
+  if (previous) times.set(previous, previous.beat.durationMs + localMs);
+  for (const [built, since] of times) drawBeat(built, since);
+  transition.apply(current.layer, previous?.layer, clamp(localMs / style.transitionMs, 0, 1), timeline.width);
   drawCaption(time, current);
 
   // Reading layout creates any new CSS animations before they are positioned.
   document.body.getBoundingClientRect();
   for (const animation of document.getAnimations()) {
+    const target = (animation.effect as KeyframeEffect | null)?.target;
+    const owner = [...times.keys()].find((b) => target && b.layer.contains(target));
     animation.pause();
-    animation.currentTime = localMs;
+    animation.currentTime = owner ? times.get(owner)! : localMs;
   }
 }
 
