@@ -2,7 +2,7 @@
   "status": "provisional",
   "leadInMs": 150,
   "tailMs": 250,
-  "transitionMs": 300,
+  "transitionMs": 500,
   "captionMaxChars": 42,
   "fontFamily": "Stage Sans",
   "fontSizes": { "title": 92, "heading": 52, "label": 40, "body": 38, "caption": 50 },

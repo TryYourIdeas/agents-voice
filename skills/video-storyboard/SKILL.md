@@ -19,14 +19,24 @@ Viewers must see **who is doing what**, not a chart of abstract boxes.
 - Do not show the same actor twice in a beat: when someone is a node in a diagram, do not also add them as a character.
 - Label links with what actually travels or happens ("your question", "the page text"), never with abstractions ("data", "process").
 
+## Keep it flowing
+
+The video must feel like **one picture that develops**, not a set of separate slides. Plan all the beats together as a chain: for each change of beat, decide what the viewer keeps looking at.
+
+- **Carry something across every change.** From the second beat on, each beat shows at least one person or thing from the beat before, with the same label and picture, and the same `id` where it is an element or a character. Carry what the narration is still talking about: the email that ends one beat is on screen when the next one starts, and the same robot receives it.
+- **Keep things where they were.** Carried things keep their order, so that the user stays before the robot and the robot before what it acts on. When two beats in a row use the same scene type, change only what the narration changes: in a `flow-diagram`, keep the shared nodes in the same order and add a new one at the end. A character in two beats in a row keeps the same `position`. This does not remove the need for different scene types: carry the same actors into the next type.
+- **Open every beat on a picture, never on a mostly empty screen.** What is carried over, and what the first words are about, has **no** `appear` cue, so it is already there while the scenes change. Use `appear` only for something new that the narration introduces later in the beat, on at most two elements per beat and never on every item of a list. To draw the eye to something already on screen, use `highlight` or `pulse`.
+- **Change scenes softly.** `fade` dissolves the old scene into the new one and is the normal choice. `slide` pushes the old scene out as the new one comes in: use it at most once, at the story's main turn. Use `cut` only when the next beat has the same scene type with the same elements in the same order, so that the picture seems not to change. Never `cut` between different scene types.
+- **Let each picture settle.** Place the last cue of a beat no later than 0.8, so the viewer sees the finished picture before it changes.
+
 ## Direction
 
 - The picture must **show what the narration says** at that moment. If the voice describes data moving, show it moving; if it describes an attack, show the attack.
 - Choose the scene type that shows the mechanism. Use `title-card` only to open or close, never as filler. Do not tell the whole story as workflow diagrams: use at least three different scene types, and never the same one on three beats in a row (both are checked). For example `chat-window` for a request and a reply, `shield-attack` for an attack or a defence, `comparison` for before and after, and `character-scene` for a reaction or a realisation. Vary scene types across beats; reuse one when the story continues in the same place, keeping the same ids and labels so the viewer recognises it.
-- Place each cue where the words it illustrates are spoken. `at` is the fraction of the beat: a thing mentioned halfway through the narration appears at about 0.5. Add a `sound` only where it helps, on at most a few cues per beat.
+- Place each cue where the words it illustrates are spoken. `at` is the fraction of the beat: a thing introduced halfway through the narration appears at about 0.5, and a thing already on screen is highlighted then. Add a `sound` only where it helps, on at most a few cues per beat.
 - Characters are a recurring cast. Keep the same `id` and `kind` for the same character in every beat, and include one only when it takes part. Pick the `action` that matches the narration.
 - On-screen text is a short label, not the narration: captions already show the words. Write it in the narration's language.
-- Choose each camera move for its purpose in the story. Point `camera.target` at the thing the narration is about. Use `cut` when continuing in the same place, and `fade` or `slide` for a change of subject.
+- Choose each camera move for its purpose in the story. Point `camera.target` at the thing the narration is about.
 
 ## Catalogue
 
