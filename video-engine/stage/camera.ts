@@ -11,13 +11,16 @@ export interface CameraView {
 export function cameraAt(
   move: CameraMove,
   progress: number,
-  frame: { width: number; height: number },
+  /** `floor` is the lowest screen line the drawing may reach; captions lie below it. */
+  frame: { width: number; height: number; floor?: number },
   target?: { x: number; y: number },
   keep?: { x: number; y: number; width: number; height: number },
 ): CameraView {
   const p = ease(move.easing, progress);
+  const floor = frame.floor ?? frame.height;
+  const drawingBottom = keep ? Math.min(floor, keep.y + keep.height) : 0;
   // Never zoom so far that the drawing no longer fits.
-  const limit = keep ? Math.max(1, Math.min(frame.width / keep.width, frame.height / keep.height)) : Infinity;
+  const limit = keep ? Math.max(1, Math.min(frame.width / keep.width, floor / (drawingBottom - keep.y))) : Infinity;
   const scale = Math.min(lerp(move.scaleFrom, move.scaleTo, p), limit);
   const halfWidth = frame.width / (2 * scale);
   const halfHeight = frame.height / (2 * scale);
@@ -30,13 +33,14 @@ export function cameraAt(
     cy = lerp(cy, target.y, weight);
   }
   // The view stays inside the frame and, when given, around the whole drawing.
-  const within = (value: number, half: number, size: number, box?: [number, number]) => {
-    const [from, to] = box ?? [size, 0];
-    return clamp(value, Math.max(half, to - half), Math.min(size - half, from + half));
-  };
-  return {
-    scale,
-    cx: within(cx, halfWidth, frame.width, keep && [keep.x, keep.x + keep.width]),
-    cy: within(cy, halfHeight, frame.height, keep && [keep.y, keep.y + keep.height]),
-  };
+  let [minX, maxX] = [halfWidth, frame.width - halfWidth];
+  let [minY, maxY] = [halfHeight, frame.height - halfHeight];
+  if (keep) {
+    minX = Math.max(minX, keep.x + keep.width - halfWidth);
+    maxX = Math.min(maxX, keep.x + halfWidth);
+    // The lowest part of the drawing must stay on screen above the floor.
+    minY = Math.max(minY, drawingBottom - (floor - frame.height / 2) / scale);
+    maxY = Math.min(maxY, keep.y + halfHeight);
+  }
+  return { scale, cx: clamp(cx, minX, maxX), cy: clamp(cy, minY, maxY) };
 }

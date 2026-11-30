@@ -165,6 +165,23 @@ describe('stage', () => {
       }
     }, 60000);
 
+  it.each(['top', 'bottom'])('never puts a part behind the captions when the camera follows the %s of a tall diagram', async (end) => {
+    const size = { width: 1080, height: 1920, fps: 10 };
+    const nodes = ['email', 'document', 'person', 'database'].map((icon, i) => ({ id: `n${i}`, label: `Part ${i}`, icon }));
+    const links = [{ from: 'n0', to: 'n1' }, { from: 'n1', to: 'n2' }, { from: 'n1', to: 'n3' }];
+    const timeline = single({ scene: { type: 'flow-diagram', content: { nodes, links } }, camera: { move: 'follow', target: end === 'top' ? 'n0' : 'n3' } },
+      size, 'A caption long enough to need two lines in the caption area below.');
+    const stage = await open(timeline);
+    for (const p of [0.1, 0.5, 0.98]) {
+      await stage.frame(timeline.totalMs * p);
+      const { lowest, captionTop } = await stage.page.evaluate(() => ({
+        lowest: Math.max(...[...document.querySelectorAll('.beat [data-id]')].map((n) => n.getBoundingClientRect().bottom)),
+        captionTop: Math.min(...[...document.querySelectorAll('svg > g:last-child rect')].map((n) => n.getBoundingClientRect().top)),
+      }));
+      expect(lowest, `at ${p}`).toBeLessThanOrEqual(captionTop);
+    }
+  }, 60000);
+
   it('stops arrows short of the figures', async () => {
     const timeline = single({ scene: sampleTimeline(config, SIZE).beats[1].storyboard.scene }, { width: 1080, height: 1920, fps: 10 });
     Object.assign(timeline, { width: 1080, height: 1920 });

@@ -56,6 +56,22 @@ describe('cameraAt', () => {
     }
   });
 
+  it('never moves the drawing down into the caption area', () => {
+    for (const { width, height } of frames) {
+      const floor = height * 0.785;
+      const keep = { x: width * 0.08, y: height * 0.07, width: width * 0.84, height: height * 0.7 };
+      const targets = [undefined, { x: width / 2, y: keep.y }, { x: width / 2, y: keep.y + keep.height }];
+      for (const [name, move] of Object.entries(moves)) for (const target of targets) for (let i = 0; i <= 10; i++) {
+        const { scale, cy } = cameraAt(move, i / 10, { width, height, floor }, target, keep);
+        const onScreen = (y: number) => (y - cy) * scale + height / 2;
+        expect(onScreen(keep.y + keep.height), name).toBeLessThanOrEqual(floor + 1e-6);
+        expect(onScreen(keep.y), name).toBeGreaterThanOrEqual(-1e-6);
+        expect(cy + height / (2 * scale), name).toBeLessThanOrEqual(height + 1e-6);
+        expect(cy - height / (2 * scale), name).toBeGreaterThanOrEqual(-1e-6);
+      }
+    }
+  });
+
   it('still zooms when the drawing leaves room', () => {
     const keep = { x: 300, y: 500, width: 400, height: 600 };
     expect(cameraAt(moves['push-in'], 1, frames[0], undefined, keep).scale).toBeCloseTo(moves['push-in'].scaleTo);

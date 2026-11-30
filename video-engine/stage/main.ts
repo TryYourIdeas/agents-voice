@@ -25,6 +25,8 @@ interface BuiltBeat {
 }
 
 const POSITIONS = { left: 0.22, center: 0.5, right: 0.78 };
+/** Fraction of the height below which only captions appear. */
+const CAPTION_TOP = 0.785;
 
 const TRANSITIONS: Record<string, (layer: SVGGElement, p: number, width: number) => void> = {
   cut: () => {},
@@ -174,7 +176,8 @@ function seek(timeMs: number): void {
 
   const shot = beat.storyboard.camera;
   const focus = shot.target === undefined ? undefined : targets.get(shot.target);
-  const { scale, cx, cy } = cameraAt(camera.moves[shot.move], progress, timeline, focus, current.bounds);
+  const frame = { width: timeline.width, height: timeline.height, floor: timeline.height * CAPTION_TOP };
+  const { scale, cx, cy } = cameraAt(camera.moves[shot.move], progress, frame, focus, current.bounds);
   world.setAttribute('transform', `translate(${timeline.width / 2} ${timeline.height / 2}) scale(${scale}) translate(${-cx} ${-cy})`);
 
   layer.removeAttribute('opacity');
