@@ -9,9 +9,10 @@
 - **Three characters** (person, attacker and robot) with five actions: idle, talk, point, think, react. Their code and descriptions are reusable: [`assets/characters/`](../../assets/characters/README.md).
 - **Camera:** six moves, limited by the beat's role in the story. The camera never crops the drawing or hides it behind captions.
 - **Variety:** at least three kinds of scene, and never the same one three beats in a row.
+- **Branding on every video:** the TryYourIdeas logo and name stay in the top 5% at the left of every scene. At the end the logo moves to the centre, a third of the screen high, with the name below, while the voice says "Follow TryYourIdeas.com for more tips on AI." The code adds this, so it does not depend on the model.
 - **Captions**, sound effects, background music lowered under the voice.
 - **Repeatable drawing:** the same storyboard produces the same frames.
-- **Re-render** a finished video from its saved files without any API calls.
+- **Re-render** a finished video from its saved files without any API calls. A video saved before the closing line was added needs one speech request, once.
 
 The style is **provisional**. It has not been measured against any reference channel.
 

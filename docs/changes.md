@@ -11,3 +11,4 @@
 - 2026-11-29: Moved the animation characters to `assets/characters/`, with their descriptions, a usage guide and a reference sheet, so other animations can reuse them.
 - 2026-11-30: Made scene changes in animated videos fluid: the old scene now stays on screen while the new one fades or slides in (500 ms), and the `video-storyboard` prompt carries people and things from beat to beat, opens each beat on a picture and keeps hard cuts for unchanged pictures.
 - 2026-11-30: Added a red `malicious-email` picture to animated videos, so that an email carrying an attack stands out from normal emails.
+- 2026-11-30: Added TryYourIdeas branding to animated videos: the logo and name at the top left of every scene, and an ending where the logo moves to the centre while the voice says "Follow TryYourIdeas.com for more tips on AI." Settings are in `config/video/brand.json`.

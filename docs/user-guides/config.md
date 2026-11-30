@@ -35,6 +35,7 @@ The skills, the validator and the renderer read the same files. All current valu
 |---|---|
 | `narrative.json` | The story beats, their order, and word limits |
 | `catalogue.json` | Scene types and their content, pictures, characters, actions, transitions, effects, sounds |
+| `brand.json` | The brand name, the height of the top strip, the logo's size at the end, the closing caption, the words sent to the voice, and the timing of the ending. The logo itself is in `assets/brand/` |
 | `camera.json` | Camera moves, their easing, and which moves each beat may use |
 | `style.json` | Colours, sizes, caption length and animation timing |
 
