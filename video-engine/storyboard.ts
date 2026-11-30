@@ -3,6 +3,23 @@ import { generateValidated, renderTemplate } from './llm.ts';
 import { ID_PATTERN, isObject, isText } from './validation.ts';
 import type { Catalogue, ChatFn, Field, NarratedBeat, Storyboard, StoryboardBeat, Validation, VideoConfig } from './types.ts';
 
+const MAX_SAME_SCENE_IN_A_ROW = 2;
+const MIN_SCENE_TYPES = 3;
+/** Videos shorter than this need not show several kinds of scene. */
+const BEATS_NEEDING_VARIETY = 5;
+
+/** Rules that stop a video from looking like the same picture over and over. */
+function checkVariety(types: unknown[], errors: string[]): void {
+  types.forEach((type, i) => {
+    if (i >= MAX_SAME_SCENE_IN_A_ROW && types.slice(i - MAX_SAME_SCENE_IN_A_ROW, i).every((earlier) => earlier === type)) {
+      errors.push(`beat ${i + 1}: scene type "${String(type)}" is used on three beats in a row; change it`);
+    }
+  });
+  if (types.length >= BEATS_NEEDING_VARIETY && new Set(types).size < MIN_SCENE_TYPES) {
+    errors.push(`use at least ${MIN_SCENE_TYPES} different scene types across the video`);
+  }
+}
+
 interface Found {
   errors: string[];
   /** Ids of elements that cues, links and the camera may point at. */
@@ -168,6 +185,8 @@ export function validateStoryboard(value: unknown, beats: NarratedBeat[], config
 
     result.push({ ...(beat as unknown as StoryboardBeat), characters: characters as StoryboardBeat['characters'], cues: cues as StoryboardBeat['cues'] });
   });
+
+  checkVariety(items.map((b) => (isObject(b) && isObject(b.scene) ? b.scene.type : undefined)), errors);
 
   return errors.length ? { errors } : { value: { beats: result }, errors };
 }

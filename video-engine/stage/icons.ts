@@ -43,6 +43,10 @@ const OBJECTS: Record<string, Draw> = {
     el('path', { d: 'M -88 -54 L 0 14 L 88 -54', ...outlined(style, 'none') }, parent);
     el('circle', { cx: 78, cy: -54, r: 22, ...outlined(style, style.palette.bad) }, parent);
   },
+  shield(parent, style) {
+    el('path', { d: 'M 0 -92 L 74 -64 L 70 14 Q 58 68 0 94 Q -58 68 -70 14 L -74 -64 Z', ...outlined(style, style.palette.good) }, parent);
+    el('path', { d: 'M -30 0 L -8 24 L 34 -26', fill: 'none', stroke: style.palette.surface, 'stroke-width': 18, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
+  },
   tool(parent, style) {
     for (let angle = 0; angle < 360; angle += 45) {
       el('rect', { x: -17, y: -92, width: 34, height: 40, rx: 7, ...outlined(style, style.palette.accent), transform: `rotate(${angle})` }, parent);
@@ -53,7 +57,7 @@ const OBJECTS: Record<string, Draw> = {
 };
 
 /** People and robots are the same figures as the characters, so the cast looks the same everywhere. */
-const FIGURES: Record<string, string> = { person: 'person', robot: 'ai' };
+const FIGURES: Record<string, string> = { person: 'person', attacker: 'attacker', robot: 'ai' };
 
 export const ICON_NAMES = [...Object.keys(FIGURES), ...Object.keys(OBJECTS)];
 

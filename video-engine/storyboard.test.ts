@@ -50,7 +50,7 @@ describe('validateStoryboard', () => {
     ['an unknown content field', (b) => { b.beats[0].scene.content.color = 'red'; }, /unknown field "color"/],
     ['a missing required field', (b) => { delete b.beats[0].scene.content.title; }, /title is required/],
     ['a node without a picture', (b) => { delete flow(b).scene.content.nodes[0].icon; }, /icon is required/],
-    ['an unknown picture', (b) => { flow(b).scene.content.nodes[0].icon = 'unicorn'; }, /icon must be one of: person, robot/],
+    ['an unknown picture', (b) => { flow(b).scene.content.nodes[0].icon = 'unicorn'; }, /icon must be one of: person, attacker, robot/],
     ['text over its limit', (b) => { b.beats[0].scene.content.title = 'x'.repeat(41); }, /title.*40/],
     ['a list that is too short', (b) => { flow(b).scene.content.nodes = [node(1)]; }, /nodes.*2 to 5/],
     ['a list that is too long', (b) => { flow(b).scene.content.nodes = [1, 2, 3, 4, 5, 6].map(node); }, /nodes.*2 to 5/],
@@ -74,6 +74,30 @@ describe('validateStoryboard', () => {
     ['a null camera', (b) => { b.beats[0].camera = null; }, /camera/],
   ])('reports %s', (_name, mutate, expected) => {
     expect(errorsAfter(mutate)).toMatch(expected);
+  });
+
+  describe('variety across the video', () => {
+    const seven = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((id) => ({ ...BEATS[1], id, role: 'setup' }));
+    const card = { type: 'title-card', content: { title: 'x' } };
+    const chat = { type: 'chat-window', content: { messages: [{ id: 'm', from: 'user', text: 'x' }] } };
+    const asking = { type: 'character-scene', content: { bubble: 'x', bubbleType: 'say' } };
+    const errors = (scenes: (typeof card | typeof chat | typeof asking)[]) => validateStoryboard({
+      beats: scenes.map((scene, i) => ({
+        beatId: seven[i].id, scene, camera: { move: 'hold' }, transition: 'cut',
+        characters: scene.type === 'character-scene' ? [{ id: 'ana', kind: 'person', action: 'idle', position: 'center' }] : [],
+      })),
+    }, seven.slice(0, scenes.length), config).errors.join('\n');
+
+    it('rejects one scene type three beats running', () => {
+      expect(errors([card, chat, chat, chat, asking])).toMatch(/"chat-window" is used on three beats in a row/);
+    });
+    it('rejects a longer video that uses only two scene types', () => {
+      expect(errors([card, card, chat, chat, card, card, chat])).toMatch(/at least 3 different scene types/);
+    });
+    it('accepts a varied video, and does not require variety of a very short one', () => {
+      expect(errors([card, card, chat, chat, asking, chat, card])).toBe('');
+      expect(errors([card, card, chat])).toBe('');
+    });
   });
 
   it('rejects the same moving camera twice in a row, but allows hold twice', () => {

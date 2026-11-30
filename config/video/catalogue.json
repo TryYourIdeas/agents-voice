@@ -15,7 +15,7 @@
       }
     },
     "flow-diagram": {
-      "description": "A workflow shown with pictures: each part is a person, a robot (the AI agent) or an object, with its name underneath, joined by arrows with data moving along them. Links use node ids.",
+      "description": "A workflow shown with pictures: each part is a person, an attacker, a robot (the AI agent) or an object, with its name underneath, joined by arrows with data moving along them. Links use node ids.",
       "fields": {
         "nodes": {
           "type": "list",
@@ -39,13 +39,15 @@
                 "type": "enum",
                 "values": [
                   "person",
+                  "attacker",
                   "robot",
                   "webpage",
                   "document",
                   "database",
                   "server",
                   "email",
-                  "tool"
+                  "tool",
+                  "shield"
                 ],
                 "required": true
               }
@@ -129,13 +131,15 @@
           "type": "enum",
           "values": [
             "person",
+            "attacker",
             "robot",
             "webpage",
             "document",
             "database",
             "server",
             "email",
-            "tool"
+            "tool",
+            "shield"
           ],
           "required": true
         },
@@ -148,13 +152,15 @@
           "type": "enum",
           "values": [
             "person",
+            "attacker",
             "robot",
             "webpage",
             "document",
             "database",
             "server",
             "email",
-            "tool"
+            "tool",
+            "shield"
           ],
           "required": true
         }
@@ -172,13 +178,15 @@
           "type": "enum",
           "values": [
             "person",
+            "attacker",
             "robot",
             "webpage",
             "document",
             "database",
             "server",
             "email",
-            "tool"
+            "tool",
+            "shield"
           ],
           "required": true
         },
@@ -204,13 +212,15 @@
                 "type": "enum",
                 "values": [
                   "person",
+                  "attacker",
                   "robot",
                   "webpage",
                   "document",
                   "database",
                   "server",
                   "email",
-                  "tool"
+                  "tool",
+                  "shield"
                 ],
                 "required": true
               }
@@ -260,13 +270,15 @@
           "type": "enum",
           "values": [
             "person",
+            "attacker",
             "robot",
             "webpage",
             "document",
             "database",
             "server",
             "email",
-            "tool"
+            "tool",
+            "shield"
           ],
           "required": true
         },
@@ -279,13 +291,15 @@
           "type": "enum",
           "values": [
             "person",
+            "attacker",
             "robot",
             "webpage",
             "document",
             "database",
             "server",
             "email",
-            "tool"
+            "tool",
+            "shield"
           ],
           "required": true
         }
@@ -307,13 +321,15 @@
               "type": "enum",
               "values": [
                 "person",
+                "attacker",
                 "robot",
                 "webpage",
                 "document",
                 "database",
                 "server",
                 "email",
-                "tool"
+                "tool",
+                "shield"
               ],
               "required": true
             },
@@ -353,13 +369,15 @@
               "type": "enum",
               "values": [
                 "person",
+                "attacker",
                 "robot",
                 "webpage",
                 "document",
                 "database",
                 "server",
                 "email",
-                "tool"
+                "tool",
+                "shield"
               ],
               "required": true
             },
@@ -410,13 +428,15 @@
   },
   "icons": [
     "person",
+    "attacker",
     "robot",
     "webpage",
     "document",
     "database",
     "server",
     "email",
-    "tool"
+    "tool",
+    "shield"
   ],
   "actions": [
     "idle",

@@ -103,6 +103,7 @@ export const flowDiagram: SceneDrawing = ({ layer, area, unit, style }, content)
         maxWidth: beside ? Math.min(maxWidth, side > 0 ? area.x + area.width - labelX : labelX - area.x) : maxWidth,
         maxHeight, size: fontSizes.body * unit * 0.85, family, color: palette.accent, weight: 700,
         anchor: beside ? (side > 0 ? 'start' : 'end') : 'middle',
+        halo: { color: palette.background, width: 14 * unit },
       });
     }
     return { from: link.from, to: link.to, group, path, dots };

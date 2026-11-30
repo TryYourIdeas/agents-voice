@@ -44,6 +44,13 @@ describe('the catalogue matches the drawings', () => {
   });
 });
 
+describe('telling the actors apart', () => {
+  it('has its own figure for an attacker and a picture for a safeguard', () => {
+    expect(catalogue.icons).toEqual(expect.arrayContaining(['person', 'robot', 'attacker', 'shield']));
+    expect(CHARACTER_KINDS).toContain('attacker');
+  });
+});
+
 describe('style.json', () => {
   const sources = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);

@@ -7,6 +7,7 @@ The recurring cast of the animations, as reusable SVG code with their descriptio
 | Kind (id in code) | Name | File |
 |---|---|---|
 | `person` | You (the person) | [`person.ts`](person.ts) |
+| `attacker` | Attacker | [`attacker.ts`](attacker.ts) |
 | `ai` | Robot agent | [`robot.ts`](robot.ts) |
 
 ## Descriptions

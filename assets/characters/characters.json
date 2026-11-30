@@ -23,6 +23,22 @@
         "outline": "#08111f"
       }
     },
+    "attacker": {
+      "name": "Attacker",
+      "file": "attacker.ts",
+      "summary": "An attacker, a hooded figure.",
+      "useWhen": "Use for anyone trying to trick, harm or steal; never for the user.",
+      "role": "The person behind an attack: sends the trap and wants the agent or the data.",
+      "appearance": "The same simple build as the person, in a dark purple hooded top with a red zip, the hood over the head, narrowed eyes under slanted brows and a crooked smile.",
+      "personality": "Sly and patient. A clear antagonist without being frightening or graphic.",
+      "colors": {
+        "hoodie": "#4a3a5e",
+        "zip": "#ef476f",
+        "legs": "#1d1830",
+        "skin": "#e8b08a",
+        "outline": "#08111f"
+      }
+    },
     "ai": {
       "name": "Robot agent",
       "file": "robot.ts",

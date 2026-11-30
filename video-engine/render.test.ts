@@ -181,6 +181,15 @@ describe('stage', () => {
     expect(touching).toEqual([]);
   }, 60000);
 
+  it('outlines link labels in the background colour, so that lines do not strike through them', async () => {
+    const stage = await open(single({ scene: sampleTimeline(config, SIZE).beats[1].storyboard.scene }));
+    await stage.frame(500);
+    const styles = await stage.page.evaluate(() => [...document.querySelectorAll('.beat text')].filter((n) => !n.closest('[data-id]'))
+      .map((n) => `${getComputedStyle(n).paintOrder.split(' ')[0]} ${n.getAttribute('stroke')}`));
+    expect(styles.length).toBeGreaterThan(0);
+    for (const style of styles) expect(style).toBe(`stroke ${config.style.palette.background}`);
+  }, 60000);
+
   it('rejects a drawing it does not have', async () => {
     await expect(openStage(single({ scene: { type: 'pie-chart', content: {} } }), config)).rejects.toThrow(/pie-chart/);
   }, 60000);

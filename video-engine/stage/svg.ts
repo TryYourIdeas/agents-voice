@@ -36,6 +36,8 @@ export interface TextOptions {
   color: string;
   weight?: 400 | 700;
   anchor?: 'start' | 'middle' | 'end';
+  /** An outline behind the letters, for text drawn over lines. */
+  halo?: { color: string; width: number };
 }
 
 export interface TextBox {
@@ -73,6 +75,7 @@ export function textBlock(parent: Element, o: TextOptions): TextBox {
       'text-anchor': o.anchor ?? 'middle',
       'dominant-baseline': 'central',
       'data-max-width': o.maxWidth,
+      ...(o.halo && { stroke: o.halo.color, 'stroke-width': o.halo.width, 'stroke-linejoin': 'round', 'paint-order': 'stroke' }),
     }, parent);
     node.textContent = line;
   });

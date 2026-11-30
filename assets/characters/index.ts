@@ -1,4 +1,5 @@
 // The recurring cast. Descriptions are in characters.json; how to reuse them is in README.md.
+import { attacker } from './attacker.ts';
 import { person } from './person.ts';
 import { robot } from './robot.ts';
 import { ACTION_ARMS, arm, el } from './shared.ts';
@@ -17,7 +18,7 @@ export interface CharacterSpec {
 }
 
 /** The robot's id is "ai": storyboards use it to mean the AI agent. */
-const KINDS: Record<string, CharacterDesign> = { person, ai: robot };
+const KINDS: Record<string, CharacterDesign> = { person, attacker, ai: robot };
 
 export const CHARACTER_KINDS = Object.keys(KINDS);
 export const CHARACTER_ACTIONS = Object.keys(ACTION_ARMS);
