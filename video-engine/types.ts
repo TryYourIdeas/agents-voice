@@ -52,6 +52,8 @@ export type Field =
 
 export interface Catalogue {
   sceneTypes: Record<string, { description: string; fields: Record<string, Field>; minCharacters?: number }>;
+  /** The pictures a scene may use for a part of a workflow. */
+  icons: string[];
   characterKinds: Record<string, string>;
   actions: string[];
   positions: string[];

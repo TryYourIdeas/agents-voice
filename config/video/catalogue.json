@@ -15,7 +15,7 @@
       }
     },
     "flow-diagram": {
-      "description": "Named parts joined by arrows, with data dots moving along each link. Links use node ids.",
+      "description": "A workflow shown with pictures: each part is a person, a robot (the AI agent) or an object, with its name underneath, joined by arrows with data moving along them. Links use node ids.",
       "fields": {
         "nodes": {
           "type": "list",
@@ -33,6 +33,20 @@
               "label": {
                 "type": "text",
                 "max": 18,
+                "required": true
+              },
+              "icon": {
+                "type": "enum",
+                "values": [
+                  "person",
+                  "robot",
+                  "webpage",
+                  "document",
+                  "database",
+                  "server",
+                  "email",
+                  "tool"
+                ],
                 "required": true
               }
             }
@@ -282,9 +296,19 @@
       }
     }
   },
+  "icons": [
+    "person",
+    "robot",
+    "webpage",
+    "document",
+    "database",
+    "server",
+    "email",
+    "tool"
+  ],
   "characterKinds": {
     "person": "A person.",
-    "ai": "An AI, drawn as a calm, human-like figure with luminous eyes."
+    "ai": "The AI agent, drawn as a friendly robot."
   },
   "actions": [
     "idle",

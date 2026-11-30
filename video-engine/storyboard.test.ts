@@ -32,7 +32,7 @@ describe('validateStoryboard', () => {
     expect(validateStoryboard(board, BEATS, config).value?.beats[0]).toMatchObject({ characters: [], cues: [] });
   });
 
-  const node = (i: number) => ({ id: `n${i}`, label: 'x' });
+  const node = (i: number) => ({ id: `n${i}`, label: 'x', icon: 'robot' });
   const person = (id: string, position: string) => ({ id, kind: 'person', action: 'idle', position });
 
   it.each<[string, (b: any) => void, RegExp]>([
@@ -49,6 +49,8 @@ describe('validateStoryboard', () => {
     ['an unknown move', (b) => { b.beats[0].camera.move = 'orbit'; }, /move "orbit"/],
     ['an unknown content field', (b) => { b.beats[0].scene.content.color = 'red'; }, /unknown field "color"/],
     ['a missing required field', (b) => { delete b.beats[0].scene.content.title; }, /title is required/],
+    ['a node without a picture', (b) => { delete flow(b).scene.content.nodes[0].icon; }, /icon is required/],
+    ['an unknown picture', (b) => { flow(b).scene.content.nodes[0].icon = 'unicorn'; }, /icon must be one of: person, robot/],
     ['text over its limit', (b) => { b.beats[0].scene.content.title = 'x'.repeat(41); }, /title.*40/],
     ['a list that is too short', (b) => { flow(b).scene.content.nodes = [node(1)]; }, /nodes.*2 to 5/],
     ['a list that is too long', (b) => { flow(b).scene.content.nodes = [1, 2, 3, 4, 5, 6].map(node); }, /nodes.*2 to 5/],

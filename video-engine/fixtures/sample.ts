@@ -5,7 +5,7 @@ import type { NarratedBeat, Storyboard, StoryboardBeat, Timeline, VideoConfig } 
 export const SAMPLE_BEATS: { role: string; narration: string; storyboard: StoryboardBeat }[] = [
   {
     role: 'hook',
-    narration: 'One hidden sentence can take over your AI assistant.',
+    narration: 'One hidden sentence can take over your AI agent.',
     storyboard: {
       beatId: 'hook', transition: 'cut', camera: { move: 'push-in' },
       scene: { type: 'title-card', content: { title: 'The hidden instruction', subtitle: 'How prompt injection works' } },
@@ -21,7 +21,7 @@ export const SAMPLE_BEATS: { role: string; narration: string; storyboard: Storyb
       scene: {
         type: 'flow-diagram',
         content: {
-          nodes: [{ id: 'you', label: 'You' }, { id: 'model', label: 'AI assistant' }, { id: 'page', label: 'Web page' }],
+          nodes: [{ id: 'you', label: 'You', icon: 'person' }, { id: 'model', label: 'AI agent', icon: 'robot' }, { id: 'page', label: 'Web page', icon: 'webpage' }],
           links: [{ from: 'you', to: 'model', label: 'read this' }, { from: 'model', to: 'page' }, { from: 'page', to: 'model', label: 'new orders' }],
         },
       },

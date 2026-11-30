@@ -4,6 +4,8 @@ import type { CharacterSpec, Style } from '../types.ts';
 /** Characters are drawn in a box 200 wide and 400 tall, with the feet at (0, 0). */
 export const CHARACTER_HEIGHT = 400;
 
+const METAL = { light: '#d5dde9', arm: '#9fb0c8', dark: '#4a5670', screen: '#152238' };
+
 type Draw = (parent: Element, style: Style, tilt: number) => { head: SVGGElement; torso: SVGGElement };
 
 const stroke = (style: Style, width = 6) => ({ stroke: style.palette.outline, 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
@@ -29,21 +31,23 @@ const KINDS: Record<string, { sleeve: (s: Style) => string; skin: (s: Style) => 
       return { head, torso };
     },
   },
+  // The AI agent: a robot, so that it can never be mistaken for a person.
   ai: {
-    sleeve: (s) => s.palette.muted,
-    skin: () => '#f2e3da',
-    legs: () => '#3b465c',
+    sleeve: () => METAL.arm,
+    skin: () => METAL.light,
+    legs: () => METAL.dark,
     draw(parent, style) {
       const torso = el('g', {}, parent);
-      el('path', { d: 'M -58 -110 L -50 -250 L 50 -250 L 58 -110 Z', fill: '#c3cede', ...stroke(style) }, torso);
-      el('path', { d: 'M 0 -250 L 0 -112', stroke: style.palette.ai, 'stroke-width': 8 }, torso);
-      el('circle', { cx: 0, cy: -190, r: 13, fill: style.palette.ai, class: 'glow' }, torso);
+      el('rect', { x: -60, y: -234, width: 120, height: 126, rx: 28, fill: METAL.light, ...stroke(style) }, torso);
+      el('rect', { x: -30, y: -204, width: 60, height: 46, rx: 12, fill: METAL.screen, ...stroke(style, 4) }, torso);
+      el('circle', { cx: 0, cy: -181, r: 11, fill: style.palette.ai, class: 'glow' }, torso);
+      el('rect', { x: -18, y: -250, width: 36, height: 20, fill: METAL.dark, ...stroke(style, 4) }, torso);
       const head = el('g', {}, parent);
-      el('path', { d: 'M -66 -240 Q -82 -388 0 -388 Q 82 -388 66 -240 L 40 -262 L -40 -262 Z', fill: '#1c1f2b', ...stroke(style, 5) }, head);
-      el('ellipse', { cx: 0, cy: -312, rx: 50, ry: 60, fill: '#f2e3da', ...stroke(style, 5) }, head);
-      el('path', { d: 'M -52 -326 Q -40 -384 14 -374 Q 52 -366 52 -326 Q 20 -356 -52 -326 Z', fill: '#1c1f2b' }, head);
-      // The ring marks this figure as an AI at a glance.
-      el('ellipse', { cx: 0, cy: -402, rx: 46, ry: 11, fill: 'none', stroke: style.palette.ai, 'stroke-width': 7, class: 'glow' }, head);
+      el('path', { d: 'M 0 -372 L 0 -398', ...stroke(style, 7) }, head);
+      el('circle', { cx: 0, cy: -406, r: 13, fill: style.palette.ai, ...stroke(style, 4), class: 'glow' }, head);
+      for (const x of [-84, 66]) el('rect', { x, y: -336, width: 18, height: 46, rx: 7, fill: METAL.arm, ...stroke(style, 5) }, head);
+      el('rect', { x: -70, y: -374, width: 140, height: 126, rx: 38, fill: METAL.light, ...stroke(style) }, head);
+      el('rect', { x: -54, y: -354, width: 108, height: 88, rx: 26, fill: METAL.screen, ...stroke(style, 4) }, head);
       return { head, torso };
     },
   },
@@ -51,8 +55,24 @@ const KINDS: Record<string, { sleeve: (s: Style) => string; skin: (s: Style) => 
 
 export const CHARACTER_KINDS = Object.keys(KINDS);
 
+/** Lights on the robot's screen: eyes and mouth change shape with the action. */
+function robotFace(head: Element, action: string, style: Style): void {
+  const light = style.palette.ai;
+  const line = { fill: 'none', stroke: light, 'stroke-width': 7, 'stroke-linecap': 'round' };
+  const eyes = el('g', { class: 'blink' }, head);
+  for (const x of [-23, 23]) {
+    const raised = action === 'think' && x > 0 ? -7 : 0;
+    el('circle', { cx: x, cy: -322 + raised, r: action === 'react' ? 15 : 11, fill: light }, eyes);
+  }
+  if (action === 'talk') el('rect', { x: -22, y: -297, width: 44, height: 15, rx: 7, fill: light, class: 'mouth' }, head);
+  else if (action === 'react') el('circle', { cx: 0, cy: -290, r: 11, ...line }, head);
+  else if (action === 'think') el('path', { d: 'M -18 -290 L 18 -290', ...line }, head);
+  else el('path', { d: 'M -20 -297 Q 0 -278 20 -297', ...line }, head);
+}
+
 function face(head: Element, kind: string, action: string, style: Style): void {
-  const eyeColor = kind === 'ai' ? '#2f7fa8' : style.palette.ink;
+  if (kind === 'ai') return robotFace(head, action, style);
+  const eyeColor = style.palette.ink;
   const eyes = el('g', { class: 'blink' }, head);
   const radius = action === 'react' ? 11 : 7.5;
   for (const x of [-21, 21]) {
@@ -112,9 +132,9 @@ export function characterCss(style: Style): string {
   return `
     .breathe { animation: breathe ${bobMs}ms ease-in-out infinite; }
     @keyframes breathe { 50% { transform: translateY(-7px); } }
-    .blink { animation: blink ${blinkMs}ms linear infinite; transform-origin: 0px -312px; }
+    .blink { animation: blink ${blinkMs}ms linear infinite; transform-box: fill-box; transform-origin: center; }
     @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
-    .mouth { animation: mouth 330ms ease-in-out infinite alternate; transform-origin: 0px -280px; }
+    .mouth { animation: mouth 330ms ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
     @keyframes mouth { from { transform: scaleY(0.25); } to { transform: scaleY(1.15); } }
     .react { animation: react ${appearMs * 1.4}ms ease-out 1 both; }
     @keyframes react { 0% { transform: translateY(0); } 40% { transform: translateY(-34px); } 100% { transform: translateY(0); } }

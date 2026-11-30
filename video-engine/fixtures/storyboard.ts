@@ -11,7 +11,7 @@ export function storyboard(): Storyboard {
       { ...structuredClone(base), beatId: 'b0', camera: { move: 'push-in' } },
       {
         beatId: 'b1', camera: { move: 'hold' }, transition: 'slide',
-        scene: { type: 'flow-diagram', content: { nodes: [{ id: 'user', label: 'User' }, { id: 'model', label: 'Model' }], links: [{ from: 'user', to: 'model' }] } },
+        scene: { type: 'flow-diagram', content: { nodes: [{ id: 'user', label: 'You', icon: 'person' }, { id: 'model', label: 'AI agent', icon: 'robot' }], links: [{ from: 'user', to: 'model' }] } },
         characters: [{ id: 'ana', kind: 'person', action: 'talk', position: 'left' }],
         cues: [{ at: 0.5, target: 'model', effect: 'highlight', sound: 'alert' }],
       },

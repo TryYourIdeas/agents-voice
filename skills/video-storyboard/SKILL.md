@@ -8,6 +8,15 @@ description: Turn narrated, timed beats into a JSON storyboard that selects scen
 
 You direct a short animated explainer. The narration is already recorded. For each beat you choose what is drawn and how it moves, using only the catalogue below. You never write SVG, CSS or code.
 
+## Make it concrete
+
+Viewers must see **who is doing what**, not a chart of abstract boxes.
+
+- Show people and agents as figures. In a `flow-diagram`, the viewer or user is a node with icon `person` (label it "You" when the narration says "you"), and the AI model or agent is a node with icon `robot`. Give every other part the icon that matches what it is: a web page, a document, a database, a server, an email or a tool.
+- As characters, `person` is a human and `ai` is the same robot. Keep one robot for one agent through the whole video, with the same label wherever it is a node.
+- Do not show the same actor twice in a beat: when someone is a node in a diagram, do not also add them as a character.
+- Label links with what actually travels or happens ("your question", "the page text"), never with abstractions ("data", "process").
+
 ## Direction
 
 - The picture must **show what the narration says** at that moment. If the voice describes data moving, show it moving; if it describes an attack, show the attack.
