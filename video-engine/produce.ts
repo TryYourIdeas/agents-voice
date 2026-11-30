@@ -9,8 +9,8 @@ import { generateScript, validateScript } from './script.ts';
 import type { VideoSettings } from './settings.ts';
 import { generateStoryboard, validateStoryboard } from './storyboard.ts';
 import { buildTimeline } from './timeline.ts';
-import type { ChatFn, NarratedBeat, Storyboard, Validation, VideoConfig } from './types.ts';
-import { probeDurationMs, synthesizeNarration } from './voice.ts';
+import type { ChatFn, NarratedBeat, SignOff, Storyboard, Validation, VideoConfig } from './types.ts';
+import { SIGN_OFF_FILE, probeDurationMs, synthesizeNarration, synthesizeSignOff } from './voice.ts';
 
 const MUSIC_DIR = path.join(import.meta.dirname, '..', 'assets', 'music');
 const SCRIPT_FILE = 'video-script.json';
@@ -27,9 +27,12 @@ function warnAboutLength(beats: NarratedBeat[]): void {
 }
 
 async function assemble(
-  beats: NarratedBeat[], storyboard: Storyboard, outputDir: string, settings: VideoSettings, config: VideoConfig, seed: string,
+  beats: NarratedBeat[], storyboard: Storyboard, voice: { audioFile: string; audioMs: number },
+  outputDir: string, settings: VideoSettings, config: VideoConfig, seed: string,
 ): Promise<string> {
-  const timeline = buildTimeline(beats, storyboard, settings, config.style);
+  const { caption, moveMs, holdMs } = config.brand.outro;
+  const signOff: SignOff = { ...voice, caption, moveMs, holdMs };
+  const timeline = buildTimeline(beats, storyboard, settings, config.style, signOff);
   const silent = path.join(outputDir, 'silent.mp4');
   const bed = path.join(outputDir, 'bed.wav');
   try {
@@ -72,6 +75,7 @@ export async function produceVideo(opts: {
   console.log('Generating narration...');
   const beats = await synthesizeNarration(settings, script, outputDir, opts.fetchImpl);
   warnAboutLength(beats);
+  const signOff = await synthesizeSignOff(settings, config.brand.outro.spoken, outputDir, opts.fetchImpl);
 
   console.log('Building storyboard...');
   debugLog(settings.debug, 'storyboard', `beats: ${beats.map((b) => `${b.id}=${b.audioMs}ms`).join(', ')}`);
@@ -80,7 +84,7 @@ export async function produceVideo(opts: {
   writeJson(storyboardPath, storyboard);
   debugLog(settings.debug, 'storyboard', storyboard.beats.map((b) => `${b.beatId}:${b.scene.type}/${b.camera.move}`).join(', '));
 
-  const videoPath = await assemble(beats, storyboard, outputDir, settings, config, seed);
+  const videoPath = await assemble(beats, storyboard, signOff, outputDir, settings, config, seed);
   return { scriptPath, storyboardPath, videoPath };
 }
 
@@ -107,8 +111,11 @@ function seedFor(outputDir: string): string {
   }
 }
 
-/** Builds the video again from a saved script, narration and storyboard, without any model or speech calls. */
-export async function renderOnly(outputDir: string, settings: VideoSettings): Promise<string> {
+/**
+ * Builds the video again from a saved script, narration and storyboard, without any model or speech calls.
+ * The one exception: a run saved before videos had a closing line gets it spoken once.
+ */
+export async function renderOnly(outputDir: string, settings: VideoSettings, fetchImpl?: typeof fetch): Promise<string> {
   const config = loadVideoConfig();
   const dir = path.resolve(outputDir);
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Post directory not found: ${dir}`);
@@ -121,5 +128,12 @@ export async function renderOnly(outputDir: string, settings: VideoSettings): Pr
     beats.push({ ...beat, audioFile, audioMs: await probeDurationMs(audioFile) });
   }
   const storyboard = readDocument(dir, STORYBOARD_FILE, (v) => validateStoryboard(v, beats, config));
-  return assemble(beats, storyboard, dir, settings, config, seedFor(dir));
+  const saved = path.join(dir, SIGN_OFF_FILE);
+  let signOff: { audioFile: string; audioMs: number };
+  if (fs.existsSync(saved)) signOff = { audioFile: saved, audioMs: await probeDurationMs(saved) };
+  else {
+    console.log('Speaking the sign-off, which this run was saved without...');
+    signOff = await synthesizeSignOff(settings, config.brand.outro.spoken, dir, fetchImpl);
+  }
+  return assemble(beats, storyboard, signOff, dir, settings, config, seedFor(dir));
 }

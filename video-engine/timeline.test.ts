@@ -15,6 +15,18 @@ describe('buildTimeline', () => {
     expect(timeline.beats[1].storyboard).toEqual(board.beats[1]);
   });
 
+  it('adds the sign-off after the last beat, long enough for the voice and the logo', () => {
+    const board = { beats: storyboard().beats.slice(0, 2) };
+    const signOff = { audioFile: 'a.wav', audioMs: 2600, caption: 'Follow us.', spoken: 'Follow us.', moveMs: 1200, holdMs: 900 };
+    const timeline = buildTimeline(BEATS.slice(0, 2), board, { width: 2, height: 2, fps: 10 }, config.style, signOff);
+    expect(timeline.outro).toMatchObject({ startMs: 3800, durationMs: 150 + 2600 + 250 + 900, voiceStartMs: 3950, audioMs: 2600, audioFile: 'a.wav', caption: 'Follow us.', moveMs: 1200 });
+    expect(timeline.totalMs).toBe(3800 + 3900);
+    expect(timeline.frameCount).toBe(77);
+    // A very short sign-off still waits for the logo to arrive.
+    const quick = buildTimeline(BEATS.slice(0, 2), board, { width: 2, height: 2, fps: 10 }, config.style, { ...signOff, audioMs: 100 });
+    expect(quick.outro!.durationMs).toBe(1200 + 900);
+  });
+
   it('rounds a partial last frame up', () => {
     const beats = [{ ...BEATS[0], audioMs: 1001 }];
     const timeline = buildTimeline(beats, { beats: storyboard().beats.slice(0, 1) }, { width: 2, height: 2, fps: 30 }, config.style);

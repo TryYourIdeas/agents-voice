@@ -23,5 +23,6 @@ export function loadVideoConfig(): VideoConfig {
     camera: readJson('camera.json'),
     catalogue: { ...readJson<Catalogue>('catalogue.json'), characterKinds: characterKinds() },
     style: readJson('style.json'),
+    brand: readJson('brand.json'),
   };
 }

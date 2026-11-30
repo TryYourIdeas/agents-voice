@@ -108,6 +108,44 @@ export interface Style {
   motion: { appearMs: number; pulseMs: number; flowMs: number; bobMs: number; blinkMs: number };
 }
 
+export interface Brand {
+  name: string;
+  /** Fraction of the height, at the top, kept for the logo and name. */
+  barHeight: number;
+  /** Height of the logo at the end, as a fraction of the frame height. */
+  outroLogoHeight: number;
+  outro: {
+    /** What the closing caption shows. */
+    caption: string;
+    /** What the voice is asked to say, written so that the name is pronounced. */
+    spoken: string;
+    /** How long the logo takes to reach the centre. */
+    moveMs: number;
+    /** Pause on the finished logo. */
+    holdMs: number;
+  };
+}
+
+/** The recorded closing line, and how long the ending takes. */
+export interface SignOff {
+  audioFile: string;
+  audioMs: number;
+  caption: string;
+  moveMs: number;
+  holdMs: number;
+}
+
+/** The ending: the logo moves to the centre while the closing line is spoken. */
+export interface Outro {
+  startMs: number;
+  durationMs: number;
+  voiceStartMs: number;
+  audioMs: number;
+  audioFile: string;
+  caption: string;
+  moveMs: number;
+}
+
 export interface TimedBeat {
   storyboard: StoryboardBeat;
   narration: string;
@@ -124,6 +162,7 @@ export interface Timeline {
   totalMs: number;
   frameCount: number;
   beats: TimedBeat[];
+  outro?: Outro;
 }
 
 export interface VideoConfig {
@@ -131,6 +170,7 @@ export interface VideoConfig {
   camera: CameraConfig;
   catalogue: Catalogue;
   style: Style;
+  brand: Brand;
 }
 
 export type ChatFn = (system: string, user: string) => Promise<string>;

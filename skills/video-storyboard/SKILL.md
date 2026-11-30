@@ -19,6 +19,10 @@ Viewers must see **who is doing what**, not a chart of abstract boxes.
 - Do not show the same actor twice in a beat: when someone is a node in a diagram, do not also add them as a character.
 - Label links with what actually travels or happens ("your question", "the page text"), never with abstractions ("data", "process").
 
+## Branding
+
+Every video has the same branding, added automatically: the TryYourIdeas logo and name stay in the top left corner of every scene, and after the last beat the logo moves to the centre while the voice says "Follow TryYourIdeas.com for more tips on AI.". Do not draw a logo, put "TryYourIdeas" in any title or label, or add a beat, title card or text that asks the viewer to follow or subscribe. The storyboard ends with the last narrated beat, on a clear final picture.
+
 ## Keep it flowing
 
 The video must feel like **one picture that develops**, not a set of separate slides. Plan all the beats together as a chain: for each change of beat, decide what the viewer keeps looking at.

@@ -11,16 +11,17 @@ export interface CameraView {
 export function cameraAt(
   move: CameraMove,
   progress: number,
-  /** `floor` is the lowest screen line the drawing may reach; captions lie below it. */
-  frame: { width: number; height: number; floor?: number },
+  /** `floor` and `ceiling` bound the screen lines the drawing may reach: captions lie below, the brand above. */
+  frame: { width: number; height: number; floor?: number; ceiling?: number },
   target?: { x: number; y: number },
   keep?: { x: number; y: number; width: number; height: number },
 ): CameraView {
   const p = ease(move.easing, progress);
   const floor = frame.floor ?? frame.height;
+  const ceiling = frame.ceiling ?? 0;
   const drawingBottom = keep ? Math.min(floor, keep.y + keep.height) : 0;
   // Never zoom so far that the drawing no longer fits.
-  const limit = keep ? Math.max(1, Math.min(frame.width / keep.width, floor / (drawingBottom - keep.y))) : Infinity;
+  const limit = keep ? Math.max(1, Math.min(frame.width / keep.width, (floor - ceiling) / (drawingBottom - keep.y))) : Infinity;
   const scale = Math.min(lerp(move.scaleFrom, move.scaleTo, p), limit);
   const halfWidth = frame.width / (2 * scale);
   const halfHeight = frame.height / (2 * scale);
@@ -40,7 +41,7 @@ export function cameraAt(
     maxX = Math.min(maxX, keep.x + halfWidth);
     // The lowest part of the drawing must stay on screen above the floor.
     minY = Math.max(minY, drawingBottom - (floor - frame.height / 2) / scale);
-    maxY = Math.min(maxY, keep.y + halfHeight);
+    maxY = Math.min(maxY, keep.y + (frame.height / 2 - ceiling) / scale);
   }
   return { scale, cx: clamp(cx, minX, maxX), cy: clamp(cy, minY, maxY) };
 }

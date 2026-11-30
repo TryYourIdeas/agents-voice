@@ -84,3 +84,19 @@ export async function synthesizeNarration(
   }
   return beats;
 }
+
+/** The closing line's file. Beat ids cannot contain "_", so no beat can take this name. */
+export const SIGN_OFF_FILE = path.join('narration', '_outro.wav');
+
+export async function synthesizeSignOff(
+  s: VideoSettings, text: string, outDir: string, fetchImpl: typeof fetch = fetch,
+): Promise<{ audioFile: string; audioMs: number }> {
+  const audioFile = path.join(outDir, SIGN_OFF_FILE);
+  try {
+    fs.mkdirSync(path.dirname(audioFile), { recursive: true });
+    fs.writeFileSync(audioFile, await synthesizeSpeech(s, text, fetchImpl));
+    return { audioFile, audioMs: await probeDurationMs(audioFile) };
+  } catch (err) {
+    throw new Error(`Narration failed for the sign-off: ${(err as Error).message}`);
+  }
+}

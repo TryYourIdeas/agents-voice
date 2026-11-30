@@ -67,6 +67,7 @@ export async function addVoice(
     if (!beat) throw new Error(`No narration for beat "${timed.storyboard.beatId}"`);
     return { file: beat.audioFile, delayMs: Math.round(timed.voiceStartMs) };
   });
+  if (timeline.outro) clips.push({ file: timeline.outro.audioFile, delayMs: Math.round(timeline.outro.voiceStartMs) });
   const inputs = ['-i', silentVideo, '-i', bedWav, ...clips.flatMap((clip) => ['-i', clip.file])];
   const placed = clips.map((clip, i) => `[${i + 2}:a]aresample=${SAMPLE_RATE},adelay=${clip.delayMs}:all=1[v${i}]`);
   const filter = [
