@@ -49,3 +49,33 @@
 - **Description:** resume from the saved post, script and narration instead of starting again.
 - **Value:** saves time and API cost.
 - **Without it:** a failure late in the run repeats every chat and speech request.
+
+## Stronger camera movement
+- **Description:** leave more margin around each drawing, or allow limited cropping of empty space, so camera moves are not cancelled by the rule that nothing may be cropped or pushed behind the captions (`video-engine/stage/camera.ts`). In the final review, `reveal` matched `pull-out` in 11 of 14 cases, `push-in` reached only 1.05–1.10, and one pan moved 16 px.
+- **Value:** shots differ visibly from each other, as the camera language intends.
+- **Without it:** many beats look like the same gentle zoom, even though the storyboard names different moves.
+
+## Check the video tools before the paid steps
+- **Description:** check that `ffmpeg`, `ffprobe` and the Playwright Chromium are present when `post-with-animation.js` starts.
+- **Value:** a missing tool is reported before any API call.
+- **Without it:** on a new machine the failure comes after paid requests, and a missing `ffprobe` is reported as a narration error.
+
+## Accept more shapes of model reply
+- **Description:** in `video-engine/llm.ts`, accept a JSON fence with trailing spaces or Windows line endings, and with several fenced blocks use the one that parses.
+- **Value:** fewer paid retries.
+- **Without it:** a valid reply in one of these shapes is retried, and three in a row fail the run.
+
+## Clean up after an interrupted audio mix
+- **Description:** remove leftover `partial-*`, `silent.mp4*`, `bed.wav`, `sfx.wav` and `synth-bed.wav` files when assembly starts.
+- **Value:** the output folder holds only finished files.
+- **Without it:** stopping a run during the mix can probably leave these behind (not reproduced). The truncated video is named `partial-video-*.mp4`.
+
+## Clearer error for an unreadable speech reply
+- **Description:** when the speech service answers with success but not JSON, say so instead of showing the parser's message (`video-engine/voice.ts`).
+- **Value:** quicker diagnosis.
+- **Without it:** the error names the beat but not the cause.
+
+## Small drawing defects
+- **Description:** scale the whole shield crack path with the frame size (`video-engine/stage/scenes/shield-attack.ts`), and enlarge the document pipeline and short link labels in landscape (22–30 px at 1920x1080).
+- **Value:** correct drawing at any size, and easier reading.
+- **Without it:** the crack is slightly wrong at sizes other than 1080p, and some landscape labels are small.
