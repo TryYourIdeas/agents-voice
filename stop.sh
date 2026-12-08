@@ -4,7 +4,7 @@
 cd "$(dirname "$0")" || exit 1
 
 
-docker compose -f whatsap-qwen3.8-stt-tts-vision-compose.yml down --remove-orphans
+docker compose -f whatsap-qwen4-35b-stt-tts-vision-compose.yml down --remove-orphans
 
 # llama-server images: llama-server-lfm3-gpu, llama-server-lfm3-vl-gpu, ...
 leftover=$(docker ps -q --filter "ancestor=llama-server-lfm3-gpu:latest" --filter "ancestor=llama-server-lfm3-vl-gpu:latest"; docker ps -q --filter "name=llama-server")

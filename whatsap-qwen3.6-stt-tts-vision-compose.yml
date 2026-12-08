@@ -1,4 +1,4 @@
-# Qwen LFM3 STT + Kokoro TTS variant: reasoning AND vision run on an external Anthropic-compatible
+# Qwen3.6 + LFM3 STT + Kokoro TTS variant: reasoning AND vision run on an external Anthropic-compatible
 # server (LM Studio-style) on the HOST at port 1235, model qwen/qwen3.6-35b-a3b, via POST /v1/messages.
 # No llama-server containers. Speech-to-text stays lfm3-audio; spoken replies come from kokoro-tts.
 #
@@ -6,15 +6,15 @@
 # as host.docker.internal:1235, and the model must be loaded/loadable (first request may take ~1 min).
 #
 # Usage:
-#   docker compose -f whatsap-qwen3.8-stt-tts-vision-compose.yml up --build
+#   docker compose -f whatsap-qwen3.6-stt-tts-vision-compose.yml up --build
 #
 # First run needs an interactive terminal to scan the WhatsApp Web QR code for each configured device
 # (see whatsap/devices/*/device.md):
-#   docker compose -f whatsap-qwen3.8-stt-tts-vision-compose.yml run --rm whatsap
+#   docker compose -f whatsap-qwen3.6-stt-tts-vision-compose.yml run --rm whatsap
 # The authenticated session then persists in ./whatsap/devices/<name>/session across restarts.
 #
 # `name:` gives this stack its own Compose project so it won't collide with other stacks.
-name: agents-voice-whatsap-qwen38-stt-kokoro-vision
+name: agents-voice-whatsap-qwen36-stt-kokoro-vision
 
 services:
   whatsap:
