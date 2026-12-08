@@ -6,6 +6,13 @@
   phone number, and `@jlabrada71` is only on its contact record. The scheduler now matches the chat title first, then
   the contact's saved name or username.
 
+## 2026-12-08 — Qwen compose stacks named after the model they run; Qwen4 35B variant
+
+- `whatsap-qwen3.8-stt-tts-vision-compose.yml` renamed to `whatsap-qwen3.6-stt-tts-vision-compose.yml` (it runs
+  `qwen/qwen3.6-35b-a3b`); its Compose project is now `agents-voice-whatsap-qwen36-stt-kokoro-vision`.
+  `start.sh` and `stop.sh` now use the Qwen4 file below.
+- New `whatsap-qwen4-35b-stt-tts-vision-compose.yml`: the same stack with `qwen/qwen4-35b-a3b` for reasoning and vision.
+
 ## 2026-11-19 — Tool-call budget per request; `find` tolerates model-number spellings
 
 - Agent log turns 13 and 16 ended in "stuck looping" after ~30 tool calls with no answer; the prompt's "stop after

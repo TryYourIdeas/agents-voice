@@ -186,6 +186,19 @@ instead uses the CPU-only `llama-server/Dockerfile` (needs `llama/`).
   `whatsap/device-onboarding.ts`. Normally empty in steady state (pending files are deleted once
   onboarded).
 
+### WhatsApp stacks on a host model server (Qwen 3.6 / Qwen4)
+
+These run reasoning and vision on LM Studio on the host (`lms server start --bind 0.0.0.0 --port 1235`),
+with `lfm3-audio` for speech-to-text and `kokoro-tts` for spoken replies.
+
+| Compose file | Default model |
+|---|---|
+| `whatsap-qwen3.6-stt-tts-vision-compose.yml` | `qwen/qwen3.6-35b-a3b` |
+| `whatsap-qwen4-35b-stt-tts-vision-compose.yml` (used by `start.sh`/`stop.sh`) | `qwen/qwen4-35b-a3b` |
+
+`QWEN_MODEL`, `QWEN_VISION_MODEL`, `QWEN_BASE_URL` and `QWEN_API_KEY` override the defaults in either file.
+Run only one stack at a time: they share host ports and the `whatsap/devices` sessions.
+
 ## `text-to-speech` (Qwen3-TTS)
 
 | Env var | Default | Purpose |
