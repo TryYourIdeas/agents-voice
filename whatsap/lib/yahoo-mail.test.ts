@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { yahooCredentials, truncateBody, replySubject, buildReferences, prepareEmail, deliverEmail, pickSentFolder, MAX_BODY_CHARS } from "./yahoo-mail.ts";
+import { yahooCredentials, replySubject, buildReferences, prepareEmail, deliverEmail, pickSentFolder, listEmails, readEmail, pageText } from "./yahoo-mail.ts";
 
 describe("yahooCredentials", () => {
     it("reads and strips spaces from the app password", () => {
@@ -14,12 +14,6 @@ describe("yahooCredentials", () => {
 });
 
 describe("helpers", () => {
-    it("truncates long bodies", () => {
-        const r = truncateBody("x".repeat(MAX_BODY_CHARS + 50));
-        expect(r.truncated).toBe(true);
-        expect(r.body).toHaveLength(MAX_BODY_CHARS);
-        expect(truncateBody("hi\r\n\r\n\r\n\r\nthere")).toEqual({ body: "hi\n\nthere", truncated: false });
-    });
     it("prefixes Re: once", () => {
         expect(replySubject("Hello")).toBe("Re: Hello");
         expect(replySubject("RE: Hello")).toBe("RE: Hello");
@@ -72,5 +66,77 @@ describe("pickSentFolder", () => {
     it("prefers the \\Sent special-use folder", () => {
         expect(pickSentFolder([{ path: "Inbox" }, { path: "Sent Items", specialUse: "\\Sent" }])).toBe("Sent Items");
         expect(pickSentFolder([{ path: "Inbox" }])).toBe("Sent");
+    });
+});
+
+// A stand-in for the IMAP connection: records the calls, serves canned messages.
+function fakeImap(opts: { uids?: number[]; source?: string } = {}) {
+    const client = {
+        getMailboxLock: vi.fn(async () => ({ release: () => {} })),
+        search: vi.fn(async () => opts.uids ?? []),
+        fetchAll: vi.fn(async (uids: number[]) =>
+            uids.map((uid) => ({
+                uid,
+                flags: new Set(uid % 2 ? [] : ["\\Seen"]),
+                envelope: { subject: `S${uid}`, from: [{ name: "Ann", address: "ann@x.com" }], date: new Date("2026-01-02T03:04:05Z") },
+            }))
+        ),
+        fetchOne: vi.fn(async () => (opts.source ? { source: Buffer.from(opts.source) } : false)),
+        messageFlagsAdd: vi.fn(async () => true),
+    };
+    return { client, imap: (<T>(fn: (c: any) => Promise<T>) => fn(client)) as any };
+}
+
+describe("listEmails", () => {
+    it("returns the latest messages, read or unread, newest first, without bodies", async () => {
+        const { client, imap } = fakeImap({ uids: Array.from({ length: 30 }, (_, i) => i + 1) });
+        const out = await listEmails({ imap });
+        expect(client.search).toHaveBeenCalledWith({ all: true }, { uid: true });
+        expect(out.map((e) => e.uid)).toEqual([30, 29, 28, 27, 26, 25, 24, 23, 22, 21]);
+        expect(out[0]).toEqual({ uid: 30, from: "Ann <ann@x.com>", subject: "S30", date: "2026-01-02T03:04:05.000Z", unread: false });
+        expect(out[1].unread).toBe(true);
+        expect(client.fetchOne).not.toHaveBeenCalled();
+    });
+    it("filters by subject and by unread, and caps the limit", async () => {
+        const { client, imap } = fakeImap({ uids: Array.from({ length: 40 }, (_, i) => i + 1) });
+        const out = await listEmails({ imap, subject: " Small LLM ", unreadOnly: true, limit: 99 });
+        expect(client.search).toHaveBeenCalledWith({ subject: "Small LLM", seen: false }, { uid: true });
+        expect(out).toHaveLength(25);
+    });
+    it("does not fetch when nothing matches", async () => {
+        const { client, imap } = fakeImap();
+        expect(await listEmails({ imap, subject: "none" })).toEqual([]);
+        expect(client.fetchAll).not.toHaveBeenCalled();
+    });
+});
+
+describe("pageText", () => {
+    it("walks a long text without losing characters", () => {
+        const text = "a".repeat(4000) + "b".repeat(4000) + "c";
+        const first = pageText(text);
+        expect(first).toMatchObject({ offset: 0, total_chars: 8001, next_offset: 4000 });
+        const second = pageText(text, first.next_offset);
+        const last = pageText(text, second.next_offset);
+        expect(last.next_offset).toBeUndefined();
+        expect(first.body + second.body + last.body).toBe(text);
+    });
+});
+
+describe("readEmail", () => {
+    const source = `From: ann@x.com\r\nTo: me@y.com\r\nSubject: Long\r\n\r\n${"word ".repeat(2000)}`;
+    it("returns one page of the body and leaves the message unread", async () => {
+        const { client, imap } = fakeImap({ source });
+        const out = await readEmail(7, { imap });
+        expect(out).toMatchObject({ uid: 7, from: "ann@x.com", to: "me@y.com", subject: "Long", offset: 0, next_offset: 4000 });
+        expect(out!.body).toHaveLength(4000);
+        expect(client.messageFlagsAdd).not.toHaveBeenCalled();
+    });
+    it("marks it as read only when asked", async () => {
+        const { client, imap } = fakeImap({ source });
+        await readEmail(7, { imap, markAsRead: true });
+        expect(client.messageFlagsAdd).toHaveBeenCalledWith([7], ["\\Seen"], { uid: true });
+    });
+    it("returns undefined for an unknown uid", async () => {
+        expect(await readEmail(999, { imap: fakeImap().imap })).toBeUndefined();
     });
 });

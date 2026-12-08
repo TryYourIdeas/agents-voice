@@ -15,6 +15,17 @@ describe("seedFromEvents", () => {
         const r = seedFromEvents([tool("yahoo_get_new_emails", {}, JSON.stringify(emails, null, 2))]);
         expect(r.inbox).toEqual([{ uid: 5, from: "a@b", to: "me", subject: "Hi", date: "d", body: "Body" }]);
     });
+    it("seeds inbox from a list and the pages read from one message", () => {
+        const list = [{ uid: 9, from: "a@b", subject: "Long", date: "d", unread: true }];
+        const page = (offset: number, body: string) => JSON.stringify({ uid: 9, from: "a@b", to: "me", subject: "Long", date: "d", body, offset, total_chars: 6 });
+        const r = seedFromEvents([
+            tool("yahoo_list_emails", {}, JSON.stringify(list)),
+            tool("yahoo_read_email", { uid: 9 }, page(0, "abc")),
+            tool("yahoo_read_email", { uid: 9, offset: 3 }, page(3, "def")),
+            tool("yahoo_read_email", { uid: 9 }, page(0, "abc")),
+        ]);
+        expect(r.inbox).toEqual([{ uid: 9, from: "a@b", to: "me", subject: "Long", date: "d", body: "abcdef" }]);
+    });
     it("ignores my_write_file events", () => {
         expect(seedFromEvents([tool("my_write_file", { file_path: "x", content: "y" }, "Successfully wrote")]).files.size).toBe(0);
     });

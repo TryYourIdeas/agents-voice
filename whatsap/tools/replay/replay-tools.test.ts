@@ -70,11 +70,17 @@ describe("replay file tools", () => {
 });
 
 describe("replay mail, chat and other tools", () => {
-    it("yahoo_get_new_emails returns the inbox, or the empty notice", async () => {
+    it("yahoo_list_emails lists the inbox without bodies, filtered by subject", async () => {
         const { sb, call } = setup();
-        expect(await call("yahoo_get_new_emails", {})).toBe("No new (unread) emails.");
-        sb.inbox.push({ uid: 3, from: "a@b", to: "me", subject: "S", body: "B" });
-        expect(JSON.parse(await call("yahoo_get_new_emails", {}))[0]).toMatchObject({ uid: 3, subject: "S" });
+        expect(await call("yahoo_list_emails", {})).toBe("No matching emails.");
+        sb.inbox.push({ uid: 3, from: "a@b", to: "me", subject: "Hello", body: "B" }, { uid: 4, from: "a@b", to: "me", subject: "Invoice", body: "B" });
+        expect(JSON.parse(await call("yahoo_list_emails", { subject: "invo" }))).toEqual([{ uid: 4, from: "a@b", subject: "Invoice" }]);
+    });
+    it("yahoo_read_email returns one message's page, or an error", async () => {
+        const { sb, call } = setup();
+        sb.inbox.push({ uid: 3, from: "a@b", to: "me", subject: "S", body: "Body text" });
+        expect(JSON.parse(await call("yahoo_read_email", { uid: 3 }))).toMatchObject({ uid: 3, body: "Body text", total_chars: 9 });
+        expect(await call("yahoo_read_email", { uid: 8 })).toMatch(/no message/i);
     });
     it("yahoo_draft_email appends to sent and says it was sent in the sandbox", async () => {
         const { sb, call } = setup();

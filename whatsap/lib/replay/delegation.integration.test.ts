@@ -28,7 +28,7 @@ describe("replay delegation end to end (scripted model)", () => {
 
         const model: any = fakeModel()
             .respondWithTools([{ id: "c1", name: "delegate_to_agent", args: { agentName: "mail", task: "read my mail" } }]) // default agent
-            .respondWithTools([{ id: "c2", name: "yahoo_get_new_emails", args: {} }]) // mail agent
+            .respondWithTools([{ id: "c2", name: "yahoo_list_emails", args: {} }]) // mail agent
             .respond(new AIMessage("You have 1 email: Invoice")) // mail agent
             .respond(new AIMessage("The mail agent says: you have 1 email")); // default agent
         const o = { model, tools, checkpointer: new MemorySaver(), replay: true };
@@ -50,7 +50,7 @@ describe("replay delegation end to end (scripted model)", () => {
         const turns = db.prepare("SELECT id, parent_turn_id, agent, reasoning_model FROM turns ORDER BY id").all() as any[];
         expect(turns[1]).toMatchObject({ parent_turn_id: turns[0].id, agent: "mail", reasoning_model: "scripted" });
         // the mail agent read the SANDBOX inbox through its allowed tool
-        const read = db.prepare("SELECT content FROM events WHERE kind='tool' AND name='yahoo_get_new_emails'").get() as any;
+        const read = db.prepare("SELECT content FROM events WHERE kind='tool' AND name='yahoo_list_emails'").get() as any;
         expect(read?.content ?? "").toContain("Invoice");
     });
 });

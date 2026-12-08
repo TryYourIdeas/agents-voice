@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-08 — Mail agent lists subjects first and opens one email at a time
+
+- Asking for one email by subject failed with a context overflow: the only tool returned up to 25 unread emails with
+  bodies (about 40,000 tokens against a 16,384-token context). `yahoo_get_new_emails` is replaced by
+  `yahoo_list_emails` (latest inbox mail, read or unread, no bodies, optional subject filter) and `yahoo_read_email`
+  (one email, in 4000-character pages). Marking as read is now per opened email.
+
 ## 2026-12-08 — Scheduled tasks find chats by contact name or username too
 
 - Both scheduled tasks failed with `destination chat '@jlabrada71' not found`: WhatsApp Web titles that chat with the

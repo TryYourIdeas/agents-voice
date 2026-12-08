@@ -227,6 +227,12 @@ list.
 3. Each named agent keeps its own conversation memory per chat, separate from the default agent
    and from other named agents — `@ai clear session` resets all of them together for that chat.
 
+### Reading your email
+
+- `@ai show my 10 latest emails` lists sender, subject and date, read or unread.
+- `@ai find the email 'Subject words' and summarize it` finds it by subject and reads it.
+- Nothing is marked as read unless you ask. Setup and sending: `whatsap/docs/yahoo-mail.md`.
+
 ### Scheduling tasks
 
 1. `@ai schedule <describe the task and when it should run>` — e.g. `@ai schedule every Monday
