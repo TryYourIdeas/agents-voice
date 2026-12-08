@@ -144,6 +144,11 @@ via the `send_audio` tool. Audio is only generated when asked. Needs `TTS_URL` (
   and the `get_current_datetime` tool returns exact values (optionally for another timezone). Recurring
   task runs are told which day they are for. Configure the zone with `AGENT_TIMEZONE`.
 
+### Yahoo mail
+
+Lists the latest inbox emails (read or unread), finds one by subject, reads it in pages and drafts replies that are sent
+only after you answer `yes`. See `whatsap/docs/yahoo-mail.md`.
+
 ## Device management UI (`/connect`)
 
 The `/connect` page of the Nuxt `ui` app (`http://localhost:3000/connect`, same app as the `/logs` viewer) for managing `whatsap`'s linked devices without

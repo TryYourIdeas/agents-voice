@@ -11,7 +11,7 @@ import nodemailer from "nodemailer";
 export const YAHOO_IMAP = { host: "imap.mail.yahoo.com", port: 993, secure: true };
 export const YAHOO_SMTP = { host: "smtp.mail.yahoo.com", port: 465, secure: true };
 
-export const MAX_BODY_CHARS = 4000;
+export const MAX_BODY_CHARS = 4000; // also the page size of readEmail
 export const DEFAULT_LIMIT = 10;
 export const MAX_LIMIT = 25;
 
@@ -29,21 +29,36 @@ export function yahooCredentials(env: NodeJS.ProcessEnv = process.env): YahooCre
     return { user, pass };
 }
 
-export interface EmailSummary {
+/** One line of the inbox listing: deliberately no body, so a listing stays small in the model's context. */
+export interface EmailHeader {
     uid: number;
-    messageId?: string;
+    from: string;
+    subject: string;
+    date?: string;
+    unread: boolean;
+}
+
+export interface EmailPage {
+    uid: number;
     from: string;
     to: string;
     subject: string;
     date?: string;
     body: string;
-    truncated: boolean;
-    unread: boolean;
+    offset: number;
+    total_chars: number;
+    /** pass back as `offset` to read on; absent on the last page */
+    next_offset?: number;
 }
 
-export function truncateBody(text: string, max = MAX_BODY_CHARS): { body: string; truncated: boolean } {
-    const clean = text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-    return clean.length > max ? { body: clean.slice(0, max), truncated: true } : { body: clean, truncated: false };
+/** Runs `fn` on a logged-in IMAP connection; injectable for tests. */
+export type ImapRunner = <T>(fn: (client: ImapFlow) => Promise<T>) => Promise<T>;
+
+const cleanText = (text: string): string => text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
+export function pageText(text: string, offset = 0, size = MAX_BODY_CHARS): Pick<EmailPage, "body" | "offset" | "total_chars" | "next_offset"> {
+    const end = offset + size;
+    return { body: text.slice(offset, end), offset, total_chars: text.length, ...(end < text.length ? { next_offset: end } : {}) };
 }
 
 export function replySubject(subject: string | undefined): string {
@@ -75,43 +90,62 @@ async function withImap<T>(creds: YahooCredentials, fn: (c: ImapFlow) => Promise
     }
 }
 
-export async function fetchNewEmails(
-    opts: { limit?: number; markAsRead?: boolean; folder?: string; creds?: YahooCredentials } = {}
-): Promise<EmailSummary[]> {
-    const creds = opts.creds ?? yahooCredentials();
-    const limit = Math.min(Math.max(opts.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
-    return withImap(creds, async (client) => {
-        const lock = await client.getMailboxLock(opts.folder ?? "INBOX");
+async function withInbox<T>(opts: { imap?: ImapRunner; creds?: YahooCredentials }, fn: (c: ImapFlow) => Promise<T>): Promise<T> {
+    const run: ImapRunner = opts.imap ?? ((f) => withImap(opts.creds ?? yahooCredentials(), f));
+    return run(async (client) => {
+        const lock = await client.getMailboxLock("INBOX");
         try {
-            const uids = ((await client.search({ seen: false }, { uid: true })) || []) as number[];
-            // newest last in IMAP order; take the newest `limit`
-            const wanted = uids.slice(-limit);
-            const out: EmailSummary[] = [];
-            for (const uid of wanted) {
-                // `source` fetch with BODY.PEEK semantics: does not set \Seen
-                const msg = await client.fetchOne(String(uid), { source: true }, { uid: true });
-                if (!msg || !msg.source) continue;
-                const parsed = await simpleParser(msg.source);
-                const { body, truncated } = truncateBody(parsed.text ?? "");
-                out.push({
-                    uid,
-                    messageId: parsed.messageId,
-                    from: parsed.from?.text ?? "",
-                    to: Array.isArray(parsed.to) ? parsed.to.map((t) => t.text).join(", ") : (parsed.to?.text ?? ""),
-                    subject: parsed.subject ?? "(no subject)",
-                    date: parsed.date?.toISOString(),
-                    body,
-                    truncated,
-                    unread: true,
-                });
-            }
-            if (opts.markAsRead && wanted.length) {
-                await client.messageFlagsAdd(wanted, ["\\Seen"], { uid: true });
-            }
-            return out.reverse(); // newest first
+            return await fn(client);
         } finally {
             lock.release();
         }
+    });
+}
+
+/** The latest INBOX messages, read or unread, newest first. Headers only. */
+export async function listEmails(
+    opts: { limit?: number; subject?: string; unreadOnly?: boolean; imap?: ImapRunner; creds?: YahooCredentials } = {}
+): Promise<EmailHeader[]> {
+    const limit = Math.min(Math.max(opts.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
+    const subject = opts.subject?.trim();
+    const criteria = { ...(subject ? { subject } : {}), ...(opts.unreadOnly ? { seen: false } : {}) };
+    return withInbox(opts, async (client) => {
+        const found = ((await client.search(Object.keys(criteria).length ? criteria : { all: true }, { uid: true })) || []) as number[];
+        const wanted = [...found].sort((a, b) => a - b).slice(-limit);
+        if (process.env.NUXT_ADD_DEBUG_LOGS === "true") console.log(`[yahoo-mail] [trace] list: ${found.length} match, returning ${wanted.length}`);
+        if (!wanted.length) return [];
+        const messages = await client.fetchAll(wanted, { envelope: true, flags: true }, { uid: true });
+        return messages
+            .sort((a, b) => b.uid - a.uid)
+            .map((m) => ({
+                uid: m.uid,
+                from: (m.envelope?.from ?? []).map((a) => (a.name ? `${a.name} <${a.address}>` : (a.address ?? ""))).join(", "),
+                subject: m.envelope?.subject ?? "(no subject)",
+                date: m.envelope?.date ? new Date(m.envelope.date).toISOString() : undefined,
+                unread: !m.flags?.has("\\Seen"),
+            }));
+    });
+}
+
+/** One page of a single INBOX message's plain-text body; undefined if there is no such UID. */
+export async function readEmail(
+    uid: number,
+    opts: { offset?: number; markAsRead?: boolean; imap?: ImapRunner; creds?: YahooCredentials } = {}
+): Promise<EmailPage | undefined> {
+    return withInbox(opts, async (client) => {
+        // `source` fetch has BODY.PEEK semantics: it does not set \Seen
+        const msg = await client.fetchOne(String(uid), { source: true }, { uid: true });
+        if (!msg || !msg.source) return undefined;
+        const parsed = await simpleParser(msg.source);
+        if (opts.markAsRead) await client.messageFlagsAdd([uid], ["\\Seen"], { uid: true });
+        return {
+            uid,
+            from: parsed.from?.text ?? "",
+            to: Array.isArray(parsed.to) ? parsed.to.map((t) => t.text).join(", ") : (parsed.to?.text ?? ""),
+            subject: parsed.subject ?? "(no subject)",
+            date: parsed.date?.toISOString(),
+            ...pageText(cleanText(parsed.text ?? ""), opts.offset),
+        };
     });
 }
 
@@ -120,7 +154,7 @@ export interface DraftInput {
     cc?: string;
     subject?: string;
     body: string;
-    /** UID (from yahoo_get_new_emails) of the INBOX message being replied to. */
+    /** UID (from yahoo_list_emails) of the INBOX message being replied to. */
     replyToUid?: number;
     creds?: YahooCredentials;
 }

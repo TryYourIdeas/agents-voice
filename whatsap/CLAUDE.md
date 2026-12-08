@@ -59,7 +59,7 @@ the full design. Reachable via `@ai schedule <text>`, `@ai list tasks`,
 `@ai cancel task <name>`, or natural chat delegation through
 `middleware/agent-delegation-middleware.ts`.
 
-**Yahoo mail (`agents/mail/`, `lib/yahoo-mail.ts`, `lib/pending-mail.ts`, `tools/yahoo-mail.tool.ts`):** a `mail` named agent reads unread Yahoo mail (IMAP) and queues drafts/replies; the two tools are named-agent-only (`namedOnlyTools` in `named-agents.ts`). The agent cannot send: `bot.ts` sends a queued draft (SMTP + copy to Sent) only when the human replies `yes` in the chat. Needs `YAHOO_EMAIL`/`YAHOO_APP_PASSWORD`. Reachable via `@ai mail <text>` or delegation. See `docs/yahoo-mail.md`.
+**Yahoo mail (`agents/mail/`, `lib/yahoo-mail.ts`, `lib/pending-mail.ts`, `tools/yahoo-mail.tool.ts`):** a `mail` named agent lists, finds and reads Yahoo mail (IMAP: headers-only list, one message at a time in pages) and queues drafts/replies; the three tools are named-agent-only (`namedOnlyTools` in `named-agents.ts`). The agent cannot send: `bot.ts` sends a queued draft (SMTP + copy to Sent) only when the human replies `yes` in the chat. Needs `YAHOO_EMAIL`/`YAHOO_APP_PASSWORD`. Reachable via `@ai mail <text>` or delegation. See `docs/yahoo-mail.md`.
 
 **Agent logs (`lib/agent-logs.ts`, `middleware/agent-logs-middleware.ts`):** every agent run is recorded in a SQLite DB (`../logs/agent-logs.db`, `node:sqlite`): `turns` (user message → final reply, sub-agent turns linked by `parent_turn_id`) and `events` (model responses, tool calls/results). For later analysis of agent quality; contains private data, git-ignored. See `docs/agent-logs.md`.
 

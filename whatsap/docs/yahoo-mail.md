@@ -1,6 +1,6 @@
 # Yahoo Mail (mail agent)
 
-Read new Yahoo emails and draft/reply to them from WhatsApp. Sending always needs the user's `yes`.
+List, find and read Yahoo emails and draft/reply to them from WhatsApp. Sending always needs the user's `yes`.
 
 ## Setup
 1. Yahoo Account > Security > **Generate app password** (the normal password is rejected by IMAP/SMTP).
@@ -8,7 +8,9 @@ Read new Yahoo emails and draft/reply to them from WhatsApp. Sending always need
 3. Servers used: IMAP `imap.mail.yahoo.com:993` (SSL), SMTP `smtp.mail.yahoo.com:465` (SSL).
 
 ## Usage
-- `@ai mail check my new email` — digest of unread mail (nothing is marked read unless asked).
+- `@ai mail show my 10 latest emails` — sender, subject and date, read or unread (nothing is marked read unless asked).
+- `@ai mail check my new email` — the same, unread only.
+- `@ai mail read the email 'Subject words'` — finds it by subject, however old, and reads it.
 - `@ai mail reply to number 2 saying I agree` — drafts a reply (recipient, `Re:` subject, threading and quote are automatic).
 - The default agent also delegates mail requests to the `mail` agent.
 - Polling is on demand only; there is no background check.
@@ -35,7 +37,9 @@ sequenceDiagram
 - Email bodies are treated as untrusted data by the agent; the send gate does not depend on the LLM.
 
 ## Code
-`lib/yahoo-mail.ts` (IMAP/SMTP), `lib/pending-mail.ts` (gate), `tools/yahoo-mail.tool.ts` (`yahoo_get_new_emails`, `yahoo_draft_email`), `agents/mail/`, gate in `bot.ts`. The tools are named-agent-only (`named-agents.ts`), so the default agent cannot call them directly.
+`lib/yahoo-mail.ts` (IMAP/SMTP), `lib/pending-mail.ts` (gate), `tools/yahoo-mail.tool.ts` (`yahoo_list_emails`, `yahoo_read_email`, `yahoo_draft_email`), `agents/mail/`, gate in `bot.ts`. The tools are named-agent-only (`named-agents.ts`), so the default agent cannot call them directly.
 
 ## Limits
-Unread fetch returns the newest 25 (default 10); bodies are truncated to 4000 chars; plain text only, no attachments; full message source is downloaded to parse it.
+Inbox only. A listing holds at most 25 emails (default 10) and no bodies. A body is read in 4000-character pages; every
+page stays in the conversation, so a very long email can still fill a small model context. Plain text only, no
+attachments; the full message source is downloaded for each page.
