@@ -174,21 +174,41 @@ function normalizeChatName(name: string): string {
     return name.trim().replace(/^@/, "").toLowerCase();
 }
 
+export interface NamedChat {
+    id: string;
+    name: string; // the title WhatsApp Web shows for the chat
+    aliases: string[]; // the contact's saved name and username (not set for groups)
+}
+
+// A title match wins; the contact's names are the fallback. WhatsApp Web can
+// title a chat with just the phone number (seen on the account's own chat) while
+// "@handle", the name the task was created with, is only on the contact.
+export function findChatId(chats: NamedChat[], wanted: string): string | undefined {
+    const target = normalizeChatName(wanted);
+    const matches = (name: string) => normalizeChatName(name) === target;
+    return (chats.find((c) => matches(c.name)) ?? chats.find((c) => c.aliases.some(matches)))?.id;
+}
+
 async function resolveChatIdByName(client: any, name: string): Promise<string | undefined> {
     // Same window.require('WAWebCollections').Chat.getModelsArray()
     // approach bot.ts's "list channels" command uses, reversed: name -> id
     // instead of id -> name.
-    const chats: { name: string; id: string }[] = await client.pupPage!.evaluate(() => {
+    const chats: NamedChat[] = await client.pupPage!.evaluate(() => {
         // @ts-ignore - window.require is whatsapp-web.js's own webpack
         // module loader, injected into the page, not typed. The global
         // window.Store shim was dropped as of whatsapp-web.js@1.34.7.
         return window.require('WAWebCollections').Chat.getModelsArray().map((chat: any) => ({
             name: chat.isGroup ? `${chat.formattedTitle || chat.name} (group)` : chat.formattedTitle || chat.name || chat.id.user,
             id: chat.id._serialized,
+            // pushname is left out on purpose: any sender can choose theirs.
+            aliases: chat.isGroup ? [] : [chat.contact?.name, chat.contact?.username].filter(Boolean),
         }));
     });
-    const target = normalizeChatName(name);
-    return chats.find((c) => normalizeChatName(c.name) === target)?.id;
+    const chatId = findChatId(chats, name);
+    if (!chatId && process.env.NUXT_ADD_DEBUG_LOGS === "true") {
+        console.log(`[scheduler] [trace] no chat title or contact name matches '${name}' among ${chats.length} chats`);
+    }
+    return chatId;
 }
 
 async function fireTask(deviceName: string, client: any, task: ScheduledTask): Promise<void> {

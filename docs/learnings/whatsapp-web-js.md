@@ -84,3 +84,8 @@ application/octet-stream for media type ptt/audio").
 A first guess from reading the *installed* code (that the missing id was the
 media `filehash`) was wrong; the fork's git history had the real cause. Check
 the upstream log before instrumenting.
+
+## A chat title is not the contact name
+
+`chat.formattedTitle` can be just the phone number (seen on the account's own chat) while the saved name and
+username are only on `chat.contact.name` / `chat.contact.username`. Match those too when looking a chat up by name.
