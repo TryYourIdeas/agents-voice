@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-08 — Scheduled tasks find chats by contact name or username too
+
+- Both scheduled tasks failed with `destination chat '@jlabrada71' not found`: WhatsApp Web titles that chat with the
+  phone number, and `@jlabrada71` is only on its contact record. The scheduler now matches the chat title first, then
+  the contact's saved name or username.
+
 ## 2026-11-19 — Tool-call budget per request; `find` tolerates model-number spellings
 
 - Agent log turns 13 and 16 ended in "stuck looping" after ~30 tool calls with no answer; the prompt's "stop after

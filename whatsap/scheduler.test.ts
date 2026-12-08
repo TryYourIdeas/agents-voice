@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
     isDue,
+    findChatId,
     buildRecurringPrompt,
     isClientReady,
     isStuckResponse,
@@ -135,5 +136,29 @@ describe("isClientReady", () => {
 
     it("is true once the browser page exists", () => {
         expect(isClientReady({ pupPage: {} })).toBe(true);
+    });
+});
+
+describe("findChatId", () => {
+    // WhatsApp Web can title a chat with the phone number while the name the user
+    // knows it by ("@handle") is only on the chat's contact record.
+    const own = { id: "1@lid", name: "+55 11 0000-0000", aliases: ["@handle", "handle"] };
+
+    it("matches the chat title", () => {
+        expect(findChatId([own], "+55 11 0000-0000")).toBe("1@lid");
+    });
+
+    it("matches the contact name or username, with or without the leading @", () => {
+        expect(findChatId([own], "@handle")).toBe("1@lid");
+        expect(findChatId([own], "Handle")).toBe("1@lid");
+    });
+
+    it("prefers a title match over another chat's alias", () => {
+        const titled = { id: "2@g.us", name: "handle", aliases: [] };
+        expect(findChatId([own, titled], "@handle")).toBe("2@g.us");
+    });
+
+    it("returns undefined when nothing matches", () => {
+        expect(findChatId([own], "someone else")).toBeUndefined();
     });
 });
