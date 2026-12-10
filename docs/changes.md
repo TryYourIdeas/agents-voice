@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-10 — `start.sh` serves the model with llama.cpp instead of LM Studio
+
+- `start.sh` runs `/mnt/data/llms/start-server.sh` in the background before starting the Qwen4 stack.
+- `start.sh` waits until the server has loaded the model; server output goes to `logs/llama-server.log`.
+- `stop.sh` stops that `llama-server` (matched by port) instead of running `lms server stop`.
+
 ## 2026-12-10 — "thinking..." notice on every LLM call
 
 - While answering in a chat, the default agent and named agents send `thinking...` before each model call, so the
