@@ -6,6 +6,7 @@ import { z } from "zod";
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 
 import { model, visionModel, sharedTools, sharedCheckpointer } from "./shared.ts";
+import { thinkingNoticeMiddleware } from "./middleware/thinking-notice-middleware.ts";
 import { yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool } from "./tools/yahoo-mail.tool.ts";
 import { postQueuePromptTool, postRunPipelineTool } from "./tools/generate-posts.tool.ts";
 import { createVisionRoutingMiddleware } from "./lib/vision-routing.ts";
@@ -152,7 +153,7 @@ export function buildNamedAgent(deviceName: string, agentName: string, o: AgentO
             createSkillMiddleware("./skills", { extraDirs: [agentSkillsDir], allowedSkills: header.allowedSkills }),
             createMemoryMiddleware(`devices/${deviceName}/memory`),
             datetimeMiddleware,
-            ...(o.replay ? [] : [visionRoutingMiddleware]),
+            ...(o.replay ? [] : [visionRoutingMiddleware, thinkingNoticeMiddleware]),
             logModelCallMiddleware,
             messageTypeTraceMiddleware,
             agentLogsMiddleware,

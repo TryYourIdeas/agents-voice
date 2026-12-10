@@ -144,6 +144,10 @@ via the `send_audio` tool. Audio is only generated when asked. Needs `TTS_URL` (
   and the `get_current_datetime` tool returns exact values (optionally for another timezone). Recurring
   task runs are told which day they are for. Configure the zone with `AGENT_TIMEZONE`.
 
+### Progress notice
+
+Sends `thinking...` before every model call in a live chat (`THINKING_MESSAGE`).
+
 ### Yahoo mail
 
 Lists the latest inbox emails (read or unread), finds one by subject, reads it in pages and drafts replies that are sent
