@@ -1,29 +1,33 @@
 # LFM3-Audio-2B, Q4_K_M GGUF, run through llama.cpp (llama-mtmd-cli for ASR,
 # llama-tts for TTS) instead of bf16 transformers: ~1.1GB weights vs ~3.5GB+.
-# llama.cpp >= b11960 is required for LFM3 — the repo's prebuilt llama-gpu/
-# (build 10791) is too old, so it is built from source here.
-FROM nvidia/cuda:12.6.3-devel-ubuntu24.04 AS build
-ARG LLAMA_CPP_TAG=b11960
-# Space-separated CUDA archs to compile (default: Turing..Ada; 86 = RTX 3060).
-ARG CUDA_ARCHS="75;80;86;89"
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        git cmake build-essential ca-certificates libcurl4-openssl-dev \
-    && rm -rf /var/lib/apt/lists/*
-RUN git clone --depth 1 --branch ${LLAMA_CPP_TAG} https://github.com/ggml-org/llama.cpp /src
-WORKDIR /src
-# libcuda.so.1 is only injected at run time; link against the toolkit stub.
-RUN cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHS}" \
-        -DCMAKE_EXE_LINKER_FLAGS=-Wl,--allow-shlib-undefined \
-        -DLLAMA_CURL=ON -DBUILD_SHARED_LIBS=ON \
-    && cmake --build build -j --target llama-mtmd-cli llama-tts
+#
+# llama.cpp is NOT compiled here: the two binaries come from a build on the host,
+# passed in as the `llamabin` build context (compose: LLAMA_BIN_DIR, see
+# docs/user-guides/config.md). Requirements for that build:
+#   - llama.cpp >= b11960 (LFM3), GGML_CUDA=ON with CUDA 13, BUILD_SHARED_LIBS=OFF
+#   - targets llama-mtmd-cli and llama-tts
+#   - built on Debian 13 or older glibc; the runtime below is trixie.
+# Without compose:
+#   docker build --build-context llamabin=<llama.cpp>/build/bin ./lfm3-audio
+#
+# The `cuda` stage only supplies the three CUDA runtime libraries the binaries
+# link against; libcuda.so.1 is injected at run time by nvidia-container-toolkit
+# (same layout as llama-server/Dockerfile.gpu).
+FROM nvidia/cuda:13.0.2-runtime-ubuntu24.04 AS cuda
 
-FROM nvidia/cuda:12.6.3-runtime-ubuntu24.04
+FROM debian:trixie-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HF_HOME=/models HF_HUB_ENABLE_HF_TRANSFER=0
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        python3 python3-pip python3-venv ffmpeg libgomp1 libcurl4 ca-certificates curl \
+        python3 python3-venv ffmpeg libgomp1 libssl3 zlib1g libzstd1 ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=build /src/build/bin/ /opt/llama/
-ENV LD_LIBRARY_PATH=/opt/llama PATH=/opt/llama:$PATH
+COPY --from=cuda /usr/local/cuda-13.0/targets/x86_64-linux/lib/libcudart.so.13 \
+                 /usr/local/cuda-13.0/targets/x86_64-linux/lib/libcublas.so.13 \
+                 /usr/local/cuda-13.0/targets/x86_64-linux/lib/libcublasLt.so.13 \
+                 /usr/local/cuda/lib/
+COPY --from=llamabin llama-mtmd-cli llama-tts /opt/llama/
+# The runtime base is plain Debian, so ask the toolkit for the compute driver.
+ENV LD_LIBRARY_PATH=/usr/local/cuda/lib PATH=/opt/llama:$PATH \
+    NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
 RUN python3 -m venv /venv
 ENV PATH=/venv/bin:$PATH
 WORKDIR /app

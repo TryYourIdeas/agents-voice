@@ -199,6 +199,24 @@ with `lfm3-audio` for speech-to-text and `kokoro-tts` for spoken replies.
 `QWEN_MODEL`, `QWEN_VISION_MODEL`, `QWEN_BASE_URL` and `QWEN_API_KEY` override the defaults in either file.
 Run only one stack at a time: they share host ports and the `whatsap/devices` sessions.
 
+### llama.cpp binaries for `lfm3-audio`
+
+The image does not compile llama.cpp: it copies `llama-mtmd-cli` and `llama-tts` from a build on the host.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLAMA_BIN_DIR` | `/mnt/data/llms/llama.cpp/build/bin` | Directory holding the two binaries. Set it in `.env` (see `.env.example`). |
+
+The build must be llama.cpp b11960 or newer, with `GGML_CUDA=ON` (CUDA 13) and `BUILD_SHARED_LIBS=OFF`:
+
+```bash
+cmake -B build -DGGML_CUDA=ON -DBUILD_SHARED_LIBS=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target llama-mtmd-cli llama-tts -j
+```
+
+After updating llama.cpp, rebuild both targets and then the image
+(`docker compose -f <compose file> build lfm3-audio`). A `GGML_NATIVE=ON` build is tied to the CPU it was built on.
+
 ## `text-to-speech` (Qwen3-TTS)
 
 | Env var | Default | Purpose |
@@ -321,7 +339,7 @@ Three standalone Compose files run the WhatsApp bot on the
 | `whatsap-lfm3-stt-tts-vision-docker-compose.yml` | LFM3-1.7B for text, LFM3-VL-2B for images (two servers, see below) | `lfm3-audio` | yes | yes |
 | `whatsap-lfm3-stt-tts-vision-kokoro-docker-compose.yml` | same as above | `lfm3-audio` (STT only) | yes, via `kokoro-tts` (Kokoro-82M v1.0) | yes |
 
-- `lfm3-audio` (port 8010; LFM3-Audio-2B Q4_K_M GGUF run through llama.cpp b11960, built from source in its Dockerfile, ~1.1GB weights; each request spawns `llama-mtmd-cli`/`llama-tts`, so expect a model-load delay per call) serves `/stt` (same contract as Whisper) and `/tts` (JSON `{text, voice}` -> 24 kHz WAV) from the one GGUF.
+- `lfm3-audio` (port 8010; LFM3-Audio-2B Q4_K_M GGUF run through your local llama.cpp build, see "llama.cpp binaries for `lfm3-audio`", ~1.1GB weights; each request spawns `llama-mtmd-cli`/`llama-tts`, so expect a model-load delay per call) serves `/stt` (same contract as Whisper) and `/tts` (JSON `{text, voice}` -> 24 kHz WAV) from the one GGUF.
 - `kokoro-tts` (port 8020; `hexgrad/Kokoro-82M` v1.0, Apache-2.0, 82M params, 24 kHz mono; used only by `whatsap-lfm3-stt-tts-vision-kokoro-docker-compose.yml`): same `/tts` contract as `lfm3-audio` (`{text, voice: female|male, language}` -> `audio/wav`), so only whatsap's `TTS_URL` differs. `voice` may also be a Kokoro voice id (e.g. `af_heart`); unknown ids return 400. Env: `KOKORO_VOICE_FEMALE` (default `af_heart`) / `KOKORO_VOICE_MALE` (`am_michael`) for English `female|male`, `KOKORO_SPEED` (`1.0`), `KOKORO_DEVICE` (`cuda`/`cpu`, default auto), `KOKORO_TTS_MAX_CHARS` (`5000`; whatsap already chunks at `TTS_CHUNK_CHARS`). `language` maps `en en-gb es fr hi it ja pt zh` to Kokoro's language codes with a default female/male voice each; whatsap currently sends no `language`, so replies are read with the English voices — Portuguese or other-language text will be mispronounced until whatsap passes a language. GPU is optional: build with `--build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu` and set `KOKORO_DEVICE=cpu` to free VRAM. Weights are cached in `./models`.
 - `LFM3_HF_MODEL` (llama-server): `<repo>:<quant>`, downloaded to `./models/llama-cache` on first start.
 - `VOICE_REPLY=true` + `TTS_URL` (whatsap): reply to voice notes with a voice note; `TTS_VOICE` = `female|male`.

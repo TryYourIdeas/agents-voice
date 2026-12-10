@@ -156,7 +156,11 @@ services:
     restart: unless-stopped
 
   lfm3-audio:
-    build: ./lfm3-audio
+    build:
+      context: ./lfm3-audio
+      additional_contexts:
+        # Host llama.cpp build providing llama-mtmd-cli and llama-tts (see .env.example).
+        llamabin: ${LLAMA_BIN_DIR:-/mnt/data/llms/llama.cpp/build/bin}
     image: lfm3-audio:latest
     ports:
       - "8010:8010"

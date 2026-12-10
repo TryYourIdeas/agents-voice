@@ -1,5 +1,10 @@
 # Changes
 
+## 2026-12-09 — `lfm3-audio` uses the host's llama.cpp build
+
+- The image no longer clones and compiles llama.cpp. It copies `llama-mtmd-cli` and `llama-tts` from `LLAMA_BIN_DIR`
+  (default `/mnt/data/llms/llama.cpp/build/bin`) and runs on `debian:trixie-slim` with the CUDA 13 libraries.
+
 ## 2026-12-08 — Mail agent lists subjects first and opens one email at a time
 
 - Asking for one email by subject failed with a context overflow: the only tool returned up to 25 unread emails with
