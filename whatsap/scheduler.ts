@@ -10,6 +10,7 @@ import { CronExpressionParser } from "cron-parser";
 import { describeNow } from "./lib/datetime.ts";
 import { RECURSION_LIMIT_REPLY, scheduledRecursionLimit } from "./util.ts";
 import { callAgent, callNamedAgent } from "./agent.ts";
+import { tryGetWhatsAppClient } from "./lib/whatsapp-client.ts";
 import { sendAgentResponse } from "./lib/send-agent-response.ts";
 import { recordMessageOwner, shortIdOf } from "./lib/message-owners.ts";
 import { listActiveTaskNames, tryReadTask, updateLastRun, archiveTask, readTaskMemory, type ScheduledTask } from "./lib/tasks.ts";
@@ -72,8 +73,15 @@ export interface DeviceHandle {
 export function startScheduler(devices: DeviceHandle[]): void {
     console.log(`[scheduler] started, polling every ${POLL_INTERVAL_MS}ms`);
     setInterval(() => {
-        devices.forEach((d) => void pollOnce(d.name, d.client));
+        devices.forEach((d) => void pollOnce(d.name, currentClient(d)));
     }, POLL_INTERVAL_MS);
+}
+
+// bot.ts replaces a device's client when it retries a failed initialize() or
+// reconnects, and registers the new one. The handle keeps the client it booted
+// with, which is destroyed by then (every call fails with "detached Frame").
+export function currentClient(device: DeviceHandle): any {
+    return tryGetWhatsAppClient(device.name) ?? device.client;
 }
 
 // A client whose Chromium failed to launch (client.initialize() rejected, see
