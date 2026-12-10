@@ -190,7 +190,17 @@ instead uses the CPU-only `llama-server/Dockerfile` (needs `llama/`).
 
 These run reasoning and vision on a model server on the host, port 1235, with `lfm3-audio` for speech-to-text
 and `kokoro-tts` for spoken replies. `start.sh` runs `/mnt/data/llms/start-server.sh` (llama.cpp `llama-server`,
-outside this repository) in the background; `stop.sh` stops the containers but not that server.
+outside this repository) in the background, waits until its `/health` answers 200 and then starts the stack; if a
+server already answers on the port it is reused. `stop.sh` stops the containers and then that server.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MODEL_PORT` | `1235` | Port to wait on and to stop. It does not change the port the server script or the containers use. |
+| `MODEL_START_SCRIPT` | `/mnt/data/llms/start-server.sh` | Script that runs `llama-server`. |
+| `MODEL_LOG` | `logs/llama-server.log` | Server output; overwritten on each start. |
+| `MODEL_WAIT_SECONDS` | `900` | How long to wait for the model to load. |
+
+Set them in the shell (`MODEL_WAIT_SECONDS=1800 ./start.sh`).
 
 | Compose file | Default model |
 |---|---|

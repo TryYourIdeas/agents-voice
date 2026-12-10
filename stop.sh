@@ -13,3 +13,19 @@ if [ -n "$leftover" ]; then
   echo "$leftover" | sort -u | xargs docker stop
 fi
 
+# The model server started by start.sh. Matched by its port, so llama-server
+# containers (port 5050) are left alone.
+MODEL_PORT="${MODEL_PORT:-1235}"
+server="^([^ ]*/)?llama-server .*--port $MODEL_PORT( |\$)"
+if pgrep -f "$server" >/dev/null; then
+  echo "Stopping the model server on port $MODEL_PORT..."
+  pkill -f "$server"
+  for _ in $(seq 30); do
+    pgrep -f "$server" >/dev/null || break
+    sleep 1
+  done
+  if pgrep -f "$server" >/dev/null; then
+    echo "It did not exit in 30s; killing it."
+    pkill -9 -f "$server"
+  fi
+fi
