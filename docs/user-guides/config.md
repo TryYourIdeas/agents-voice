@@ -188,8 +188,9 @@ instead uses the CPU-only `llama-server/Dockerfile` (needs `llama/`).
 
 ### WhatsApp stacks on a host model server (Qwen 3.6 / Qwen4)
 
-These run reasoning and vision on LM Studio on the host (`lms server start --bind 0.0.0.0 --port 1235`),
-with `lfm3-audio` for speech-to-text and `kokoro-tts` for spoken replies.
+These run reasoning and vision on a model server on the host, port 1235, with `lfm3-audio` for speech-to-text
+and `kokoro-tts` for spoken replies. `start.sh` runs `/mnt/data/llms/start-server.sh` (llama.cpp `llama-server`,
+outside this repository) in the background; `stop.sh` stops the containers but not that server.
 
 | Compose file | Default model |
 |---|---|

@@ -13,4 +13,3 @@ if [ -n "$leftover" ]; then
   echo "$leftover" | sort -u | xargs docker stop
 fi
 
-lms server stop
