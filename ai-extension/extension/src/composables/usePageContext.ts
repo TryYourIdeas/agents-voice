@@ -1,3 +1,5 @@
+import type { PageSnapshot } from "../utils/pageArchive.ts";
+
 export interface PageContext {
     type: "selection" | "page";
     text: string;
@@ -27,4 +29,26 @@ export function grabSelection(): Promise<PageContext> {
 
 export function grabPageText(): Promise<PageContext> {
     return extractFromActiveTab("page", () => document.body.innerText);
+}
+
+/** The rendered HTML of the active tab, for saving the page to a file. */
+export async function grabPageHtml(): Promise<PageSnapshot> {
+    const tab = await getActiveTab();
+    const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id! },
+        // Runs inside the page, so it must be self-contained.
+        func: () => {
+            const copy = document.documentElement.cloneNode(true) as HTMLElement;
+            const copies = copy.querySelectorAll("img");
+            // `currentSrc` is the file the browser actually picked from srcset/<picture>.
+            document.querySelectorAll("img").forEach((img, i) => {
+                if (img.currentSrc && !img.currentSrc.startsWith("data:")) {
+                    copies[i]?.setAttribute("src", img.currentSrc);
+                    copies[i]?.removeAttribute("data-src");
+                }
+            });
+            return copy.outerHTML;
+        },
+    });
+    return { html: result ?? "", url: tab.url ?? "", title: tab.title ?? "" };
 }
