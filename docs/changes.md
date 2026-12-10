@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-10 — `ai-extension`: side panel buttons look like buttons
+
+- Outlined **Use selection**, **Use page**, **Save as Markdown** and remove-context buttons, a solid blue **Send**, with
+  hover, keyboard-focus and disabled states. The message box matches and has a placeholder. Send is greyed out while a
+  message is being sent.
+
 ## 2026-12-10 — `ai-extension`: save the current page as Markdown
 
 - New **Save as Markdown** button in the side panel: downloads a zip with the page's main content as Markdown plus the

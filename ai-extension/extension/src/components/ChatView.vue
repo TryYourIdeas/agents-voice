@@ -77,7 +77,12 @@ function clearContext() {
 
     <div v-if="pendingContext" class="mx-3 flex items-center justify-between rounded bg-yellow-100 px-2 py-1 text-sm">
       <span class="truncate">{{ pendingContext.type }}: {{ pendingContext.text }}</span>
-      <button type="button" aria-label="Remove attached context" @click="clearContext">×</button>
+      <button
+        type="button"
+        aria-label="Remove attached context"
+        class="btn btn-secondary ml-2 !h-6 w-6 shrink-0 !px-0"
+        @click="clearContext"
+      >×</button>
     </div>
 
     <div v-if="contextError" role="alert" class="mx-3 rounded bg-red-100 px-2 py-1 text-sm text-red-800">
@@ -88,14 +93,14 @@ function clearContext() {
       {{ saveNotice }}
     </div>
 
-    <div class="flex flex-wrap gap-2 p-3">
-      <button type="button" aria-label="Use selection" @click="onUseSelection">Use selection</button>
-      <button type="button" aria-label="Use page" @click="onUsePage">Use page</button>
+    <div class="flex flex-wrap gap-2 border-t px-3 pt-3">
+      <button type="button" aria-label="Use selection" class="btn btn-secondary" @click="onUseSelection">Use selection</button>
+      <button type="button" aria-label="Use page" class="btn btn-secondary" @click="onUsePage">Use page</button>
       <button
         type="button"
         aria-label="Save as Markdown"
         :disabled="isSaving"
-        class="disabled:opacity-50"
+        class="btn btn-secondary"
         @click="onSaveMarkdown"
       >
         {{ isSaving ? "Saving…" : "Save as Markdown" }}
@@ -104,8 +109,15 @@ function clearContext() {
 
     <form class="flex gap-2 p-3" @submit.prevent="onSend">
       <label for="chat-message" class="sr-only">Message</label>
-      <input id="chat-message" v-model="draft" type="text" aria-label="Message" class="flex-1 rounded border px-2 py-1" />
-      <button type="submit" aria-label="Send">Send</button>
+      <input
+        id="chat-message"
+        v-model="draft"
+        type="text"
+        aria-label="Message"
+        placeholder="Type a message"
+        class="h-8 min-w-0 flex-1 rounded-md border border-slate-300 px-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
+      />
+      <button type="submit" aria-label="Send" class="btn btn-primary" :disabled="isSending">Send</button>
     </form>
   </div>
 </template>
