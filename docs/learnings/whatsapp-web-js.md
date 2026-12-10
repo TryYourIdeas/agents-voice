@@ -89,3 +89,9 @@ the upstream log before instrumenting.
 
 `chat.formattedTitle` can be just the phone number (seen on the account's own chat) while the saved name and
 username are only on `chat.contact.name` / `chat.contact.username`. Match those too when looking a chat up by name.
+
+## A reconnect creates a new `Client`; never keep the old reference
+
+`initialize()` retries and reconnects destroy the client and build another. Holding the first one gives
+`Attempted to use detached Frame` on every call while chats keep working. Look the client up by device name
+(`lib/whatsapp-client.ts`) at the time of use.

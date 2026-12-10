@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-10 — Scheduled tasks use the device's current WhatsApp client
+
+- After a failed first `initialize()` and its automatic retry, every scheduled task failed with
+  `Attempted to use detached Frame`: the scheduler still held the destroyed client. It now looks up the registered
+  client on each poll.
+
 ## 2026-12-09 — `lfm3-audio` uses the host's llama.cpp build
 
 - The image no longer clones and compiles llama.cpp. It copies `llama-mtmd-cli` and `llama-tts` from `LLAMA_BIN_DIR`

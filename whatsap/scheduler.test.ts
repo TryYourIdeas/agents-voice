@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
     isDue,
     findChatId,
+    currentClient,
     buildRecurringPrompt,
     isClientReady,
     isStuckResponse,
@@ -14,6 +15,7 @@ import {
     STUCK_RETRY_DELAY_MS,
 } from "./scheduler.ts";
 import { RECURSION_LIMIT_REPLY } from "./util.ts";
+import { setWhatsAppClient } from "./lib/whatsapp-client.ts";
 import type { ScheduledTask } from "./lib/tasks.ts";
 
 // Only the fields isDue actually reads are set on each fixture — the rest
@@ -160,5 +162,19 @@ describe("findChatId", () => {
 
     it("returns undefined when nothing matches", () => {
         expect(findChatId([own], "someone else")).toBeUndefined();
+    });
+});
+
+describe("currentClient", () => {
+    it("uses the client registered last, not the one the device booted with", () => {
+        const booted = { pupPage: {} };
+        const retried = { pupPage: {} };
+        setWhatsAppClient("retry-device", retried); // bot.ts re-registers on every (re)connect
+        expect(currentClient({ name: "retry-device", client: booted })).toBe(retried);
+    });
+
+    it("falls back to the handle's client when none is registered", () => {
+        const client = {};
+        expect(currentClient({ name: "unregistered-device", client })).toBe(client);
     });
 });
