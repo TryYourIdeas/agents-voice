@@ -217,6 +217,12 @@ cmake --build build --target llama-mtmd-cli llama-tts -j
 After updating llama.cpp, rebuild both targets and then the image
 (`docker compose -f <compose file> build lfm3-audio`). A `GGML_NATIVE=ON` build is tied to the CPU it was built on.
 
+### `whatsap` progress notice
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `THINKING_MESSAGE` | `thinking...` | Sent to the chat before every model call. Set it empty to turn it off. Set it in the compose stack's `env_file` (`.env.whatsap-llama`). |
+
 ## `text-to-speech` (Qwen3-TTS)
 
 | Env var | Default | Purpose |

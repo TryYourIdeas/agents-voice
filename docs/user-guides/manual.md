@@ -227,6 +227,11 @@ list.
 3. Each named agent keeps its own conversation memory per chat, separate from the default agent
    and from other named agents — `@ai clear session` resets all of them together for that chat.
 
+### Knowing the bot is still working
+
+While it handles your request, the bot sends `thinking...` each time it calls the model (including calls by named
+agents), so a long request produces several of them. Scheduled tasks don't send it.
+
 ### Reading your email
 
 - `@ai show my 10 latest emails` lists sender, subject and date, read or unread.

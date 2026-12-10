@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-10 — "thinking..." notice on every LLM call
+
+- While answering in a chat, the default agent and named agents send `thinking...` before each model call, so the
+  user can see work is still going on. Scheduled runs and replays send nothing. `THINKING_MESSAGE` changes the text;
+  empty turns it off.
+
 ## 2026-12-10 — Scheduled tasks use the device's current WhatsApp client
 
 - After a failed first `initialize()` and its automatic retry, every scheduled task failed with
