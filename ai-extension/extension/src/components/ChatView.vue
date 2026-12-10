@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useChat } from "../composables/useChat.ts";
-import { grabSelection, grabPageText } from "../composables/usePageContext.ts";
+import { grabSelection, grabPageText, grabPageHtml } from "../composables/usePageContext.ts";
 import { renderMarkdown } from "../utils/renderMarkdown.ts";
+import { buildPageArchive } from "../utils/pageArchive.ts";
+import { downloadFile } from "../utils/downloadFile.ts";
 
 const SERVER_URL = "http://localhost:4100";
 
@@ -35,6 +37,26 @@ async function onUsePage() {
     }
 }
 
+const isSaving = ref(false);
+const saveNotice = ref<string | undefined>(undefined);
+
+async function onSaveMarkdown() {
+    contextError.value = undefined;
+    saveNotice.value = undefined;
+    isSaving.value = true;
+    try {
+        const { filename, data, failedImages } = await buildPageArchive(await grabPageHtml());
+        downloadFile(filename, data, "application/zip");
+        if (failedImages) {
+            saveNotice.value = `Saved. ${failedImages} image(s) could not be downloaded and are still linked online.`;
+        }
+    } catch (error) {
+        contextError.value = error instanceof Error ? error.message : String(error);
+    } finally {
+        isSaving.value = false;
+    }
+}
+
 function clearContext() {
     pendingContext.value = undefined;
 }
@@ -62,9 +84,22 @@ function clearContext() {
       {{ contextError }}
     </div>
 
-    <div class="flex gap-2 p-3">
+    <div v-if="saveNotice" role="status" class="mx-3 rounded bg-yellow-100 px-2 py-1 text-sm">
+      {{ saveNotice }}
+    </div>
+
+    <div class="flex flex-wrap gap-2 p-3">
       <button type="button" aria-label="Use selection" @click="onUseSelection">Use selection</button>
       <button type="button" aria-label="Use page" @click="onUsePage">Use page</button>
+      <button
+        type="button"
+        aria-label="Save as Markdown"
+        :disabled="isSaving"
+        class="disabled:opacity-50"
+        @click="onSaveMarkdown"
+      >
+        {{ isSaving ? "Saving…" : "Save as Markdown" }}
+      </button>
     </div>
 
     <form class="flex gap-2 p-3" @submit.prevent="onSend">

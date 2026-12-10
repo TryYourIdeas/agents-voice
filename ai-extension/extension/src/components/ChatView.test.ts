@@ -5,7 +5,12 @@ import ChatView from "./ChatView.vue";
 vi.mock("../composables/usePageContext.ts", () => ({
     grabSelection: vi.fn(async () => ({ type: "selection", text: "sel text", url: "https://example.com" })),
     grabPageText: vi.fn(async () => ({ type: "page", text: "page text", url: "https://example.com" })),
+    grabPageHtml: vi.fn(async () => ({ html: "<p>x</p>", url: "https://example.com", title: "T" })),
 }));
+vi.mock("../utils/pageArchive.ts", () => ({
+    buildPageArchive: vi.fn(async () => ({ filename: "t.zip", data: new Uint8Array([1]), failedImages: 0 })),
+}));
+vi.mock("../utils/downloadFile.ts", () => ({ downloadFile: vi.fn() }));
 
 beforeEach(() => {
     vi.stubGlobal(
@@ -15,6 +20,47 @@ beforeEach(() => {
 });
 
 describe("ChatView", () => {
+    const saveButton = () => screen.getByRole("button", { name: /save as markdown/i });
+
+    it("downloads the page as a zip", async () => {
+        const { downloadFile } = await import("../utils/downloadFile.ts");
+        render(ChatView);
+        await fireEvent.click(saveButton());
+
+        await vi.waitFor(() =>
+            expect(downloadFile).toHaveBeenCalledWith("t.zip", new Uint8Array([1]), "application/zip")
+        );
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("disables the button while saving and reports images that failed", async () => {
+        const { buildPageArchive } = await import("../utils/pageArchive.ts");
+        let finish!: () => void;
+        vi.mocked(buildPageArchive).mockReturnValueOnce(
+            new Promise((done) => {
+                finish = () => done({ filename: "t.zip", data: new Uint8Array(), failedImages: 2 });
+            })
+        );
+        render(ChatView);
+        await fireEvent.click(saveButton());
+        expect(saveButton()).toBeDisabled();
+
+        await vi.waitFor(() => expect(buildPageArchive).toHaveBeenCalled());
+        finish();
+        expect(await screen.findByRole("status")).toHaveTextContent("2 image(s) could not be downloaded");
+        expect(saveButton()).toBeEnabled();
+    });
+
+    it("shows a visible error when saving fails", async () => {
+        const { grabPageHtml } = await import("../composables/usePageContext.ts");
+        vi.mocked(grabPageHtml).mockRejectedValueOnce(new Error("Cannot access a chrome:// URL"));
+        render(ChatView);
+        await fireEvent.click(saveButton());
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Cannot access a chrome:// URL");
+        expect(saveButton()).toBeEnabled();
+    });
+
     it("has an accessible message input and send button", () => {
         render(ChatView);
         expect(screen.getByRole("textbox", { name: /message/i })).toBeInTheDocument();

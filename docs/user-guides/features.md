@@ -75,6 +75,8 @@ A Chrome side-panel extension for chatting with an AI agent about the page you'r
 
 - **Use selection** — attaches the currently selected text on the page as context.
 - **Use page** — attaches the whole page's visible text as context.
+- **Save as Markdown** — downloads a zip with the page's main content as a Markdown file and
+  the images it references. Nothing is sent to the server.
 - Chat with per-session memory (the conversation continues across turns within one side
   panel session).
 - The agent can critically review attached text (arguments, evidence, clarity, bias) via

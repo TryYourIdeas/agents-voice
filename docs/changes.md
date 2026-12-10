@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-10 — `ai-extension`: save the current page as Markdown
+
+- New **Save as Markdown** button in the side panel: downloads a zip with the page's main content as Markdown plus the
+  images it references. Runs entirely in the extension. Rebuild it (`npm install && npm run build`) and reload it in
+  `chrome://extensions`.
+
 ## 2026-12-10 — `start.sh` serves the model with llama.cpp instead of LM Studio
 
 - `start.sh` runs `/mnt/data/llms/start-server.sh` in the background before starting the Qwen4 stack.

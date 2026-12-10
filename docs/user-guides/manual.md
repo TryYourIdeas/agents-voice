@@ -153,6 +153,32 @@ extension requests broad `http(s)://*/*` host permissions (see
 `activeTab` alone isn't sufficient once the click happens inside the side panel rather
 than directly on the toolbar icon.
 
+### Saving a page as Markdown
+
+1. Open the page you want to keep and open the side panel.
+2. Click **Save as Markdown**. The browser downloads `<page-title>.zip`, containing
+   `<page-title>.md` and an `images/` folder that the file links to.
+
+Only the main content is kept: menus, sidebars, ads and footers are left out (Mozilla
+Readability, the library behind Firefox's Reader View). If it finds no article, the whole page
+is converted. It can occasionally drop something you wanted.
+
+An image that can't be downloaded stays linked to its web address, and the panel says how many
+failed. Inline SVG drawings, canvases, videos and CSS background images are not captured. Chrome's
+own pages (`chrome://…`) and the Web Store can't be read, and show a red error.
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant P as Side panel
+    participant T as Active tab
+    participant H as Image hosts
+    U->>P: Save as Markdown
+    P->>T: read rendered HTML
+    P->>H: download the article's images
+    P->>U: <page-title>.zip
+```
+
 ## Using the WhatsApp bot
 
 Requires the `docker-compose-whatsap.yml` stack running (`docker compose -f
