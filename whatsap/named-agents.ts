@@ -18,7 +18,7 @@ import { toolBudgetMiddleware } from "./middleware/tool-budget-middleware.ts";
 import { toolErrorMiddleware } from "./middleware/tool-error-middleware.ts";
 import type { AgentOverrides } from "./lib/agent-overrides.ts";
 import { loggedTurn, reasoningModelName } from "./lib/agent-logs.ts";
-import { extractText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
+import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
 import {
     createSkillMiddleware,
     createLogModelCallMiddleware,
@@ -217,7 +217,7 @@ async function runNamedAgent(
         return RECURSION_LIMIT_REPLY;
     }
     const { messages: updatedMessages } = result;
-    return extractText(updatedMessages[updatedMessages.length - 1].content);
+    return extractReplyText(updatedMessages);
 }
 
 // Wipes every conversation thread this chat has, across the default agent
