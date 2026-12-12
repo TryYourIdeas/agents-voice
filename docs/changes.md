@@ -1,5 +1,16 @@
 # Changes
 
+## 2026-12-12 — New `pitch-coach` agent
+
+- `whatsap/agents/pitch-coach/`: a coach for pitching, modelled on `story-coach`. It covers general elevator pitches
+  (networking, job interviews, sales, formal meetings, virtual) and business-idea pitches to investors, partners or
+  customers. It scores a pitch on ten dimensions (hook, clarity, problem, solution, value proposition, audience fit,
+  credibility, call to action/ask, conciseness, delivery), checks the spoken length against the time limit, gives
+  fixes with a named technique and an example, and moves up five levels from a 30-second pitch to tough investor Q&A.
+  It never invents facts about the user's business. Progress is kept in `pitch-coach-progress.md`. Seven skills carry
+  the techniques, based on the Asana elevator-pitch guide plus Kawasaki, Sequoia, YC and Paul Graham material. Reach it
+  with `@ai @agent pitch-coach …`; rebuild/restart the `whatsap` container to pick it up.
+
 ## 2026-12-12 — Agent replies include text written next to a tool call
 
 - The bot sent only the agent's last message. When a model wrote its answer in the same step as a tool call (the
