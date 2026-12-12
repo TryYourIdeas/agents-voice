@@ -11,6 +11,29 @@ export function extractText(content: string | Array<{ type: string; text?: strin
         .join("\n");
 }
 
+type AgentMessage = { type?: string; _getType?: () => string; content: string | Array<{ type: string; text?: string }> };
+
+const messageKind = (m: AgentMessage): string | undefined => (typeof m._getType === "function" ? m._getType() : m.type);
+
+/**
+ * The text to send to the user for one agent run: everything the agent said since the user's last message,
+ * in order. The final message alone is not enough: a model often writes its answer in the same step as a tool
+ * call (e.g. the evaluation together with the call that saves a progress file) and then only adds a short
+ * closing line, so the answer would never reach the chat. Steps with no text (tool calls only, thinking) and
+ * tool output are left out.
+ */
+export function extractReplyText(messages: AgentMessage[]): string {
+    if (messages.length === 0) return "";
+    const lastHuman = messages.map(messageKind).lastIndexOf("human");
+    if (lastHuman === -1) return extractText(messages[messages.length - 1].content);
+    return messages
+        .slice(lastHuman + 1)
+        .filter((m) => messageKind(m) === "ai")
+        .map((m) => extractText(m.content).trim())
+        .filter(Boolean)
+        .join("\n\n");
+}
+
 // Caps the agent's tool-call loop. Small local models (LFM3) can keep
 // re-running the same web_search without ever answering; the default of 100
 // then takes minutes to hit. Override with AGENT_RECURSION_LIMIT.

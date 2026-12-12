@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-12 — Agent replies include text written next to a tool call
+
+- The bot sent only the agent's last message. When a model wrote its answer in the same step as a tool call (the
+  story-coach's evaluation, together with the call that saves `story-coach-progress.md`) and then added a short closing
+  line, only the closing line reached WhatsApp. It now sends everything the agent said since the user's last message,
+  in order, skipping steps without text. Applies to the default agent, named agents and replays. Restart/rebuild the
+  `whatsap` container to pick it up.
+
 ## 2026-12-10 — `ai-extension`: side panel buttons look like buttons
 
 - Outlined **Use selection**, **Use page**, **Save as Markdown** and remove-context buttons, a solid blue **Send**, with

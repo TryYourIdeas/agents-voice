@@ -86,7 +86,7 @@ async function invokeAgent(agent: any, message: string, threadId: string): Promi
             { messages: [new HumanMessage(message)] },
             { recursionLimit: util.agentRecursionLimit(), configurable: { thread_id: threadId } }
         );
-        return util.extractText(result.messages[result.messages.length - 1].content);
+        return util.extractReplyText(result.messages);
     } catch (err) {
         if (!util.isRecursionLimitError(err)) throw err;
         return util.RECURSION_LIMIT_REPLY;
