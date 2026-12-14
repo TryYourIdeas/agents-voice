@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-14 — ai-extension: fill forms from a text database
+
+- New **Fill form** and **Add to database** buttons. The agent identifies the form on the page, proposes
+  answers from your Markdown notes, fills each only after you confirm, and saves answers you type.
+- Fixed: streamed model replies were joined with line breaks between chunks, which broke JSON replies
+  from the local model (the chat used the same code).
+- Rebuild `ai-extension-server` and the extension to pick it up.
+
 ## 2026-12-14 — Conversation compaction and persistent conversation memory
 
 - At 10 messages the oldest ones are turned into saved facts and notes and removed, after the reply. Facts about the

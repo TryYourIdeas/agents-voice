@@ -1,4 +1,6 @@
 import type { PageSnapshot } from "../utils/pageArchive.ts";
+import { scanForm, type FormSnapshot } from "../utils/formScan.ts";
+import { fillFields, type FieldFill } from "../utils/formFill.ts";
 
 export interface PageContext {
     type: "selection" | "page";
@@ -51,4 +53,35 @@ export async function grabPageHtml(): Promise<PageSnapshot> {
         },
     });
     return { html: result ?? "", url: tab.url ?? "", title: tab.title ?? "" };
+}
+
+// The server takes 2 MB; the agent reads much less (MAX_FORM_HTML_CHARS).
+const MAX_PAGE_HTML_CHARS = 500_000;
+
+export interface TabForm extends FormSnapshot {
+    tabId: number;
+    url: string;
+    title: string;
+}
+
+/** The form fields and trimmed HTML of the active tab. */
+export async function scanActiveForm(): Promise<TabForm> {
+    const tab = await getActiveTab();
+    const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id! },
+        func: scanForm,
+        args: [MAX_PAGE_HTML_CHARS],
+    });
+    if (!result) throw new Error("Could not read the page");
+    return { ...result, tabId: tab.id!, url: tab.url ?? "", title: tab.title ?? "" };
+}
+
+/** Fills the tab that was scanned, even if another one is active now. */
+export async function fillTabFields(tabId: number, fills: FieldFill[]): Promise<string[]> {
+    const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId },
+        func: fillFields,
+        args: [fills],
+    });
+    return result ?? fills.map((fill) => fill.fieldId);
 }

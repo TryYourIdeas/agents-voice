@@ -110,3 +110,41 @@ describe("POST /api/chat", () => {
         expect(res.body).toEqual({ error: "Agent call failed" });
     });
 });
+
+describe("form endpoints", () => {
+    const page = { url: "u", title: "t", html: "x".repeat(20), fields: [{ id: "f1", kind: "text", label: "Email" }] };
+    const knowledge = {
+        entries: vi.fn(async () => []),
+        read: vi.fn(async () => ""),
+        add: vi.fn(async () => "email.md"),
+    };
+    const ask = vi.fn(async (system: string, _user: string) =>
+        system.startsWith("You file")
+            ? '{"filename":"email","description":"Email"}'
+            : '{"questions":[{"question":"Email?","fieldIds":["f1"]}]}'
+    );
+    const app = () =>
+        createApp({ extensionId: "test-extension-id", maxContextChars: 10, maxFormHtmlChars: 5, knowledge, ask });
+
+    it("returns the form's questions and says when the page was cut", async () => {
+        const res = await request(app()).post("/api/forms/analyze").set("Origin", EXTENSION_ORIGIN).send(page);
+        expect(res.status).toBe(200);
+        expect(res.body.truncated).toBe(true);
+        expect(res.body.questions[0]).toMatchObject({ question: "Email?", fieldIds: ["f1"], answer: null });
+        expect(ask.mock.calls[0][1].endsWith("HTML:\nxxxxx")).toBe(true);
+    });
+
+    it("rejects a form without fields and another origin", async () => {
+        const empty = await request(app()).post("/api/forms/analyze").send({ ...page, fields: [] });
+        expect(empty.status).toBe(400);
+        const foreign = await request(app()).post("/api/knowledge").set("Origin", "https://evil.example").send({ text: "x" });
+        expect(foreign.status).toBe(403);
+    });
+
+    it("saves a note", async () => {
+        const res = await request(app()).post("/api/knowledge").set("Origin", EXTENSION_ORIGIN).send({ text: "a@b.c" });
+        expect(res.body).toEqual({ path: "email.md", description: "Email" });
+        expect(knowledge.add).toHaveBeenCalledWith("a@b.c", "email", "Email");
+        expect((await request(app()).post("/api/knowledge").send({ text: "  " })).status).toBe(400);
+    });
+});

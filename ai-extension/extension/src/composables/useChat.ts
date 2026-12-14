@@ -4,6 +4,8 @@ import type { PageContext } from "./usePageContext.ts";
 export interface ChatMessage {
     role: "user" | "agent";
     text: string;
+    /** Show as written: the text quotes the web page, so it is not rendered as Markdown. */
+    plain?: boolean;
 }
 
 // One threadId per side-panel session — generated once, kept for the whole

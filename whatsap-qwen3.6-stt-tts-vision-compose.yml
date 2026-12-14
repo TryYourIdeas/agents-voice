@@ -111,6 +111,9 @@ services:
       MAX_CONTEXT_CHARS: "20000"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      # The "Fill form" text database (index.md + one Markdown file per note).
+      - ./ai-extension/server/knowledge:/app/knowledge
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:4100/health"]
       interval: 30s

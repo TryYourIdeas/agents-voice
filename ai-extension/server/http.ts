@@ -3,6 +3,9 @@ import cors from "cors";
 import { z } from "zod";
 import { callAgent } from "./agent.ts";
 import { formatContext, type PageContext } from "./context.ts";
+import { addToKnowledge, analyzeForm, fieldSchema, type AskModel } from "./forms.ts";
+import { createKnowledgeBase, type KnowledgeBase } from "./knowledge.ts";
+import { askModel } from "./model.ts";
 
 const chatRequestSchema = z.object({
     message: z.string().min(1),
@@ -16,9 +19,22 @@ const chatRequestSchema = z.object({
         .optional(),
 });
 
+const formRequestSchema = z.object({
+    url: z.string(),
+    title: z.string(),
+    html: z.string(),
+    fields: z.array(fieldSchema).min(1),
+});
+
+const knowledgeRequestSchema = z.object({ text: z.string().trim().min(1) });
+
 export interface AppConfig {
     extensionId: string;
     maxContextChars: number;
+    /** Page HTML beyond this many characters is not sent to the model. */
+    maxFormHtmlChars?: number;
+    knowledge?: KnowledgeBase;
+    ask?: AskModel;
 }
 
 // llama-server returns 503 while it's still loading the model into memory
@@ -26,18 +42,25 @@ export interface AppConfig {
 // surfaced by the Anthropic SDK as a 503 InternalServerError, sometimes
 // wrapped in a LangChain MiddlewareError as `.cause`. Give the user an
 // actionable message instead of the generic fallback in that case.
-function describeAgentError(error: unknown): string {
+function describeAgentError(error: unknown, fallback = "Agent call failed"): string {
     const status = (error as { status?: number; cause?: { status?: number } })?.status
         ?? (error as { cause?: { status?: number } })?.cause?.status;
     if (status === 503) {
         return "The model server is still starting up — wait a few seconds and try again.";
     }
-    return "Agent call failed";
+    return fallback;
 }
 
-export function createApp({ extensionId, maxContextChars }: AppConfig): Express {
+export function createApp({
+    extensionId,
+    maxContextChars,
+    maxFormHtmlChars = 60000,
+    knowledge = createKnowledgeBase(process.env.KNOWLEDGE_DIR || "./knowledge"),
+    ask = askModel,
+}: AppConfig): Express {
     const app = express();
-    app.use(express.json());
+    // A page's HTML is far bigger than a chat message.
+    app.use(express.json({ limit: "2mb" }));
     const allowedOrigin = `chrome-extension://${extensionId}`;
     app.use(
         cors({
@@ -72,6 +95,37 @@ export function createApp({ extensionId, maxContextChars }: AppConfig): Express 
         } catch (error) {
             console.error("[ai-extension] agent call failed:", error);
             res.status(500).json({ error: describeAgentError(error) });
+        }
+    });
+
+    app.post("/api/forms/analyze", async (req, res) => {
+        const parsed = formRequestSchema.safeParse(req.body);
+        if (!parsed.success) {
+            res.status(400).json({ error: parsed.error.message });
+            return;
+        }
+
+        const truncated = parsed.data.html.length > maxFormHtmlChars;
+        const page = { ...parsed.data, html: parsed.data.html.slice(0, maxFormHtmlChars) };
+        try {
+            res.json({ questions: await analyzeForm(ask, knowledge, page), truncated });
+        } catch (error) {
+            console.error(`[ai-extension] form analysis failed for ${page.url}:`, error);
+            res.status(500).json({ error: describeAgentError(error, "Could not read the form") });
+        }
+    });
+
+    app.post("/api/knowledge", async (req, res) => {
+        const parsed = knowledgeRequestSchema.safeParse(req.body);
+        if (!parsed.success) {
+            res.status(400).json({ error: parsed.error.message });
+            return;
+        }
+        try {
+            res.json(await addToKnowledge(ask, knowledge, parsed.data.text));
+        } catch (error) {
+            console.error("[ai-extension] saving to the database failed:", error);
+            res.status(500).json({ error: "Could not save to the database" });
         }
     });
 

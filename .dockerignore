@@ -36,6 +36,8 @@ ai-extension/server/node_modules
 ai-extension/server/node_modules/**
 ai-extension/server/.env
 ai-extension/server/.env.*
+# The user's own text database: mounted at run time, never baked into the image.
+ai-extension/server/knowledge
 ai-extension/server/*.test.ts
 
 !lib/**

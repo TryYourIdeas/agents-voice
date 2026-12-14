@@ -27,3 +27,15 @@
 | Check `CONVERSATION_COMPACTION_STRATEGY` at startup | A typo is seen at once | It only shows as an error in the log after each reply, and nothing is compacted |
 | Put a temporary folder behind the compaction tests that write to `whatsap/devices/compaction-it` | Tests never touch the private data folder | A killed test run leaves a test device folder behind |
 | Note in `docs/agent-logs.md` that turn durations include waiting for compaction | Log analysis is not misread | Slow turns look like slow models |
+
+## ai-extension: form filling in iframes and custom drop-downs
+
+- **What:** scan forms inside iframes; fill ARIA combobox/listbox widgets (e.g. Google Forms drop-downs).
+- **Value:** works on embedded application forms and widget libraries.
+- **Without it:** those fields are not offered and must be filled by hand.
+
+## ai-extension: manage the text database from the panel
+
+- **What:** list, edit and delete notes; replace an old answer instead of adding a newer file.
+- **Value:** the database stays small and free of outdated facts.
+- **Without it:** every typed answer adds a file; cleanup is manual in `ai-extension/server/knowledge/`.
