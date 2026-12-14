@@ -36,3 +36,50 @@ describe("createAgentDelegationMiddleware", () => {
         expect(out).toMatch(/Could not delegate to 'x': boom/);
     });
 });
+
+// The default agent used to reword a specialist's answer before sending it, dropping parts of it (the pitch-coach's
+// ten score rows reached the chat as 6, 5, then 4). The answer must now be delivered as written.
+describe("relaying a specialist's answer", () => {
+    const scoreTable = "| Dimension | Score |\n| Hook | 2/10 |\n| Problem | 1/10 |";
+
+    // Runs a default-agent turn with a scripted model that always paraphrases after delegating.
+    async function run(calls: { id: string; args: Record<string, unknown> }[], answer: (agent: string) => Promise<string> | string) {
+        const { createAgent, fakeModel } = await import("langchain");
+        const { AIMessage, HumanMessage } = await import("@langchain/core/messages");
+        const { createAgentDelegationMiddleware } = await import("./agent-delegation-middleware.ts");
+        const { extractReplyText } = await import("../util.ts");
+        const model = fakeModel()
+            .respond(new AIMessage({ content: "", tool_calls: calls.map((c) => ({ id: c.id, name: "delegate_to_agent", args: c.args })) }))
+            .respond(new AIMessage("PARAPHRASE"));
+        const agent = createAgent({ model, tools: [], middleware: [createAgentDelegationMiddleware(async (_d, name) => answer(name))] });
+        const result = await agent.invoke({ messages: [new HumanMessage("my pitch")] }, { configurable: { thread_id: "device:d:c" } });
+        return extractReplyText(result.messages as any);
+    }
+
+    it("sends the specialist's answer unchanged", async () => {
+        const reply = await run([{ id: "1", args: { agentName: "pitch-coach", task: "score" } }], () => scoreTable);
+        expect(reply).toBe(scoreTable);
+    });
+
+    it("sends every answer when several specialists are called at once", async () => {
+        const reply = await run(
+            [{ id: "1", args: { agentName: "a", task: "t" } }, { id: "2", args: { agentName: "b", task: "t" } }],
+            (name) => `answer from ${name}`
+        );
+        expect(reply).toBe("answer from a\n\nanswer from b");
+    });
+
+    it("lets the default agent continue when it needs the answer for a further step", async () => {
+        const reply = await run([{ id: "1", args: { agentName: "a", task: "t", needsMoreWork: true } }], () => scoreTable);
+        expect(reply).toBe("PARAPHRASE");
+    });
+
+    it("lets the default agent handle a failed delegation", async () => {
+        const reply = await run([{ id: "1", args: { agentName: "a", task: "t" } }], () => { throw new Error("boom"); });
+        expect(reply).toBe("PARAPHRASE");
+    });
+
+    it("tells the default agent not to add its own criteria to the task", () => {
+        expect(buildAgentsAddendum([{ name: "a", description: "b" }])).toMatch(/do not add your own scoring criteria/i);
+    });
+});

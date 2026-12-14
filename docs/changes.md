@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-14 — Specialist agents' answers reach the chat unchanged
+
+- The default agent reworded a specialist's answer before sending it and dropped parts of it: the pitch-coach's ten
+  score dimensions arrived as 6, then 5, then 4. When a delegation needs no further work, the specialist's answer is
+  now the reply, with no second model call. The default agent can still continue with it (`needsMoreWork`), and still
+  handles failed delegations. It is also told not to add its own scoring criteria to the delegated task. Restart/rebuild
+  the `whatsap` container to pick it up.
+
 ## 2026-12-12 — New `pitch-coach` agent
 
 - `whatsap/agents/pitch-coach/`: a coach for pitching, modelled on `story-coach`. It covers general elevator pitches
