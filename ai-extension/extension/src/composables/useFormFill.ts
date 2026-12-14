@@ -1,5 +1,5 @@
 import { ref, type Ref } from "vue";
-import type { ChatMessage } from "./useChat.ts";
+import { threadId, type ChatMessage } from "./useChat.ts";
 import { fillTabFields, scanActiveForm, type TabForm } from "./usePageContext.ts";
 import { postJson, saveToDatabase } from "../utils/knowledgeApi.ts";
 import type { FieldFill } from "../utils/formFill.ts";
@@ -90,7 +90,7 @@ export function useFormFill(serverUrl: string, messages: Ref<ChatMessage[]>) {
             }
             const result = await postJson<{ questions: FormQuestion[]; truncated: boolean }>(
                 `${serverUrl}/api/forms/analyze`,
-                { url, title, html, fields }
+                { url, title, html, fields, threadId }
             );
             if (result.truncated) say("This page is very long, so I only read the first part of it.");
             if (!result.questions.length) {
@@ -127,31 +127,57 @@ export function useFormFill(serverUrl: string, messages: Ref<ChatMessage[]>) {
     // Runs in the background: naming the note takes the model a while.
     async function remember(question: string, answer: string[]) {
         try {
-            const { path } = await saveToDatabase(serverUrl, `## ${question}\n\n${answer.join(", ")}`);
+            const { path } = await saveToDatabase(serverUrl, `## ${question}\n\n${answer.join(", ")}`, threadId);
             say(`Saved your answer to the database (${path}).`);
         } catch (error) {
             say(`Your answer was not saved to the database: ${reason(error)}`);
         }
     }
 
+    // The server never sees these exchanges, so they are sent to its agent log.
+    function record(userMessage: string, from: number) {
+        const reply = messages.value
+            .slice(from)
+            .filter((message) => message.role === "agent")
+            .map((message) => message.text)
+            .join("\n\n");
+        // A missing log entry must not get in the way of filling the form.
+        fetch(`${serverUrl}/api/chat/log`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ threadId, userMessage, reply }),
+        }).catch((error) => console.warn("[ai-extension] could not log the exchange:", reason(error)));
+    }
+
+    /** Shows what the user did, then records it with the agent's response to it. */
+    async function exchange(userMessage: string, act: () => void | Promise<void>) {
+        messages.value.push({ role: "user", text: userMessage });
+        const from = messages.value.length;
+        await act();
+        record(userMessage, from);
+    }
+
     async function confirm() {
         const question = current.value;
         if (!question?.answer || isBusy.value) return;
-        messages.value.push({ role: "user", text: "Fill in" });
-        await fill(question, question.answer);
-        next();
+        const { answer } = question;
+        await exchange("Fill in", async () => {
+            await fill(question, answer);
+            next();
+        });
     }
 
-    function skip() {
+    async function skip() {
         if (!current.value || isBusy.value) return;
-        messages.value.push({ role: "user", text: "Skip" });
-        next();
+        await exchange("Skip", next);
     }
 
-    function stop() {
+    async function stop() {
         if (!current.value || isBusy.value) return;
-        current.value = undefined;
-        say(`Stopped: filled ${filled} of ${questions.length}.`);
+        await exchange("Stop", () => {
+            current.value = undefined;
+            say(`Stopped: filled ${filled} of ${questions.length}.`);
+        });
     }
 
     async function reply(text: string) {
@@ -165,14 +191,15 @@ export function useFormFill(serverUrl: string, messages: Ref<ChatMessage[]>) {
         if (question.answer && (!answer || !question.options.length) && /^(ok|okay|yes|confirm)$/i.test(typed)) {
             return confirm();
         }
-        messages.value.push({ role: "user", text: typed });
-        if (!answer) {
-            say(`Please answer with one of: ${question.options.join(" | ")} (or skip).`);
-            return;
-        }
-        await fill(question, answer);
-        if (answer.join() !== question.answer?.join()) void remember(question.question, answer);
-        next();
+        await exchange(typed, async () => {
+            if (!answer) {
+                say(`Please answer with one of: ${question.options.join(" | ")} (or skip).`);
+                return;
+            }
+            await fill(question, answer);
+            if (answer.join() !== question.answer?.join()) void remember(question.question, answer);
+            next();
+        });
     }
 
     return { current, isBusy, start, confirm, skip, stop, reply };

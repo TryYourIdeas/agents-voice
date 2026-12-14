@@ -108,12 +108,15 @@ services:
       # if you swap in your own manifest key.
       EXTENSION_ID: kbemgcmgfjcmpfhfcpfgfpanaommfgco
       PORT: "4100"
+      AGENT_LOGS_DB: /data/logs/agent-logs.db
       MAX_CONTEXT_CHARS: "20000"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       # The "Fill form" text database (index.md + one Markdown file per note).
       - ./ai-extension/server/knowledge:/app/knowledge
+      # Agent log database, shared with whatsap and shown on the UI's /logs page.
+      - ./logs:/data/logs
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:4100/health"]
       interval: 30s

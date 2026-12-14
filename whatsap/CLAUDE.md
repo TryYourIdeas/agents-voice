@@ -61,7 +61,7 @@ the full design. Reachable via `@ai schedule <text>`, `@ai list tasks`,
 
 **Yahoo mail (`agents/mail/`, `lib/yahoo-mail.ts`, `lib/pending-mail.ts`, `tools/yahoo-mail.tool.ts`):** a `mail` named agent lists, finds and reads Yahoo mail (IMAP: headers-only list, one message at a time in pages) and queues drafts/replies; the three tools are named-agent-only (`namedOnlyTools` in `named-agents.ts`). The agent cannot send: `bot.ts` sends a queued draft (SMTP + copy to Sent) only when the human replies `yes` in the chat. Needs `YAHOO_EMAIL`/`YAHOO_APP_PASSWORD`. Reachable via `@ai mail <text>` or delegation. See `docs/yahoo-mail.md`.
 
-**Agent logs (`lib/agent-logs.ts`, `middleware/agent-logs-middleware.ts`):** every agent run is recorded in a SQLite DB (`../logs/agent-logs.db`, `node:sqlite`): `turns` (user message → final reply, sub-agent turns linked by `parent_turn_id`) and `events` (model responses, tool calls/results). For later analysis of agent quality; contains private data, git-ignored. See `docs/agent-logs.md`.
+**Agent logs (`lib/langchain-agent-kit/src/agent-logs*.ts`, re-exported by `lib/agent-logs.ts` and `middleware/agent-logs-middleware.ts`; `ai-extension/server` writes the same database):** every agent run is recorded in a SQLite DB (`../logs/agent-logs.db`, `node:sqlite`): `turns` (user message → final reply, sub-agent turns linked by `parent_turn_id`) and `events` (model responses, tool calls/results). For later analysis of agent quality; contains private data, git-ignored. See `docs/agent-logs.md`.
 
 **`session/`** holds `whatsapp-web.js` `LocalAuth` session state (authenticated WhatsApp Web credentials) — treat as sensitive, do not print or transmit its contents.
 

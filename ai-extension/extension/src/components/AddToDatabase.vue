@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { saveToDatabase } from "../utils/knowledgeApi.ts";
+import { threadId } from "../composables/useChat.ts";
 
 const props = defineProps<{ serverUrl: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -15,7 +16,7 @@ async function onSave() {
     isSaving.value = true;
     saved.value = error.value = undefined;
     try {
-        saved.value = (await saveToDatabase(props.serverUrl, text.value)).path;
+        saved.value = (await saveToDatabase(props.serverUrl, text.value, threadId)).path;
         text.value = "";
     } catch (failure) {
         error.value = failure instanceof Error ? failure.message : String(failure);

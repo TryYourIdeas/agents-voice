@@ -10,3 +10,9 @@ Consumed via a `file:` dependency while it stays workspace-local — see each co
 native TypeScript support.
 
 Run this package's own tests: `pnpm test` (from this directory).
+
+## Agent log
+
+`agent-logs.ts` (`loggedTurn`, `logEvent`, `openLogsDb`) and `agentLogsMiddleware` write the SQLite log shown
+on the web UI's `/logs` page. Both `whatsap` and `ai-extension/server` use it; schema and settings are in
+`whatsap/docs/agent-logs.md`. Its tests are in `whatsap/lib/agent-logs.test.ts`.

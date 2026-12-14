@@ -150,3 +150,27 @@ describe("replay columns", () => {
         expect(reasoningModelName({ ANTHROPIC_MODEL: "x" } as any)).toBe("x");
     });
 });
+
+describe("database shared by two agents", () => {
+    it("joins streamed text chunks without adding line breaks", () => {
+        const chunks = ["{\"a", "\":", "1}"].map((text) => ({ type: "text", text }));
+        expect(contentToText(chunks)).toBe("{\"a\":1}");
+    });
+
+    it("leaves streamed tool-call chunks out of the reply text", () => {
+        expect(contentToText([{ type: "tool_use" }, { type: "input_json_delta", input: "{" }])).toBe("");
+    });
+
+    it("skips logging while it cannot write, and logs once it can", () => {
+        const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agent-logs-")), "l.db");
+        fs.writeFileSync(file, "");
+        fs.chmodSync(file, 0o444);
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        resetLogsDb();
+
+        expect(openLogsDb(file)).toBeNull();
+        fs.chmodSync(file, 0o644);
+        expect(openLogsDb(file)).not.toBeNull();
+        warn.mockRestore();
+    });
+});

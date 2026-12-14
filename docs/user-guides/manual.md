@@ -227,6 +227,14 @@ sequenceDiagram
     end
 ```
 
+### Reviewing what was said
+
+Open `http://localhost:3000/logs` and pick `ai-extension` in the agent filter. Each row is one exchange: a
+chat message, **Fill form**, a form answer (**Fill in**, **Skip**, **Stop** or typed text) or **Add to
+database**. Open a row for the model and tool calls. Chat rows include the page text you attached, and form
+rows your answers. **Save as Markdown** is not logged, since nothing reaches the server. Extension turns
+cannot be replayed.
+
 ## Using the WhatsApp bot
 
 Requires the `docker-compose-whatsap.yml` stack running (`docker compose -f

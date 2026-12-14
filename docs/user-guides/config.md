@@ -306,6 +306,8 @@ runs as uid 1000; if your user has another uid, give that uid write access to th
 
 | Env var | Default | Purpose |
 |---|---|---|
+| `AGENT_LOGS_DB` | `../logs/agent-logs.db` | Log database shared with `whatsap`; Compose sets `/data/logs/agent-logs.db` |
+| `AGENT_LOGS_ENABLED` | `true` | `false` turns logging of side panel exchanges off |
 | `KNOWLEDGE_DIR` | `./knowledge` | Directory of the database (`index.md` + one file per note) |
 | `MAX_FORM_HTML_CHARS` | `60000` | Page HTML beyond this is not sent to the model |
 | `MAX_KNOWLEDGE_CHARS` | `40000` | Database text given to the model per form |

@@ -11,6 +11,7 @@ import { listDeviceNames, readDevice, type DeviceConfig } from './lib/devices.ts
 import { pickUpPendingDevices, startDeviceOnboardingPoller } from './device-onboarding.ts'
 import { startScheduler, type DeviceHandle } from './scheduler.ts'
 import { startInternalApi } from './internal-api.ts'
+import { openLogsDb } from './lib/agent-logs.ts'
 
 // whatsapp-web.js's own Client.js re-injects page bindings on every
 // 'framenavigated' event (see its Client.js, the pupPage.on('framenavigated',
@@ -74,6 +75,10 @@ for (const name of listDeviceNames()) {
     const device = readDevice(name);
     if (device) bootDevice(device);
 }
+
+// Opened now, not at the first message: running as root, this is what lets
+// ai-extension-server (uid 1000) write to the same log database.
+openLogsDb();
 
 startScheduler(activeDevices);
 startDeviceOnboardingPoller(bootDevice);

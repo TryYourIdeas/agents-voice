@@ -82,6 +82,8 @@ A Chrome side-panel extension for chatting with an AI agent about the page you'r
 - **Fill form** — the agent identifies the questions of the form on the page and looks the answers up
   through `index.md`. Each answer is shown in the chat and filled in only after you confirm it; missing
   answers are asked, filled and saved to the database. The form is never submitted.
+- **Logged** — every exchange with the side panel, with its model and tool calls, appears on the web UI's
+  `/logs` page under the agent `ai-extension`.
 - Chat with per-session memory (the conversation continues across turns within one side
   panel session).
 - The agent can critically review attached text (arguments, evidence, clarity, bias) via

@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-14 — ai-extension exchanges appear in the agent logs
+
+- Chat messages, Fill form, form answers and Add to database are recorded in `logs/agent-logs.db` and shown
+  on `/logs` with agent `ai-extension`, including model and tool calls.
+- The log writer moved to `lib/langchain-agent-kit`, used by both agents.
+- Rebuild `whatsap` and `ai-extension-server` (both), and the extension.
+
 ## 2026-12-14 — ai-extension: fill forms from a text database
 
 - New **Fill form** and **Add to database** buttons. The agent identifies the form on the page, proposes
