@@ -401,3 +401,13 @@ Three standalone Compose files run the WhatsApp bot on the
 | `MODEL_CONFIGS_DB` | `../logs/model-configs.db` | Model configurations written by the UI's `/models` page; the bot reads the chosen one (model, base URL, API key) when a replay starts. In Docker both containers mount `./logs` at `/data/logs`. |
 
 `model-configs.db` contains API keys in plain text, like `.env`: keep `logs/` git-ignored and private.
+
+## Conversation compaction (`whatsap` bot)
+
+Set in `whatsap/.env`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CONVERSATION_COMPACTION_STRATEGY` | `extract-notes` | Strategy name; `none` turns compaction off |
+| `CONVERSATION_COMPACTION_TRIGGER` | `10` | Messages that start compaction |
+| `CONVERSATION_COMPACTION_COUNT` | `5` | Oldest messages to compact, rounded up to whole exchanges |

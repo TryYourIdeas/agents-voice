@@ -110,3 +110,18 @@ describe("runTurn", () => {
         expect(await run(t, agent, summarizer(), async () => "ok")).toBe("ok");
     });
 });
+
+describe("an agent that cannot be built", () => {
+    it("fails the turn without leaving an unhandled rejection behind", async () => {
+        const t = "device:d:ghost";
+        const unhandled: unknown[] = [];
+        const onUnhandled = (e: unknown) => unhandled.push(e);
+        process.on("unhandledRejection", onUnhandled);
+        const broken = () => { throw new Error("Agent not found"); };
+        await expect(runTurn(t, broken, summarizer(), async () => broken(), { root })).rejects.toThrow("Agent not found");
+        await whenIdle(t);
+        await new Promise((r) => setTimeout(r, 20));
+        process.off("unhandledRejection", onUnhandled);
+        expect(unhandled).toEqual([]);
+    });
+});

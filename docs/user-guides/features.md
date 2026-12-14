@@ -196,3 +196,20 @@ shell invocation (see `plantuml-renderer/README.md`).
 - **Replay** (`/replay/<turn id>`): pick a model configuration and re-run that turn's first user message with it, in a **sandbox**. The replay agent has mock tools only — mock chat, mock file system, mock mailbox — so it can never message anyone, send mail, write real files or run shell commands. The sandbox starts from what the original run saw (its logged file reads and mailbox reads) and the page shows the resulting chat messages, files (click one to read it), inbox, sent mail and the email viewer. The replay is logged as a normal turn linked to the original.
 
 Limits: text only (logged images are placeholders), a fresh conversation, delegation works (the default agent can hand work to named agents, which run with their own prompt and allowed tools, the replay model and the same sandbox, and show up as sub-agent turns), but `execute_bash`, scheduled tasks and the post-writer pipeline (`post_run_pipeline`) are disabled. `web_search` and `fetch_url` stay real (read-only network).
+
+## Conversation memory and compaction (`whatsap`)
+
+Once a conversation reaches 10 messages (what you or the agent says; tool steps do not count), the agent saves what
+matters from the oldest ones and removes them. This runs after your reply, so you do not wait for it; your next message
+in that chat waits if it is still running. If saving fails, nothing is removed. Saved files, which survive restarts:
+
+- `devices/<device>/memory/user-facts.md`: your name, preferences and who the people you mention are. Read by every
+  agent, except in group chats and scheduled tasks. Agents also write it as soon as you say a name.
+- `devices/<device>/memory/conversations/<agent>-<chat>.md`: what happened in that conversation (capped at 8,000
+  characters, oldest lines dropped).
+
+The messages not yet compacted are still held in memory only, so a restart loses them.
+
+To add a strategy, implement `CompactionStrategy` (`whatsap/lib/compaction/types.ts`), call `registerStrategy`
+(`registry.ts`) and set `CONVERSATION_COMPACTION_STRATEGY` to its name. A strategy decides when to compact and what to
+keep; saving and removing are done for it.

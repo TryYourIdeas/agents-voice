@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-14 — Conversation compaction and persistent conversation memory
+
+- At 10 messages the oldest ones are turned into saved facts and notes and removed, after the reply. Facts about the
+  user and the people they mention, and per-conversation notes, survive restarts. Strategies are pluggable. See
+  `docs/user-guides/features.md` and `config.md`. Restart/rebuild the `whatsap` container to pick it up.
+
 ## 2026-12-14 — Specialist agents' answers reach the chat unchanged
 
 - The default agent reworded a specialist's answer before sending it and dropped parts of it: the pitch-coach's ten
