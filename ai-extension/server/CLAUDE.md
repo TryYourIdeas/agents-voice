@@ -47,7 +47,13 @@ independent-copy rationale, which still applies to those).
 - `context.ts` — formats/truncates page-selection or full-page-text context (from the
   extension) into the block prepended to the user's message.
 - `http.ts` — `createApp()` builds the Express app: CORS restricted to
-  `chrome-extension://<EXTENSION_ID>`, `GET /health`, `POST /api/chat`.
+  `chrome-extension://<EXTENSION_ID>`, `GET /health`, `POST /api/chat`, `POST /api/forms/analyze`,
+  `POST /api/knowledge`.
+- `knowledge.ts` — the "Fill form" text database (`KNOWLEDGE_DIR`, `index.md`); all file writes.
+- `forms.ts` — the model steps (identify questions, pick files, answer, name notes). No tools: page
+  HTML is untrusted.
+- `model.ts` — the model client shared by `agent.ts` and `forms.ts`. Streamed text blocks are joined
+  with no separator.
 - `tools/*.tool.ts` — LangChain tools, paths resolved against this server's own working
   directory (not the whole repo).
 - `skills/*/SKILL.md` — content for the shared `createSkillMiddleware`'s (from

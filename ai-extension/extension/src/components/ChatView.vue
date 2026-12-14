@@ -1,22 +1,36 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { useChat } from "../composables/useChat.ts";
 import { grabSelection, grabPageText, grabPageHtml } from "../composables/usePageContext.ts";
 import { renderMarkdown } from "../utils/renderMarkdown.ts";
 import { buildPageArchive } from "../utils/pageArchive.ts";
 import { downloadFile } from "../utils/downloadFile.ts";
+import { useFormFill } from "../composables/useFormFill.ts";
+import AddToDatabase from "./AddToDatabase.vue";
 
 const SERVER_URL = "http://localhost:4100";
 
 const { messages, sendMessage, pendingContext, isSending } = useChat(SERVER_URL);
+const form = useFormFill(SERVER_URL, messages);
+const showAddToDatabase = ref(false);
 const draft = ref("");
 const contextError = ref<string | undefined>(undefined);
 
+// Keep the newest message (the current form question) in view.
+const messageList = ref<HTMLUListElement>();
+watch(
+    () => messages.value.length,
+    () => messageList.value?.scrollTo?.({ top: messageList.value.scrollHeight }),
+    { flush: "post" }
+);
+
 async function onSend() {
-    if (!draft.value.trim() || isSending.value) return;
+    if (!draft.value.trim() || isSending.value || form.isBusy.value) return;
     const text = draft.value;
     draft.value = "";
-    await sendMessage(text);
+    // While a form is being filled, what the user types answers the current question.
+    if (form.current.value) await form.reply(text);
+    else await sendMessage(text);
 }
 
 async function onUseSelection() {
@@ -64,10 +78,13 @@ function clearContext() {
 
 <template>
   <div class="flex h-full flex-col">
-    <ul class="flex-1 space-y-2 overflow-y-auto p-3" aria-live="polite">
+    <ul ref="messageList" class="min-h-0 flex-1 space-y-2 overflow-y-auto p-3" aria-live="polite">
       <li v-for="(m, i) in messages" :key="i" :class="m.role === 'user' ? 'text-right' : 'text-left'">
+        <span v-if="m.plain" class="inline-block whitespace-pre-line rounded bg-gray-100 px-2 py-1 text-left">{{
+          m.text
+        }}</span>
         <span
-          v-if="m.role === 'agent'"
+          v-else-if="m.role === 'agent'"
           class="markdown inline-block rounded bg-gray-100 px-2 py-1 text-left"
           v-html="renderMarkdown(m.text)"
         />
@@ -93,6 +110,18 @@ function clearContext() {
       {{ saveNotice }}
     </div>
 
+    <div v-if="form.current.value" role="group" aria-label="Form answer" class="flex gap-2 border-t px-3 pt-3">
+      <button
+        v-if="form.current.value.answer"
+        type="button"
+        class="btn btn-primary"
+        :disabled="form.isBusy.value"
+        @click="form.confirm"
+      >Fill in</button>
+      <button type="button" class="btn btn-secondary" :disabled="form.isBusy.value" @click="form.skip">Skip</button>
+      <button type="button" class="btn btn-secondary" :disabled="form.isBusy.value" @click="form.stop">Stop</button>
+    </div>
+
     <div class="flex flex-wrap gap-2 border-t px-3 pt-3">
       <button type="button" aria-label="Use selection" class="btn btn-secondary" @click="onUseSelection">Use selection</button>
       <button type="button" aria-label="Use page" class="btn btn-secondary" @click="onUsePage">Use page</button>
@@ -105,7 +134,25 @@ function clearContext() {
       >
         {{ isSaving ? "Saving…" : "Save as Markdown" }}
       </button>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        :disabled="form.isBusy.value || !!form.current.value"
+        @click="form.start"
+      >Fill form</button>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        :aria-expanded="showAddToDatabase"
+        @click="showAddToDatabase = !showAddToDatabase"
+      >Add to database</button>
     </div>
+
+    <AddToDatabase
+      v-if="showAddToDatabase"
+      :server-url="SERVER_URL"
+      @close="showAddToDatabase = false"
+    />
 
     <form class="flex gap-2 p-3" @submit.prevent="onSend">
       <label for="chat-message" class="sr-only">Message</label>
@@ -114,10 +161,10 @@ function clearContext() {
         v-model="draft"
         type="text"
         aria-label="Message"
-        placeholder="Type a message"
+        :placeholder="form.current.value ? 'Type an answer, or skip / stop' : 'Type a message'"
         class="h-8 min-w-0 flex-1 rounded-md border border-slate-300 px-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
       />
-      <button type="submit" aria-label="Send" class="btn btn-primary" :disabled="isSending">Send</button>
+      <button type="submit" aria-label="Send" class="btn btn-primary" :disabled="isSending || form.isBusy.value">Send</button>
     </form>
   </div>
 </template>

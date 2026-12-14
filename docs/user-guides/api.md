@@ -213,3 +213,28 @@ POST /api/stt?engine=whisper   # default if omitted
 
 The rest of the request (the `multipart/form-data` body: `audio`, `language`, `task`,
 `return_timestamps`) is identical to calling the target service's `/stt` directly.
+
+## ai-extension server (`:4100`): forms and database
+
+Both accept requests from the extension's origin only.
+
+### `POST /api/knowledge`
+
+`{ "text": "<markdown>" }` → `{ "path": "contact-details.md", "description": "..." }`
+
+### `POST /api/forms/analyze`
+
+```json
+{ "url": "...", "title": "...", "html": "<form>...</form>",
+  "fields": [{ "id": "f1", "kind": "text", "label": "E-mail", "format": "email" }] }
+```
+
+`kind` is `text`, `select`, `radio` or `checkbox`; `select` fields carry `options`. Response:
+
+```json
+{ "questions": [{ "question": "E-mail", "kind": "text", "fieldIds": ["f1"], "options": [],
+                  "answer": ["ana@example.com"], "source": "contact-details.md" }],
+  "truncated": false }
+```
+
+`answer` is `null` when the database does not hold it.

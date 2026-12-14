@@ -119,6 +119,9 @@ services:
       # Without this, an early chat request can hit that window and fail.
       llama-server:
         condition: service_healthy
+    volumes:
+      # The "Fill form" text database (index.md + one Markdown file per note).
+      - ./ai-extension/server/knowledge:/app/knowledge
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:4100/health"]
       interval: 30s

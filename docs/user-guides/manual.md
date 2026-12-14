@@ -179,6 +179,54 @@ sequenceDiagram
     P->>U: <page-title>.zip
 ```
 
+### Filling a form from your notes
+
+**1. Add what you know.** Click **Add to database**, paste Markdown (contact details, work history,
+anything forms ask for) and press **Save**. The panel shows the new file name, for example
+`Saved as contact-details.md`. Files are in `ai-extension/server/knowledge/`; you can read, edit or
+delete them there (remove a deleted file's line from `index.md` too).
+
+**2. Open the form and click Fill form.** The page is sent to the agent, which finds the questions.
+
+**3. Answer in the chat, one question at a time.**
+
+| The panel says | You can |
+|---|---|
+| `Proposed answer: …` | press **Fill in** (or type `ok`), type a different answer, or **Skip** |
+| `I couldn't find an answer` | type the answer, or **Skip** |
+
+A typed answer is filled in and saved to the database, so it is proposed next time. **Stop** ends the
+session. For questions with options, type one of them (several, separated by commas, for checkboxes).
+
+**4. Review the form and submit it yourself.** The extension never submits.
+
+Fields that already have a value, and hidden, password and file fields, are left alone. Forms inside
+iframes and custom drop-down widgets are not supported. After reloading the page or going to the next
+step of a form, click **Fill form** again.
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant P as Side panel
+    participant T as Active tab
+    participant S as ai-extension/server
+    participant D as knowledge/
+    U->>P: Fill form
+    P->>T: tag fields, read trimmed HTML
+    P->>S: POST /api/forms/analyze
+    S->>D: read index.md and the files it points to
+    S-->>P: questions and proposed answers
+    loop each question
+        P-->>U: question (and proposed answer)
+        U->>P: confirm, type an answer, or skip
+        P->>T: fill the field
+        opt typed answer
+            P->>S: POST /api/knowledge
+            S->>D: new file + line in index.md
+        end
+    end
+```
+
 ## Using the WhatsApp bot
 
 Requires the `docker-compose-whatsap.yml` stack running (`docker compose -f

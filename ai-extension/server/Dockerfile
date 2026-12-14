@@ -42,10 +42,11 @@ RUN pnpm install --frozen-lockfile
 COPY ai-extension/server/ .
 
 # Non-root container user — this server has file/bash tool access (see
-# CLAUDE.md's Security note), so it shouldn't also run as root.
-RUN groupadd --system ai-extension && useradd --system --gid ai-extension --home-dir /app ai-extension && \
-    chown -R ai-extension:ai-extension /app
-USER ai-extension
+# CLAUDE.md's Security note), so it shouldn't also run as root. "node" is the
+# base image's uid 1000: the text database is a bind mount (./knowledge on the
+# host), which must be writable by the user that owns it there.
+RUN mkdir -p knowledge && chown -R node:node /app
+USER node
 
 ENV NODE_ENV=production
 EXPOSE 4100

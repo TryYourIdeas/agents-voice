@@ -300,6 +300,18 @@ without an `nvidia-container-toolkit` runtime).
 
 ### `ai-extension/server` (`.env`)
 
+**Text database ("Fill form").** In Docker, `./ai-extension/server/knowledge` on the host is mounted at
+`/app/knowledge`. It holds personal data and is excluded from git and from the image. The container
+runs as uid 1000; if your user has another uid, give that uid write access to the folder.
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `KNOWLEDGE_DIR` | `./knowledge` | Directory of the database (`index.md` + one file per note) |
+| `MAX_FORM_HTML_CHARS` | `60000` | Page HTML beyond this is not sent to the model |
+| `MAX_KNOWLEDGE_CHARS` | `40000` | Database text given to the model per form |
+| `NUXT_ADD_DEBUG_LOGS` | — | `true` logs the model's replies (they can contain your data) |
+
+
 | Env var | Default | Purpose |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | — (required) | Anthropic API key for the chat agent |

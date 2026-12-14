@@ -9,7 +9,9 @@ if (!extensionId) {
 const port = process.env.PORT ? Number(process.env.PORT) : 4100;
 const maxContextChars = process.env.MAX_CONTEXT_CHARS ? Number(process.env.MAX_CONTEXT_CHARS) : 20000;
 
-const app = createApp({ extensionId, maxContextChars });
+const maxFormHtmlChars = Number(process.env.MAX_FORM_HTML_CHARS) || undefined;
+
+const app = createApp({ extensionId, maxContextChars, maxFormHtmlChars });
 app.listen(port, () => {
     console.log(`[ai-extension] server listening on http://localhost:${port}`);
 });
