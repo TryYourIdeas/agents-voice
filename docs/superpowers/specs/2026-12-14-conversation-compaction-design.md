@@ -79,8 +79,9 @@ who each person is (the user, or someone the user mentions) and never to guess t
 
 ### Saving facts right away
 
-Short chats never reach compaction, so the memory instructions tell every agent to add the user's name and who
-people are to `user-facts.md` as soon as the user says it.
+Short chats never reach compaction, so every agent has an append-only `remember_user_fact` tool and is told to use
+it for the user's name and who people are as soon as the user says it. Saved user facts are not put in the prompt
+of group chats (others read the reply) or of scheduled runs (no known chat).
 
 ### Running it
 

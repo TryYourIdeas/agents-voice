@@ -45,7 +45,7 @@ describe("saved memory in the system prompt", () => {
     });
     it("tells agents to save names at once", async () => {
         const prompt = await systemPrompt(coach, `device:${DEVICE}:agent:pitch-coach:1@lid`);
-        expect(prompt).toContain(`devices/${DEVICE}/memory/user-facts.md`);
+        expect(prompt).toContain("remember_user_fact");
         expect(prompt).toMatch(/never guess the user's name/i);
     });
     it("keeps personal facts out of group chats", async () => {
@@ -53,8 +53,34 @@ describe("saved memory in the system prompt", () => {
         saveExtraction(key("9@g.us"), { userFacts: [], notes: ["group note"] });
         const prompt = await systemPrompt(coach, `device:${DEVICE}:agent:pitch-coach:9@g.us`);
         expect(prompt).not.toContain("Name: Juan");
-        expect(prompt).not.toContain("user-facts.md`");
+        expect(prompt).not.toContain("## Names and people");
         expect(prompt).toContain("group note");
+    });
+});
+
+// The file tools overwrite, so names are saved with an append-only tool instead.
+describe("remember_user_fact", () => {
+    async function remember(build: (o: any) => any, thread: string) {
+        const model = fakeModel()
+            .respondWithTools([{ id: "r1", name: "remember_user_fact", args: { fact: "Humberto is the user's manager" } }])
+            .respond(new AIMessage("ok"));
+        const agent = build({ model, checkpointer: new MemorySaver() });
+        const r = await agent.invoke({ messages: [new HumanMessage("hi")] }, { configurable: { thread_id: thread } });
+        return String(r.messages.find((m: any) => m.getType() === "tool")?.content);
+    }
+    const mail = (o: any) => buildNamedAgent(DEVICE, "mail", o); // has no file-writing tool
+
+    it("appends to the saved facts, also for an agent without file tools", async () => {
+        saveExtraction(key("1@lid"), saved);
+        await remember(mail, `device:${DEVICE}:agent:mail:1@lid`);
+        const facts = readMemory(key("1@lid")).userFacts;
+        expect(facts).toContain("Name: Juan");
+        expect(facts).toContain("Humberto is the user's manager");
+    });
+    it("saves nothing from a group chat and says so", async () => {
+        const out = await remember(coach, `device:${DEVICE}:agent:pitch-coach:9@g.us`);
+        expect(out).toMatch(/not saved/i);
+        expect(readMemory(key("9@g.us")).userFacts).toBe("");
     });
 });
 

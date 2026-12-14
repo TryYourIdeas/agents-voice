@@ -17,3 +17,13 @@
 - **Description:** logs keep `[image …]` placeholders, never the media, so a replay of a turn that carried an image or a voice note only sees text.
 - **Value:** faithful replays of vision/voice turns.
 - **If not done:** such replays answer a different (text-only) question; compare them with care.
+
+## Conversation compaction follow-ups (2026-12-14)
+
+| Task | Value | Consequence of not doing it |
+| --- | --- | --- |
+| Shorten the 10-minute extraction timeout and back off after repeated failures | Chats are not held up by a failing model | A hung or unreadable model call delays that chat's next message, again after every reply |
+| Cap or tidy `user-facts.md` | Keeps the prompt small and free of contradictions | The file is added to every direct-chat prompt and only grows |
+| Check `CONVERSATION_COMPACTION_STRATEGY` at startup | A typo is seen at once | It only shows as an error in the log after each reply, and nothing is compacted |
+| Put a temporary folder behind the compaction tests that write to `whatsap/devices/compaction-it` | Tests never touch the private data folder | A killed test run leaves a test device folder behind |
+| Note in `docs/agent-logs.md` that turn durations include waiting for compaction | Log analysis is not misread | Slow turns look like slow models |

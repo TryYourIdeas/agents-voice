@@ -204,7 +204,7 @@ matters from the oldest ones and removes them. This runs after your reply, so yo
 in that chat waits if it is still running. If saving fails, nothing is removed. Saved files, which survive restarts:
 
 - `devices/<device>/memory/user-facts.md`: your name, preferences and who the people you mention are. Read by every
-  agent, except in group chats and scheduled tasks. Agents also write it as soon as you say a name.
+  agent, except in group chats and scheduled tasks. Agents also add to it as soon as you say a name.
 - `devices/<device>/memory/conversations/<agent>-<chat>.md`: what happened in that conversation (capped at 8,000
   characters, oldest lines dropped).
 

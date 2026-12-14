@@ -59,6 +59,24 @@ describe("extract-notes", () => {
     });
 });
 
+describe("extract-notes with a small model's answers", () => {
+    it("keeps items returned as objects instead of dropping them", async () => {
+        const { result } = extract('{"userFacts":[{"fact":"Name is Juan"}],"notes":[{"topic":"pitch v1","score":3}]}');
+        expect(await result).toEqual({ userFacts: ["Name is Juan"], notes: ["pitch v1; 3"] });
+    });
+    it("rejects an item it cannot turn into text, so nothing is removed", async () => {
+        await expect(extract('{"userFacts":[null],"notes":[]}').result).rejects.toThrow();
+        await expect(extract('{"userFacts":[],"notes":[{}]}').result).rejects.toThrow();
+    });
+    it.each([
+        'I noted {the score}.\n```json\n{"userFacts":[],"notes":["n"]}\n```',
+        '{"userFacts":[],"notes":["n"]}\nUse {} for empty.',
+        '<think>{"userFacts":["guess"],"notes":[]}</think>{"userFacts":[],"notes":["n"]}',
+    ])("finds the answer among other braces: %s", async (reply) => {
+        expect(await extract(reply).result).toEqual({ userFacts: [], notes: ["n"] });
+    });
+});
+
 describe("registry", () => {
     it("selects a registered strategy by env, and none turns it off", () => {
         registerStrategy("mine", () => ({ name: "mine", select: () => 0, extract: async () => ({ userFacts: [], notes: [] }) }));

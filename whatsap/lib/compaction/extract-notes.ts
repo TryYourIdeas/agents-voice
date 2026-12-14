@@ -42,14 +42,47 @@ function prompt(messages: BaseMessage[], userFacts: string, notes: string): stri
     ].join("\n");
 }
 
-// Local models often wrap the JSON in prose or a code fence, so take the outermost braces.
+// An item may come back as an object ({"fact": "..."}): use its values. Anything that cannot be turned into
+// text fails the whole answer, because the messages are removed once it is accepted.
+function item(v: unknown): string {
+    const values = v && typeof v === "object" ? Object.values(v) : [v];
+    const text = values.filter((x) => typeof x === "string" || typeof x === "number").join("; ").replace(/\s+/g, " ").trim();
+    if (!text) throw new Error("unreadable item in the answer");
+    return text;
+}
+
+// The {...} blocks of a reply, outermost ones only.
+function braceBlocks(text: string): string[] {
+    const blocks: string[] = [];
+    let depth = 0;
+    let start = 0;
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (quoted) {
+            if (c === "\\") i++;
+            else if (c === '"') quoted = false;
+        } else if (c === '"') quoted = depth > 0;
+        else if (c === "{" && depth++ === 0) start = i;
+        else if (c === "}" && depth > 0 && --depth === 0) blocks.push(text.slice(start, i + 1));
+    }
+    return blocks;
+}
+
+// Local models wrap the JSON in prose, thinking or a code fence, sometimes with other braces around it.
 function parse(reply: string): Extraction {
-    const json = JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1));
-    const list = (v: unknown): string[] => {
-        if (!Array.isArray(v)) throw new Error("expected a list");
-        return v.filter((x): x is string => typeof x === "string").map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
-    };
-    return { userFacts: list(json.userFacts), notes: list(json.notes) };
+    for (const block of braceBlocks(reply.replace(/<think>[\s\S]*?<\/think>/g, ""))) {
+        let json: any;
+        try {
+            json = JSON.parse(block);
+        } catch {
+            continue;
+        }
+        if (Array.isArray(json.userFacts) && Array.isArray(json.notes)) {
+            return { userFacts: json.userFacts.map(item), notes: json.notes.map(item) };
+        }
+    }
+    throw new Error("no readable answer from the model");
 }
 
 export function createExtractNotesStrategy({ trigger = 10, count = 5 } = {}): CompactionStrategy {
