@@ -1,7 +1,8 @@
-import { createMiddleware, tool } from "langchain";
+import { createMiddleware, tool, AIMessage, ToolMessage } from "langchain";
 import { z } from "zod";
 import { listAgentHeaders, callNamedAgent } from "../named-agents.ts";
 import { parseDeviceThreadId } from "../lib/devices.ts";
+import { extractText } from "../util.ts";
 
 // Lets the default agent hand off a task to a specialized named agent
 // (agents/<name>/agent.md) instead of attempting it directly — mirrors
@@ -26,14 +27,36 @@ export function buildAgentsAddendum(headers: { name: string; description: string
         `\n\n### Routing rule\n` +
         `Before doing any work yourself, compare the user's request with each agent's description above. ` +
         `If any agent is better suited to the task, even partly, you MUST call delegate_to_agent with that agent's name ` +
-        `and a self-contained task, then relay its answer. Do this FIRST, before searching files, memory or the web.\n` +
+        `and a self-contained task. Do this FIRST, before searching files, memory or the web.\n` +
+        `- The agent's answer is sent to the user exactly as written; you do not repeat or summarize it. ` +
+        `Set needsMoreWork to true only if you must use the answer for a further step (e.g. read it aloud or pass it to another agent).\n` +
+        `- In the task, pass on the user's words and the context; do not add your own scoring criteria or answer format, ` +
+        `the specialist has its own.\n` +
         `- A request about something you have no context for (e.g. "that email", "the ACIF message", "my tasks") ` +
         `probably belongs to a specialist that owns that data: delegate instead of hunting for it in files.\n` +
         `- Specialists keep their own conversation history, so follow-up questions on a topic you delegated earlier ` +
         `should go to the same agent again.\n` +
-        `- If the request spans several agents, delegate each part separately and combine the answers.\n` +
+        `- If the request spans several agents, delegate each part separately.\n` +
         `- Only handle the request yourself when no agent's description fits.`
     );
+}
+
+const FAILED_DELEGATION = "Could not delegate";
+
+/**
+ * The specialists' answers to send as they are, or undefined when the default agent should carry on. A model asked
+ * to "relay" a long answer rewrites it and drops parts (score table rows), so when the last step was only successful
+ * delegations that need no further work, the answers become the reply without another model call.
+ */
+function answersToRelay(messages: any[]): string | undefined {
+    const step = messages.findLastIndex((m) => AIMessage.isInstance(m));
+    const calls = step === -1 ? [] : ((messages[step] as AIMessage).tool_calls ?? []);
+    if (calls.length === 0 || calls.some((c) => c.name !== "delegate_to_agent" || c.args.needsMoreWork === true)) return undefined;
+    const results = messages.slice(step + 1);
+    if (results.length !== calls.length || !results.every((m) => ToolMessage.isInstance(m))) return undefined;
+    const answers = results.map((m) => extractText((m as ToolMessage).content as any).trim());
+    if (answers.some((a) => !a || a.startsWith(FAILED_DELEGATION))) return undefined;
+    return answers.join("\n\n");
 }
 
 export type RunNamedAgent = (device: string, agentName: string, task: string, chatId: string) => Promise<string>;
@@ -52,13 +75,13 @@ export function createAgentDelegationMiddleware(runAgent: RunNamedAgent) {
                     const threadId = config?.configurable?.thread_id as string | undefined;
                     const parsed = threadId ? parseDeviceThreadId(threadId) : undefined;
                     if (!parsed) {
-                        return `Could not delegate to '${agentName}': could not determine which device this conversation belongs to.`;
+                        return `${FAILED_DELEGATION} to '${agentName}': could not determine which device this conversation belongs to.`;
                     }
                     try {
                         return await runAgent(parsed.device, agentName, task, parsed.rest);
                     } catch (err: any) {
                         const available = listAgentHeaders().map((h) => h.name).join(", ") || "(none configured)";
-                        return `Could not delegate to '${agentName}': ${err?.message || err}. Available agents: ${available}`;
+                        return `${FAILED_DELEGATION} to '${agentName}': ${err?.message || err}. Available agents: ${available}`;
                     }
                 },
                 {
@@ -67,11 +90,15 @@ export function createAgentDelegationMiddleware(runAgent: RunNamedAgent) {
                     schema: z.object({
                         agentName: z.string().describe("The name of the agent to delegate to (see Available Agents)"),
                         task: z.string().describe("The task or message to send to that agent, with enough detail for it to act without further context"),
+                        needsMoreWork: z.boolean().optional().describe("True only if you must use the answer for a further step; otherwise it is sent to the user as written"),
                     }),
                 }
             ),
         ],
         wrapModelCall: async (request, handler) => {
+            const relay = answersToRelay(request.messages);
+            if (relay !== undefined) return new AIMessage(relay);
+
             const headers = listAgentHeaders();
             if (headers.length === 0) {
                 return handler(request);
