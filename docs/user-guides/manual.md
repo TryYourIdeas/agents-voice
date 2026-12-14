@@ -321,3 +321,22 @@ sequenceDiagram
         N->>D: read-only queries
     end
 ```
+
+## Conversation memory
+
+Nothing to do: long conversations are turned into saved notes on their own. To correct something the agents know about
+you, edit `devices/<device>/memory/user-facts.md` or just tell an agent ("my name is …"). `clear session` deletes that
+chat's notes and keeps the facts about you.
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant B as Bot
+    participant A as Agent
+    participant M as Memory files
+    U->>B: message
+    B->>A: run turn
+    A-->>U: reply
+    A->>M: save facts and notes from the oldest messages
+    A->>A: remove those messages
+```

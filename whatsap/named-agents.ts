@@ -12,6 +12,9 @@ import { postQueuePromptTool, postRunPipelineTool } from "./tools/generate-posts
 import { createVisionRoutingMiddleware } from "./lib/vision-routing.ts";
 import { datetimeMiddleware } from "./middleware/datetime-middleware.ts";
 import { createMemoryMiddleware } from "./middleware/memory-middleware.ts";
+import { createConversationMemoryMiddleware } from "./middleware/conversation-memory-middleware.ts";
+import { runTurn, whenIdle } from "./lib/compaction/runner.ts";
+import { deleteConversationNotes } from "./lib/compaction/memory-store.ts";
 import { agentLogsMiddleware } from "./middleware/agent-logs-middleware.ts";
 import { fetchUrlGuardMiddleware } from "./middleware/fetch-url-guard-middleware.ts";
 import { toolBudgetMiddleware } from "./middleware/tool-budget-middleware.ts";
@@ -152,6 +155,7 @@ export function buildNamedAgent(deviceName: string, agentName: string, o: AgentO
         middleware: [
             createSkillMiddleware("./skills", { extraDirs: [agentSkillsDir], allowedSkills: header.allowedSkills }),
             createMemoryMiddleware(`devices/${deviceName}/memory`),
+            ...(o.replay ? [] : [createConversationMemoryMiddleware()]),
             datetimeMiddleware,
             ...(o.replay ? [] : [visionRoutingMiddleware, thinkingNoticeMiddleware]),
             logModelCallMiddleware,
@@ -182,9 +186,10 @@ export function callNamedAgent(
     localThreadId: string,
     opts?: { recursionLimit?: number }
 ): Promise<string> {
+    const threadId = `device:${deviceName}:agent:${agentName}:${localThreadId}`;
     return loggedTurn(
-        { device: deviceName, chatId: localThreadId, threadId: `device:${deviceName}:agent:${agentName}:${localThreadId}`, agent: agentName, model: process.env.ANTHROPIC_MODEL, reasoningModel: reasoningModelName(), userMessage: message },
-        () => runNamedAgent(deviceName, agentName, message, localThreadId, opts),
+        { device: deviceName, chatId: localThreadId, threadId, agent: agentName, model: process.env.ANTHROPIC_MODEL, reasoningModel: reasoningModelName(), userMessage: message },
+        () => runTurn(threadId, () => getNamedAgent(deviceName, agentName), model, () => runNamedAgent(deviceName, agentName, message, localThreadId, opts)),
         RECURSION_LIMIT_REPLY
     );
 }
@@ -226,8 +231,13 @@ async function runNamedAgent(
 // threads elsewhere (chatId in bot.ts) — see callNamedAgent's thread_id
 // above and agent.ts's callAgent for the corresponding default-agent thread.
 export async function clearSession(deviceName: string, localChatId: string): Promise<void> {
-    await sharedCheckpointer.deleteThread(`device:${deviceName}:${localChatId}`);
-    for (const agentName of listAvailableAgents()) {
-        await sharedCheckpointer.deleteThread(`device:${deviceName}:agent:${agentName}:${localChatId}`);
+    const agents = listAvailableAgents();
+    const threads = [`device:${deviceName}:${localChatId}`, ...agents.map((a) => `device:${deviceName}:agent:${a}:${localChatId}`)];
+    // Default thread first: a specialist it called is compacted only once its turn is done. A compaction
+    // still running would otherwise write the notes back after they are deleted.
+    for (const thread of threads) {
+        await whenIdle(thread);
+        await sharedCheckpointer.deleteThread(thread);
     }
+    deleteConversationNotes(deviceName, localChatId, ["default", ...agents]);
 }

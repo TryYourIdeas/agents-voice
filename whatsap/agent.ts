@@ -8,6 +8,8 @@ import { model, visionModel, sharedTools, sharedCheckpointer } from "./shared.ts
 import { createVisionRoutingMiddleware } from "./lib/vision-routing.ts";
 import { datetimeMiddleware } from "./middleware/datetime-middleware.ts";
 import { createMemoryMiddleware } from "./middleware/memory-middleware.ts";
+import { createConversationMemoryMiddleware } from "./middleware/conversation-memory-middleware.ts";
+import { runTurn } from "./lib/compaction/runner.ts";
 import { agentDelegationMiddleware, createAgentDelegationMiddleware } from "./middleware/agent-delegation-middleware.ts";
 import { agentLogsMiddleware } from "./middleware/agent-logs-middleware.ts";
 import { fetchUrlGuardMiddleware } from "./middleware/fetch-url-guard-middleware.ts";
@@ -47,6 +49,7 @@ export function buildDefaultAgent(deviceName: string, o: AgentOverrides = {}): R
         middleware: [
             skillMiddleware,
             createMemoryMiddleware(`devices/${deviceName}/memory`),
+            ...(o.replay ? [] : [createConversationMemoryMiddleware()]),
             datetimeMiddleware,
             ...(o.replay ? (o.delegate ? [createAgentDelegationMiddleware(o.delegate)] : []) : [agentDelegationMiddleware, visionRoutingMiddleware, thinkingNoticeMiddleware]),
             logModelCallMiddleware,
@@ -70,9 +73,10 @@ function getDefaultAgent(deviceName: string): ReturnType<typeof createAgent> {
 }
 
 export function callAgent(deviceName: string, content: MessageContent, localThreadId: string, opts?: { recursionLimit?: number }): Promise<string> {
+    const threadId = `device:${deviceName}:${localThreadId}`;
     return loggedTurn(
-        { device: deviceName, chatId: localThreadId, threadId: `device:${deviceName}:${localThreadId}`, agent: "default", model: process.env.ANTHROPIC_MODEL, reasoningModel: reasoningModelName(), userMessage: content },
-        () => runDefaultAgent(deviceName, content, localThreadId, opts),
+        { device: deviceName, chatId: localThreadId, threadId, agent: "default", model: process.env.ANTHROPIC_MODEL, reasoningModel: reasoningModelName(), userMessage: content },
+        () => runTurn(threadId, () => getDefaultAgent(deviceName), model, () => runDefaultAgent(deviceName, content, localThreadId, opts)),
         RECURSION_LIMIT_REPLY
     );
 }
