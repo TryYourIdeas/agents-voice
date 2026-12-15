@@ -60,22 +60,24 @@ async function defaultBuildAgent({ agentName, device, config, sandbox }: Paramet
         maxTokens: process.env.MAX_TOKENS ? Number(process.env.MAX_TOKENS) : undefined,
         streaming: true,
     });
-    const tools = createReplayTools(sandbox, {
-        webSearch: createReplayWebSearch(sandbox) as any,
-        fetchUrl: fetchUrlTool as any,
-        getCurrentDatetime: getCurrentDatetimeTool as any,
-        listAvailableAgents: named.listAvailableAgentsTool as any,
-    });
-    const checkpointer = new MemorySaver();
-    const o = { model, tools, checkpointer, replay: true };
-    if (agentName !== "default") return named.buildNamedAgent(device, agentName, o);
-    // The default agent may delegate to named agents: they run with the same replay model, their own prompt
-    // and allowed tools, over the same mock tools and sandbox, logged as child turns of the replay.
+    // Named agents run with the same replay model, their own prompt and allowed tools, over the same mock tools and
+    // sandbox, logged as child turns of the replay. The default agent reaches them with delegate_to_agent; the
+    // story-builder reaches the story-coach with consult_story_coach. `o` is read only when a call happens.
     const delegate = createReplayDelegate({
         reasoningModel: config.model,
         buildAgent: async (name) => named.buildNamedAgent(device, name, o),
         invoke: (ctx) => invokeAgent(ctx.agent, ctx.message, ctx.threadId),
     });
+    const tools = createReplayTools(sandbox, {
+        webSearch: createReplayWebSearch(sandbox) as any,
+        fetchUrl: fetchUrlTool as any,
+        getCurrentDatetime: getCurrentDatetimeTool as any,
+        listAvailableAgents: named.listAvailableAgentsTool as any,
+        consultStoryCoach: named.createConsultStoryCoachTool(delegate) as any,
+    });
+    const checkpointer = new MemorySaver();
+    const o = { model, tools, checkpointer, replay: true };
+    if (agentName !== "default") return named.buildNamedAgent(device, agentName, o);
     return agent.buildDefaultAgent(device, { ...o, delegate });
 }
 

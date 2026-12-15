@@ -119,6 +119,9 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
   tools, and skills:
   - `math-coach` — Socratic math tutor (guides toward the answer instead of stating it).
   - `story-coach` — storytelling coach for practicing/improving personal stories.
+  - `story-builder` — writes a story from a theme or a description, has the `story-coach` review it (up to
+    three reviews, stopping at a score of 8), revises it, and saves the final story in the device's `stories/`
+    folder as `stories/<title>-<date>.md`. Reach it with `@ai @agent story-builder <theme or description>`.
   - `enem-essay-coach` — argumentative-essay coach that scores essays with the official ENEM criteria
     (five competencies, six levels each, 0–1000, zero-score checks) and gives concrete feedback;
     can also propose practice themes. Reach it with `@ai @agent enem-essay-coach <essay or request>`.

@@ -1,5 +1,16 @@
 # Changes
 
+## 2026-12-15 — New `story-builder` agent
+
+- `whatsap/agents/story-builder/`: writes a story from a theme or description, sends each draft to the `story-coach`
+  (new named-agent-only tool `consult_story_coach`, review mode: no practice session, no progress-file changes),
+  revises, and saves the final story as `stories/<title>-<date>.md` in the device folder (never overwriting).
+  At most three reviews; stops once the coach scores 8 or more.
+- Reach it with `@ai @agent story-builder <theme>` or by asking the default agent to write a story.
+- In replays the coach runs too, with the replay model and the sandbox's tools (like delegation), so the whole process
+  can be evaluated with another model. Only tools that change something are mocked.
+- Rebuild/restart `whatsap`.
+
 ## 2026-12-14 — The side panel chats with the WhatsApp agent
 
 - Chat is answered by the bot's agent: same model, skills, memory and specialists. From the browser it can only

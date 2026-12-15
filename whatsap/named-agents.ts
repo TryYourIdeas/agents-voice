@@ -22,6 +22,7 @@ import { toolBudgetMiddleware } from "./middleware/tool-budget-middleware.ts";
 import { toolErrorMiddleware } from "./middleware/tool-error-middleware.ts";
 import type { AgentOverrides } from "./lib/agent-overrides.ts";
 import { loggedTurn, reasoningModelName } from "./lib/agent-logs.ts";
+import { resolveThreadChat } from "./lib/thread-chat.ts";
 import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
 import {
     createSkillMiddleware,
@@ -116,10 +117,50 @@ export const listAvailableAgentsTool = tool(
     }
 );
 
+// The story-builder's way to have its draft reviewed. Named agents cannot delegate (no delegation middleware, so
+// agents never chain into loops), so this tool is the one controlled exception: it can only reach story-coach,
+// and story-coach has no such tool itself. The coach is told it is in review mode so it gives its feedback at
+// once instead of starting a practice session or asking the user for a story.
+export const STORY_REVIEW_INSTRUCTIONS =
+    "REVIEW MODE: another agent (the story-builder) wrote the story below, not the user. Do not start a practice session, " +
+    "do not ask anyone to tell or retell a story, and do not read or write your progress file. Evaluate the story with your " +
+    "Story Evaluation Framework and answer with the score table, What Worked, Biggest Opportunity and How To Improve It " +
+    "(concrete rewrites the author can apply). Skip 'Try This'.\n\n";
+
+export type RunAgent = (device: string, agentName: string, message: string, chatId: string) => Promise<string>;
+
+// The agent runner is injected: a real run uses callNamedAgent, a replay uses its own runner (lib/replay/delegate.ts)
+// so the coach runs with the replay model and the sandbox's tools, like the rest of the replayed process.
+export function createConsultStoryCoachTool(runAgent: RunAgent) {
+    return tool(
+    async ({ story, focus }, config) => {
+        const chat = resolveThreadChat(config?.configurable?.thread_id as string | undefined);
+        if ("error" in chat) return `Could not consult the story-coach: no chat context (${chat.error}).`;
+        const message = STORY_REVIEW_INSTRUCTIONS + (focus ? `Focus of this review: ${focus}\n\n` : "") + `--- STORY ---\n${story}`;
+        try {
+            // one review thread per chat, so the coach remembers its earlier feedback when it sees a revision
+            return await runAgent(chat.device, "story-coach", message, `${chat.chatId}:story-review`);
+        } catch (err: any) {
+            return `Could not consult the story-coach: ${err?.message || err}`;
+        }
+    },
+    {
+        name: "consult_story_coach",
+        description: "Send a story draft to the story-coach agent for review and get back its score, strengths and concrete improvements. Send the complete story text each time, including after a revision.",
+        schema: z.object({
+            story: z.string().describe("The complete story text to review"),
+            focus: z.string().optional().describe("Optional: what to look at, e.g. the changes made since the last review"),
+        }),
+    }
+    );
+}
+
+export const consultStoryCoachTool = createConsultStoryCoachTool((device, agentName, message, chatId) => callNamedAgent(device, agentName, message, chatId));
+
 // Tools only named agents may use (never the default agent): the Yahoo mail
 // tools are reachable only through the `mail` agent, which the default agent
 // can still delegate to.
-const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool];
+const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool, consultStoryCoachTool];
 
 // Keyed by `${deviceName}:${agentName}` — one instance per device per agent.
 const namedAgents = new Map<string, ReturnType<typeof createAgent>>();
