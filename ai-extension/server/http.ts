@@ -3,7 +3,8 @@ import cors from "cors";
 import { z } from "zod";
 import { callAgent } from "./agent.ts";
 import { formatContext, type PageContext } from "./context.ts";
-import { addToKnowledge, analyzeForm, fieldSchema, type AskModel } from "./forms.ts";
+import { addToKnowledge, analyzeForm, fieldSchema, type AskModel, type Question } from "./forms.ts";
+import { logExchange } from "./chat-log.ts";
 import { createKnowledgeBase, type KnowledgeBase } from "./knowledge.ts";
 import { askModel } from "./model.ts";
 
@@ -24,9 +25,21 @@ const formRequestSchema = z.object({
     title: z.string(),
     html: z.string(),
     fields: z.array(fieldSchema).min(1),
+    threadId: z.string().optional(),
 });
 
-const knowledgeRequestSchema = z.object({ text: z.string().trim().min(1) });
+/** What the log shows as the answer to "Fill form". */
+const summarise = (questions: Question[]) =>
+    questions.map((q) => `${q.question} → ${q.answer?.join(", ") ?? "(no answer found)"}`).join("\n") ||
+    "No form questions found.";
+
+const knowledgeRequestSchema = z.object({ text: z.string().trim().min(1), threadId: z.string().optional() });
+
+const chatLogRequestSchema = z.object({
+    threadId: z.string().min(1),
+    userMessage: z.string().min(1),
+    reply: z.string(),
+});
 
 export interface AppConfig {
     extensionId: string;
@@ -88,9 +101,11 @@ export function createApp({
         const { message, threadId, context } = parsed.data;
         const formatted = formatContext(context as PageContext | undefined, maxContextChars);
         const fullMessage = formatted ? `${formatted}\n\n${message}` : message;
+        // The log lists turns by their first characters, so what the user typed goes first.
+        const logged = formatted ? `${message}\n\n${formatted}` : message;
 
         try {
-            const reply = await callAgent(fullMessage, threadId);
+            const reply = await logExchange(threadId, logged, () => callAgent(fullMessage, threadId));
             res.json({ reply });
         } catch (error) {
             console.error("[ai-extension] agent call failed:", error);
@@ -108,7 +123,12 @@ export function createApp({
         const truncated = parsed.data.html.length > maxFormHtmlChars;
         const page = { ...parsed.data, html: parsed.data.html.slice(0, maxFormHtmlChars) };
         try {
-            res.json({ questions: await analyzeForm(ask, knowledge, page), truncated });
+            let questions: Question[] = [];
+            await logExchange(page.threadId, `Fill form: ${page.title} (${page.url})`, async () => {
+                questions = await analyzeForm(ask, knowledge, page);
+                return summarise(questions);
+            });
+            res.json({ questions, truncated });
         } catch (error) {
             console.error(`[ai-extension] form analysis failed for ${page.url}:`, error);
             res.status(500).json({ error: describeAgentError(error, "Could not read the form") });
@@ -122,11 +142,29 @@ export function createApp({
             return;
         }
         try {
-            res.json(await addToKnowledge(ask, knowledge, parsed.data.text));
+            const { text, threadId } = parsed.data;
+            let saved = { path: "", description: "" };
+            await logExchange(threadId, `Add to database:\n${text}`, async () => {
+                saved = await addToKnowledge(ask, knowledge, text);
+                return `Saved as ${saved.path}`;
+            });
+            res.json(saved);
         } catch (error) {
             console.error("[ai-extension] saving to the database failed:", error);
             res.status(500).json({ error: "Could not save to the database" });
         }
+    });
+
+    // Exchanges the panel handles itself (confirming or skipping a form answer).
+    app.post("/api/chat/log", async (req, res) => {
+        const parsed = chatLogRequestSchema.safeParse(req.body);
+        if (!parsed.success) {
+            res.status(400).json({ error: parsed.error.message });
+            return;
+        }
+        const { threadId, userMessage, reply } = parsed.data;
+        await logExchange(threadId, userMessage, async () => reply);
+        res.status(204).end();
     });
 
     app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

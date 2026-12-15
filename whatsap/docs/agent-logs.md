@@ -2,9 +2,16 @@
 
 Every user message an agent handles, each model response, each tool execution and the final reply are stored in
 `logs/agent-logs.db` (repo root `whatsap-agent/logs/`; in Docker `./logs` is mounted at `/data/logs`).
-Purpose: analyse agent answers and improve the agents later. Written by `lib/agent-logs.ts`
+Purpose: analyse agent answers and improve the agents later. Written by `lib/langchain-agent-kit/src/agent-logs.ts` (re-exported by `lib/agent-logs.ts`)
 (`loggedTurn` around `callAgent`/`callNamedAgent`) and `middleware/agent-logs-middleware.ts`
 (attached to the default agent and every named agent). Logging failures never affect the agent.
+
+**Two writers:** the browser extension's server (`ai-extension/server`) records its exchanges in the same
+database with `agent = 'ai-extension'`, `chat_id = 'side-panel'` and no `device` (so they cannot be replayed).
+Both use `lib/langchain-agent-kit/src/agent-logs.ts`. The bot runs as root and the extension server as
+uid 1000: on startup the bot gives the database files to the owner of `logs/`, and the extension server
+logs nothing (it prints a warning) while it has no write access. So start the rebuilt `whatsap` once, or run
+`sudo chown <your user> logs/agent-logs.db*`.
 
 **Privacy:** contains private chat and email content. `logs/` is git-ignored; do not share the file.
 

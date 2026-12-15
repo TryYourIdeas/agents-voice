@@ -11,7 +11,7 @@ export interface ChatMessage {
 // One threadId per side-panel session — generated once, kept for the whole
 // session so the server's MemorySaver checkpointer sees a continuous
 // conversation (see ai-extension/server/agent.ts).
-const threadId = crypto.randomUUID();
+export const threadId = crypto.randomUUID();
 
 export function useChat(serverUrl: string) {
     const messages = ref<ChatMessage[]>([]);

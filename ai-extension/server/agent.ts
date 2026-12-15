@@ -11,7 +11,7 @@ import { createDirectoryTool } from "./tools/create-directory.tool.ts";
 import { executeBashTool } from "./tools/execute-bash.tool.ts";
 import { webSearchTool } from "./tools/web-search.tool.ts";
 import { createChatModel, extractText } from "./model.ts";
-import { createSkillMiddleware, createLogModelCallMiddleware } from "langchain-agent-kit";
+import { agentLogsMiddleware, createSkillMiddleware, createLogModelCallMiddleware } from "langchain-agent-kit";
 
 const model = createChatModel();
 
@@ -25,7 +25,7 @@ const agent = createAgent({
     tools: [readFileTool, writeFileTool, listDirectoryTool, createDirectoryTool, executeBashTool, webSearchTool],
     checkpointer,
     systemPrompt: new SystemMessage(systemPrompt),
-    middleware: [skillMiddleware, logModelCallMiddleware],
+    middleware: [skillMiddleware, logModelCallMiddleware, agentLogsMiddleware],
 });
 
 // message is the user's chat text, already combined with any formatted page

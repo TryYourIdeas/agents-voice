@@ -34,8 +34,13 @@ test("side panel: fill a form, confirming and asking", async () => {
         const panel = await context.newPage();
 
         const saved: string[] = [];
+        const logged: string[] = [];
         await panel.route("http://localhost:4100/**", async (route) => {
             const body = route.request().postDataJSON();
+            if (route.request().url().endsWith("/api/chat/log")) {
+                logged.push(body.userMessage);
+                return route.fulfill({ status: 204 });
+            }
             if (route.request().url().endsWith("/api/knowledge")) {
                 saved.push(body.text);
                 return route.fulfill({ json: { path: "city.md", description: "City" } });
@@ -78,6 +83,7 @@ test("side panel: fill a form, confirming and asking", async () => {
         await expect(page.locator("#country")).toHaveValue("br");
         await expect(page.locator("#city")).toHaveValue("Florianópolis");
         await expect.poll(() => saved).toEqual(["## City\n\nFlorianópolis"]);
+        await expect.poll(() => logged).toEqual(["Fill in", "Fill in", "Fill in", "Florianópolis"]);
         await panel.screenshot({ path: "test-results/fill-form.png" });
     } finally {
         await context.close();

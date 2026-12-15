@@ -13,15 +13,21 @@ const question = (over: object) => ({
 });
 let questions: object[];
 let saved: string[];
+let logged: { userMessage: string; reply: string }[];
 
 beforeEach(() => {
     saved = [];
+    logged = [];
     vi.mocked(scanActiveForm).mockReset().mockResolvedValue({
         tabId: 7, url: "u", title: "t", html: "<input>", truncated: false,
         fields: [{ id: "f1", kind: "text", label: "Email" }],
     });
     vi.mocked(fillTabFields).mockReset().mockResolvedValue([]);
     vi.stubGlobal("fetch", vi.fn(async (url: string, init: { body: string }) => {
+        if (url.endsWith("/api/chat/log")) {
+            logged.push(JSON.parse(init.body));
+            return { ok: true, json: async () => ({}) };
+        }
         if (url.endsWith("/api/knowledge")) {
             saved.push(JSON.parse(init.body).text);
             return { ok: true, json: async () => ({ path: "note.md", description: "d" }) };
@@ -52,6 +58,7 @@ describe("Fill form", () => {
         expect(await screen.findByText(/Done: filled 1 of 1/)).toBeInTheDocument();
         expect(fillTabFields).toHaveBeenCalledWith(7, [{ fieldId: "f1", value: "a@b.c" }]);
         expect(saved).toEqual([]);
+        expect(logged).toMatchObject([{ userMessage: "Fill in", reply: expect.stringContaining("Done: filled 1 of 1") }]);
         expect(screen.queryByRole("group", { name: /form answer/i })).not.toBeInTheDocument();
     });
 

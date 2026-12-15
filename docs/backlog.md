@@ -39,3 +39,9 @@
 - **What:** list, edit and delete notes; replace an old answer instead of adding a newer file.
 - **Value:** the database stays small and free of outdated facts.
 - **Without it:** every typed answer adds a file; cleanup is manual in `ai-extension/server/knowledge/`.
+
+## Agent logs: restrict what the extension agent can read
+
+- **What:** have `ai-extension-server` send log entries to a write-only endpoint instead of mounting `logs/`.
+- **Value:** the extension agent has shell and web tools and reads untrusted pages.
+- **Without it:** a hostile page could steer that agent into reading the log of WhatsApp chats and emails.

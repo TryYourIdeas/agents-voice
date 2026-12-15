@@ -10,6 +10,10 @@ export async function postJson<T>(url: string, body: unknown): Promise<T> {
     return data as T;
 }
 
-export function saveToDatabase(serverUrl: string, text: string): Promise<{ path: string; description: string }> {
-    return postJson(`${serverUrl}/api/knowledge`, { text });
+export function saveToDatabase(
+    serverUrl: string,
+    text: string,
+    threadId: string
+): Promise<{ path: string; description: string }> {
+    return postJson(`${serverUrl}/api/knowledge`, { text, threadId });
 }

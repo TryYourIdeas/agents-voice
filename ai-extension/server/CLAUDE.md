@@ -54,6 +54,8 @@ independent-copy rationale, which still applies to those).
   HTML is untrusted.
 - `model.ts` — the model client shared by `agent.ts` and `forms.ts`. Streamed text blocks are joined
   with no separator.
+- `chat-log.ts` — records every exchange in the agent log database shared with `whatsap` (UI `/logs`),
+  through `langchain-agent-kit`. `POST /api/chat/log` takes the exchanges the panel handles itself.
 - `tools/*.tool.ts` — LangChain tools, paths resolved against this server's own working
   directory (not the whole repo).
 - `skills/*/SKILL.md` — content for the shared `createSkillMiddleware`'s (from

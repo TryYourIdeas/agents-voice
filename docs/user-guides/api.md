@@ -238,3 +238,8 @@ Both accept requests from the extension's origin only.
 ```
 
 `answer` is `null` when the database does not hold it.
+
+### `POST /api/chat/log`
+
+`{ "threadId": "...", "userMessage": "Fill in", "reply": "..." }` → `204`. Records an exchange the panel
+handled itself in the agent log.
