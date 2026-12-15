@@ -2,7 +2,8 @@
 
 A self-hosted, GPU-backed voice AI stack: text-to-speech, two speech-to-text engines, a local
 LLM server, and a Nuxt web UI tying them together. An optional, separate stack
-(`docker-compose-whatsap.yml`) bridges a LangChain/Anthropic agent to WhatsApp.
+(`docker-compose-whatsap.yml`) bridges a LangChain/Anthropic agent to WhatsApp, and the same
+agent also powers the `ai-extension` Chrome side panel.
 
 ## Architecture
 
@@ -123,6 +124,38 @@ root (see `whatsap/.env.example` for the variable shapes — `ANTHROPIC_API_KEY`
 `TAVILY_API_KEY`, etc.). First run needs an interactive terminal (or the device-linking UI at
 :3003) to scan each device's WhatsApp Web QR code. See `whatsap/README.md` and `whatsap/CLAUDE.md`
 for the full architecture and setup.
+
+## 5. Optional: the Chrome extension (`ai-extension/`)
+
+`ai-extension/` is a Chrome (MV3) extension — Vue 3 side panel — for chatting about the current
+page, critiquing selected text, and filling in web forms from a Markdown text database (each
+answer is confirmed with you before it is filled in).
+
+The side panel does **not** run its own agent. `ai-extension/server` (port 4100, published on
+`127.0.0.1` only) is a thin proxy that forwards each message to the WhatsApp bot's internal API
+(`WHATSAP_API_URL`, default `http://whatsap:4001`, Docker network only), so the panel and WhatsApp
+share the same agent, model, memory and coaches. The browser profile is restricted: read-only
+tools (files, directories, URL fetch, web search, date/time), no shell, mail or scheduling, and
+no access to the `session/` directory. Every exchange is recorded in the agent log under the
+agent `ai-extension` and is visible on the UI's `/logs` page.
+
+Because of that, the bot must be running — start it together with the proxy:
+
+```bash
+docker compose -f <your-whatsap-compose-file> up -d --build whatsap ai-extension-server
+```
+
+Then build and load the extension:
+
+```bash
+cd ai-extension/extension
+npm install && npm run build   # outputs dist/
+```
+
+Open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select
+`ai-extension/extension/dist`. If the bot is down the side panel shows a "bot is not running"
+message. See `ai-extension/CLAUDE.md`, `docs/user-guides/manual.md#ai-extension` and
+`docs/architecture/adrs/2026-12-14-extension-uses-whatsap-agent.md` for details.
 
 ## CPU-only builds (no GPU)
 
