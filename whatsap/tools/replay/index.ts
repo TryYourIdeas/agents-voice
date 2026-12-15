@@ -20,6 +20,7 @@ export interface RealReadOnlyTools {
     listAvailableAgents?: StructuredTool;
     /** calls another agent (not a modification): bound by the replay to its own agent runner, so the called agent runs in the sandbox too */
     consultStoryCoach?: StructuredTool;
+    consultPitchCoach?: StructuredTool;
 }
 
 /** Runs a sandbox file operation; a path error becomes the tool's text result, like the real tools' errors. */
@@ -231,5 +232,6 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
         real.webSearch, real.fetchUrl, real.getCurrentDatetime,
         ...(real.listAvailableAgents ? [real.listAvailableAgents] : []),
         ...(real.consultStoryCoach ? [real.consultStoryCoach] : []),
+        ...(real.consultPitchCoach ? [real.consultPitchCoach] : []),
     ] as StructuredTool[];
 }

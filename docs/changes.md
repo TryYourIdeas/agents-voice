@@ -1,5 +1,16 @@
 # Changes
 
+## 2026-12-15 — New `pitch-builder` agent
+
+- `whatsap/agents/pitch-builder/`: writes a pitch from a theme or description, sends each draft to the `pitch-coach`
+  (new named-agent-only tool `consult_pitch_coach`, review mode: no practice session, no progress-file changes),
+  revises, and saves the final pitch as `pitches/<title>-<date>.md` in the device folder (never overwriting). At most
+  three reviews; stops once the coach scores 8 or more. Facts about the business are never invented: gaps are marked
+  placeholders listed in the answer.
+- The two consult tools share one implementation; `consult_story_coach`'s text parameter is now called `text`.
+- In replays the coach runs too (replay model, sandbox tools).
+- Reach it with `@ai @agent pitch-builder <theme>`. Rebuild/restart `whatsap`.
+
 ## 2026-12-15 — New `story-builder` agent
 
 - `whatsap/agents/story-builder/`: writes a story from a theme or description, sends each draft to the `story-coach`

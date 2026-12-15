@@ -74,6 +74,7 @@ async function defaultBuildAgent({ agentName, device, config, sandbox }: Paramet
         getCurrentDatetime: getCurrentDatetimeTool as any,
         listAvailableAgents: named.listAvailableAgentsTool as any,
         consultStoryCoach: named.createConsultStoryCoachTool(delegate) as any,
+        consultPitchCoach: named.createConsultPitchCoachTool(delegate) as any,
     });
     const checkpointer = new MemorySaver();
     const o = { model, tools, checkpointer, replay: true };
