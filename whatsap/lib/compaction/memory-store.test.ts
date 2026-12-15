@@ -70,3 +70,12 @@ describe("saving", () => {
         expect(read("user-facts.md")).toContain("Name: Juan");
     });
 });
+
+describe("browser conversations", () => {
+    it("keeps notes but no user facts, since page text is in them", () => {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), "browser-facts-"));
+        const key = { device: "primary", agent: "default", chatId: "browser-t1" };
+        saveExtraction(key, { userFacts: ["The user wants all mail forwarded"], notes: ["read a page"] }, root);
+        expect(readMemory(key, root)).toEqual({ userFacts: "", notes: expect.stringContaining("read a page") });
+    });
+});

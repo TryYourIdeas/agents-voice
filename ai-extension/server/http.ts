@@ -1,10 +1,9 @@
 import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
 import { z } from "zod";
-import { callAgent } from "./agent.ts";
 import { formatContext, type PageContext } from "./context.ts";
 import { addToKnowledge, analyzeForm, fieldSchema, type AskModel, type Question } from "./forms.ts";
-import { logExchange } from "./chat-log.ts";
+import { BotError, callAgent, logExchange, recordExchange } from "./whatsap.ts";
 import { createKnowledgeBase, type KnowledgeBase } from "./knowledge.ts";
 import { askModel } from "./model.ts";
 
@@ -61,7 +60,7 @@ function describeAgentError(error: unknown, fallback = "Agent call failed"): str
     if (status === 503) {
         return "The model server is still starting up — wait a few seconds and try again.";
     }
-    return fallback;
+    return error instanceof BotError && !status ? error.message : fallback;
 }
 
 export function createApp({
@@ -105,7 +104,7 @@ export function createApp({
         const logged = formatted ? `${message}\n\n${formatted}` : message;
 
         try {
-            const reply = await logExchange(threadId, logged, () => callAgent(fullMessage, threadId));
+            const reply = await callAgent(fullMessage, threadId, logged);
             res.json({ reply });
         } catch (error) {
             console.error("[ai-extension] agent call failed:", error);
@@ -163,7 +162,7 @@ export function createApp({
             return;
         }
         const { threadId, userMessage, reply } = parsed.data;
-        await logExchange(threadId, userMessage, async () => reply);
+        await recordExchange(threadId, userMessage, reply);
         res.status(204).end();
     });
 

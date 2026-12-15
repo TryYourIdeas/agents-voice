@@ -1,6 +1,6 @@
 # langchain-agent-kit
 
-Shared LangChain agent building blocks for `whatsap/` and `ai-extension/server/`:
+LangChain agent building blocks used by `whatsap/`:
 frontmatter parsing (`parseFrontmatter`, `parseMetadataField`, `parseMetadataListField`),
 the skills progressive-disclosure middleware (`createSkillMiddleware`, `loadSkills`), and
 model-call logging (`createLogModelCallMiddleware`).
@@ -14,5 +14,5 @@ Run this package's own tests: `pnpm test` (from this directory).
 ## Agent log
 
 `agent-logs.ts` (`loggedTurn`, `logEvent`, `openLogsDb`) and `agentLogsMiddleware` write the SQLite log shown
-on the web UI's `/logs` page. Both `whatsap` and `ai-extension/server` use it; schema and settings are in
+on the web UI's `/logs` page. `whatsap` uses it; schema and settings are in
 `whatsap/docs/agent-logs.md`. Its tests are in `whatsap/lib/agent-logs.test.ts`.

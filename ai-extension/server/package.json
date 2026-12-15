@@ -14,12 +14,9 @@
   "dependencies": {
     "@langchain/anthropic": "^1.5.9",
     "@langchain/core": "^1.2.9",
-    "@langchain/langgraph": "^1.3.0",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^4.21.2",
-    "langchain": "^1.4.0",
-    "langchain-agent-kit": "file:../../lib/langchain-agent-kit",
     "zod": "^4.3.6"
   },
   "devDependencies": {

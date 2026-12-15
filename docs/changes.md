@@ -1,5 +1,14 @@
 # Changes
 
+## 2026-12-14 — The side panel chats with the WhatsApp agent
+
+- Chat is answered by the bot's agent: same model, skills, memory and specialists. From the browser it can only
+  read and search.
+- The extension server no longer has an agent, shell or the `logs/` folder, and port 4100 is published on this
+  computer only. The bot must be running.
+- Side panel replies no longer show images.
+- Rebuild `whatsap` and `ai-extension-server`, and the extension.
+
 ## 2026-12-14 — ai-extension exchanges appear in the agent logs
 
 - Chat messages, Fill form, form answers and Add to database are recorded in `logs/agent-logs.db` and shown

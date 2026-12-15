@@ -6,12 +6,9 @@ Purpose: analyse agent answers and improve the agents later. Written by `lib/lan
 (`loggedTurn` around `callAgent`/`callNamedAgent`) and `middleware/agent-logs-middleware.ts`
 (attached to the default agent and every named agent). Logging failures never affect the agent.
 
-**Two writers:** the browser extension's server (`ai-extension/server`) records its exchanges in the same
-database with `agent = 'ai-extension'`, `chat_id = 'side-panel'` and no `device` (so they cannot be replayed).
-Both use `lib/langchain-agent-kit/src/agent-logs.ts`. The bot runs as root and the extension server as
-uid 1000: on startup the bot gives the database files to the owner of `logs/`, and the extension server
-logs nothing (it prints a warning) while it has no write access. So start the rebuilt `whatsap` once, or run
-`sudo chown <your user> logs/agent-logs.db*`.
+**Browser side panel:** its chats run in the bot (`browser-agent.ts`) and are logged with
+`agent = 'ai-extension'`, `chat_id = 'side-panel'` and no `device` (so they cannot be replayed). The extension
+server sends its form and database exchanges to `POST /api/browser/log`.
 
 **Privacy:** contains private chat and email content. `logs/` is git-ignored; do not share the file.
 

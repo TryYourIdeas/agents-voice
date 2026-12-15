@@ -141,8 +141,9 @@ UI does not currently expose a delete button.
    page** to attach context — it appears as a chip above the input. Neither button talks
    to the server by itself; they only grab text locally.
 3. Type a message (e.g. "critically review this") and press **Send** — this is the only
-   step that sends anything to `ai-extension/server`. The agent may call its web-search
-   tool if your message needs current information, not just the attached page.
+   step that sends anything to `ai-extension/server`, which passes it to the WhatsApp bot's agent (the bot
+   must be running). It knows what the bot saved about you and can use the coaches; it can read and search,
+   but not send, schedule or save.
 4. The attached context is cleared after each send; attach again for the next message if
    needed.
 5. Replies render as Markdown (headings, lists, code blocks, links).
@@ -231,7 +232,7 @@ sequenceDiagram
 
 Open `http://localhost:3000/logs` and pick `ai-extension` in the agent filter. Each row is one exchange: a
 chat message, **Fill form**, a form answer (**Fill in**, **Skip**, **Stop** or typed text) or **Add to
-database**. Open a row for the model and tool calls. Chat rows include the page text you attached, and form
+database**. Chat rows have the model and tool calls; form and database rows show only what was said. Chat rows include the page text you attached, and form
 rows your answers. **Save as Markdown** is not logged, since nothing reaches the server. Extension turns
 cannot be replayed.
 
@@ -338,12 +339,15 @@ sequenceDiagram
     participant P as Side Panel
     participant T as Active Tab
     participant S as ai-extension/server
+    participant B as whatsap bot
 
     U->>P: Click "Use selection"
     P->>T: chrome.scripting.executeScript
     T-->>P: selected text
     U->>P: Type message, click Send
     P->>S: POST /api/chat {message, context, threadId}
+    S->>B: POST /api/browser/chat
+    B-->>S: {reply}
     S-->>P: {reply}
     P-->>U: Render reply
 ```

@@ -40,8 +40,20 @@
 - **Value:** the database stays small and free of outdated facts.
 - **Without it:** every typed answer adds a file; cleanup is manual in `ai-extension/server/knowledge/`.
 
-## Agent logs: restrict what the extension agent can read
+## Side panel: web searches can carry data out
 
-- **What:** have `ai-extension-server` send log entries to a write-only endpoint instead of mounting `logs/`.
-- **Value:** the extension agent has shell and web tools and reads untrusted pages.
-- **Without it:** a hostile page could steer that agent into reading the log of WhatsApp chats and emails.
+- **What:** ask before a web search or fetch made after private memory or files were read in the browser channel.
+- **Value:** closes the remaining way a hostile page could move something private outside.
+- **Without it:** a page could steer the agent into putting remembered facts in a search query.
+
+## Side panel: act from the browser with confirmation
+
+- **What:** let the panel schedule, send or draft mail, each confirmed in the panel.
+- **Value:** follow up on a page without switching to WhatsApp.
+- **Without it:** those are only available on WhatsApp.
+
+## Side panel: log model calls of the form steps
+
+- **What:** send the model calls of Fill form and Add to database to the bot with the log entry.
+- **Value:** wrong form answers can be analysed.
+- **Without it:** the log shows only the request and the result.

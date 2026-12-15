@@ -4,6 +4,8 @@ import DOMPurify from "dompurify";
 // html: false — raw HTML in agent text is stripped by the parser rather than
 // trusted, since it originates from an LLM response, not from us.
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
+// Replies can quote a hostile page: a remote image would send its address (and any data in it) on display.
+md.disable("image");
 
 const defaultLinkRenderer =
     md.renderer.rules.link_open ??

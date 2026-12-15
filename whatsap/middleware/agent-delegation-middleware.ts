@@ -65,7 +65,7 @@ export type RunNamedAgent = (device: string, agentName: string, task: string, ch
  * The default agent's delegate_to_agent tool + routing addendum. The runner is injected so a replay can run the
  * named agent with the replay model and mock tools (lib/replay/delegate.ts) instead of callNamedAgent's real ones.
  */
-export function createAgentDelegationMiddleware(runAgent: RunNamedAgent) {
+export function createAgentDelegationMiddleware(runAgent: RunNamedAgent, listHeaders = listAgentHeaders) {
     return createMiddleware({
         name: "agentDelegationMiddleware",
         tools: [
@@ -80,7 +80,7 @@ export function createAgentDelegationMiddleware(runAgent: RunNamedAgent) {
                     try {
                         return await runAgent(parsed.device, agentName, task, parsed.rest);
                     } catch (err: any) {
-                        const available = listAgentHeaders().map((h) => h.name).join(", ") || "(none configured)";
+                        const available = listHeaders().map((h) => h.name).join(", ") || "(none configured)";
                         return `${FAILED_DELEGATION} to '${agentName}': ${err?.message || err}. Available agents: ${available}`;
                     }
                 },
@@ -99,7 +99,7 @@ export function createAgentDelegationMiddleware(runAgent: RunNamedAgent) {
             const relay = answersToRelay(request.messages);
             if (relay !== undefined) return new AIMessage(relay);
 
-            const headers = listAgentHeaders();
+            const headers = listHeaders();
             if (headers.length === 0) {
                 return handler(request);
             }

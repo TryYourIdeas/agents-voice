@@ -11,6 +11,7 @@ import { createMemoryMiddleware } from "./middleware/memory-middleware.ts";
 import { createConversationMemoryMiddleware } from "./middleware/conversation-memory-middleware.ts";
 import { runTurn } from "./lib/compaction/runner.ts";
 import { agentDelegationMiddleware, createAgentDelegationMiddleware } from "./middleware/agent-delegation-middleware.ts";
+import { browserChannelMiddleware } from "./middleware/browser-channel-middleware.ts";
 import { agentLogsMiddleware } from "./middleware/agent-logs-middleware.ts";
 import { fetchUrlGuardMiddleware } from "./middleware/fetch-url-guard-middleware.ts";
 import { thinkingNoticeMiddleware } from "./middleware/thinking-notice-middleware.ts";
@@ -25,6 +26,7 @@ export type { AgentOverrides } from "./lib/agent-overrides.ts";
 export { listAvailableAgents, callNamedAgent, clearSession } from "./named-agents.ts";
 
 const skillMiddleware = createSkillMiddleware("./skills");
+const browserSkillMiddleware = createSkillMiddleware("./skills", { extraDirs: ["./browser/skills"] });
 const logModelCallMiddleware = createLogModelCallMiddleware({ prefix: "[Middleware]" });
 const messageTypeTraceMiddleware = createMessageTypeTraceMiddleware({ prefix: "[Middleware]" });
 const visionRoutingMiddleware = createVisionRoutingMiddleware(visionModel);
@@ -47,11 +49,15 @@ export function buildDefaultAgent(deviceName: string, o: AgentOverrides = {}): R
         // agents (see named-agents.ts) don't get it, so delegation can't chain
         // into a loop.
         middleware: [
-            skillMiddleware,
-            createMemoryMiddleware(`devices/${deviceName}/memory`),
-            ...(o.replay ? [] : [createConversationMemoryMiddleware()]),
+            o.browser ? browserSkillMiddleware : skillMiddleware,
+            createMemoryMiddleware(`devices/${deviceName}/memory`, { readOnly: o.browser }),
+            ...(o.replay ? [] : [createConversationMemoryMiddleware("devices", { readOnly: o.browser })]),
             datetimeMiddleware,
-            ...(o.replay ? (o.delegate ? [createAgentDelegationMiddleware(o.delegate)] : []) : [agentDelegationMiddleware, visionRoutingMiddleware, thinkingNoticeMiddleware]),
+            ...(o.browser
+                ? [createAgentDelegationMiddleware(o.delegate!, o.agentHeaders), browserChannelMiddleware]
+                : o.replay
+                  ? (o.delegate ? [createAgentDelegationMiddleware(o.delegate)] : [])
+                  : [agentDelegationMiddleware, visionRoutingMiddleware, thinkingNoticeMiddleware]),
             logModelCallMiddleware,
             messageTypeTraceMiddleware,
             agentLogsMiddleware,

@@ -20,9 +20,11 @@ import QRCode from "qrcode";
 import { listDeviceNames, readDevice } from "./lib/devices.ts";
 import { getDeviceStatus } from "./lib/device-status.ts";
 import { handleReplayRequest } from "./lib/replay/api.ts";
+import { handleBrowserRequest } from "./browser-api.ts";
 
 const PORT = process.env.INTERNAL_API_PORT ? Number(process.env.INTERNAL_API_PORT) : 4001;
 const DEVICE_NAME_IN_PATH_RE = /^\/api\/devices\/([a-z0-9-]+)\/qr\.png$/;
+const MAX_BROWSER_BODY_BYTES = 500_000;
 const RECONNECT_PATH_RE = /^\/api\/devices\/([a-z0-9-]+)\/reconnect$/;
 
 function listDevicesWithStatus(): { name: string; label: string; status: string }[] {
@@ -57,6 +59,23 @@ export function startInternalApi(reconnectDevice: (name: string) => Promise<bool
             const r = await handleReplayRequest(raw);
             res.writeHead(r.status, { "Content-Type": "application/json" });
             res.end(JSON.stringify(r.body));
+            return;
+        }
+
+        // The Chrome side panel, through ai-extension-server (see browser-api.ts).
+        if (req.method === "POST" && url.pathname.startsWith("/api/browser/")) {
+            const chunks: Buffer[] = [];
+            let size = 0;
+            for await (const chunk of req) {
+                size += chunk.length;
+                if (size > MAX_BROWSER_BODY_BYTES) break;
+                chunks.push(chunk);
+            }
+            const r = size > MAX_BROWSER_BODY_BYTES
+                ? { status: 413, body: { error: "Message too large" } }
+                : await handleBrowserRequest(url.pathname, Buffer.concat(chunks).toString("utf-8"));
+            res.writeHead(r.status, { "Content-Type": "application/json" });
+            res.end(r.body === undefined ? undefined : JSON.stringify(r.body));
             return;
         }
 

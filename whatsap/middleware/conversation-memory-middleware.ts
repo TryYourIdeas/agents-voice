@@ -5,7 +5,7 @@ import { parseConversation, readMemory, saveExtraction } from "../lib/compaction
 // Puts what conversation compaction saved (see lib/compaction/) back into the system prompt, and has the
 // agent save names right away, since a short chat is never compacted. Saved facts about the user are kept
 // out of group chats (other people read the reply) and scheduled runs (no known chat).
-export function createConversationMemoryMiddleware(root = "devices") {
+export function createConversationMemoryMiddleware(root = "devices", opts: { readOnly?: boolean } = {}) {
     // Append-only, unlike the file tools, which overwrite; and part of the middleware, so agents without
     // file tools have it too.
     const rememberUserFact = tool(
@@ -26,7 +26,7 @@ export function createConversationMemoryMiddleware(root = "devices") {
 
     return createMiddleware({
         name: "conversationMemoryMiddleware",
-        tools: [rememberUserFact],
+        tools: opts.readOnly ? [] : [rememberUserFact],
         wrapModelCall: async (request, handler) => {
             const threadId = (request.runtime as any)?.configurable?.thread_id as string | undefined;
             const key = threadId ? parseConversation(threadId) : undefined;
@@ -36,7 +36,7 @@ export function createConversationMemoryMiddleware(root = "devices") {
             const { userFacts, notes } = readMemory(key, root);
             let addendum = "";
             if (!group) {
-                addendum +=
+                if (!opts.readOnly) addendum +=
                     `\n\n## Names and people\n\nWhen the user says their name or who a person is, call ` +
                     `remember_user_fact at once, saying whether it is the user or someone they mention, with their ` +
                     `role. Do not edit user-facts.md with the file tools. A name that appears in a story is not the ` +

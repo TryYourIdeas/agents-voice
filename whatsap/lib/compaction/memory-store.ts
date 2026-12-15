@@ -61,8 +61,9 @@ export function saveExtraction(k: ConversationKey, e: Extraction, root = "device
     while (notes.length > NOTES_MAX_CHARS && notes.includes("\n")) notes = notes.slice(notes.indexOf("\n") + 1);
     if (notes !== saved.notes) write(notesPath(k, root), notes);
 
-    // Several people talk in a group, so "the user" is ambiguous there.
-    if (k.chatId.endsWith("@g.us") || e.userFacts.length === 0) return;
+    // Several people talk in a group, so "the user" is ambiguous there. A browser conversation carries web page
+    // text, which must not become a "fact" that other chats act on.
+    if (k.chatId.endsWith("@g.us") || k.chatId.startsWith("browser-") || e.userFacts.length === 0) return;
     const facts = append(saved.userFacts || FACTS_HEADER, e.userFacts);
     if (facts === saved.userFacts) return;
     const dir = memoryDir(root, k.device);
