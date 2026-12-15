@@ -128,6 +128,10 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
   - `pitch-coach` — pitch practice for elevator pitches (networking, job interviews, sales) and business-idea
     pitches to investors, with scored feedback, retries, and tough Q&A drills. Reach it with
     `@ai @agent pitch-coach <your pitch or request>`.
+  - `pitch-builder` — writes a pitch (elevator pitch or business-idea pitch) from a theme or description, has the
+    `pitch-coach` review it (up to three reviews, stopping at a score of 8), revises it, and saves the final pitch in
+    the device's `pitches/` folder as `pitches/<title>-<date>.md`. It never invents business facts: missing ones become
+    marked placeholders. Reach it with `@ai @agent pitch-builder <theme or description>`.
   - `system-design-coach` — plays interviewer for system design practice, with diagrams
     (via `plantuml-renderer`) and structured feedback.
   - `critical-thinking-analyst` — fact-checks claims, evaluates argument structure, flags

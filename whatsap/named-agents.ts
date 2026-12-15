@@ -129,38 +129,55 @@ export const STORY_REVIEW_INSTRUCTIONS =
 
 export type RunAgent = (device: string, agentName: string, message: string, chatId: string) => Promise<string>;
 
+// The pitch-builder's counterpart: same idea and same safeguards, aimed at pitch-coach.
+export const PITCH_REVIEW_INSTRUCTIONS =
+    "REVIEW MODE: another agent (the pitch-builder) wrote the pitch below, not the user. Do not start a practice session, " +
+    "do not ask anyone to say or redo a pitch, and do not read or write your progress file. Evaluate the pitch with your " +
+    "Pitch Evaluation Framework, for the audience and situation stated below, and answer with the score table, What Worked, " +
+    "Biggest Opportunity and How To Improve It (concrete rewrites the author can apply). Do not invent facts about the " +
+    "business in your rewrites; use placeholders. Skip 'Try This'.\n\n";
+
 // The agent runner is injected: a real run uses callNamedAgent, a replay uses its own runner (lib/replay/delegate.ts)
 // so the coach runs with the replay model and the sandbox's tools, like the rest of the replayed process.
-export function createConsultStoryCoachTool(runAgent: RunAgent) {
+function createConsultCoachTool(runAgent: RunAgent, o: { toolName: string; coach: string; noun: string; instructions: string }) {
     return tool(
-    async ({ story, focus }, config) => {
-        const chat = resolveThreadChat(config?.configurable?.thread_id as string | undefined);
-        if ("error" in chat) return `Could not consult the story-coach: no chat context (${chat.error}).`;
-        const message = STORY_REVIEW_INSTRUCTIONS + (focus ? `Focus of this review: ${focus}\n\n` : "") + `--- STORY ---\n${story}`;
-        try {
-            // one review thread per chat, so the coach remembers its earlier feedback when it sees a revision
-            return await runAgent(chat.device, "story-coach", message, `${chat.chatId}:story-review`);
-        } catch (err: any) {
-            return `Could not consult the story-coach: ${err?.message || err}`;
+        async ({ text, focus }, config) => {
+            const chat = resolveThreadChat(config?.configurable?.thread_id as string | undefined);
+            if ("error" in chat) return `Could not consult the ${o.coach}: no chat context (${chat.error}).`;
+            const message = o.instructions + (focus ? `Focus / context of this review: ${focus}\n\n` : "") + `--- ${o.noun.toUpperCase()} ---\n${text}`;
+            try {
+                // one review thread per chat, so the coach remembers its earlier feedback when it sees a revision
+                return await runAgent(chat.device, o.coach, message, `${chat.chatId}:${o.noun}-review`);
+            } catch (err: any) {
+                return `Could not consult the ${o.coach}: ${err?.message || err}`;
+            }
+        },
+        {
+            name: o.toolName,
+            description: `Send a ${o.noun} draft to the ${o.coach} agent for review and get back its score, strengths and concrete improvements. Send the complete ${o.noun} text each time, including after a revision.`,
+            schema: z.object({
+                text: z.string().describe(`The complete ${o.noun} text to review`),
+                focus: z.string().optional().describe("Optional: audience/situation, or what changed since the last review"),
+            }),
         }
-    },
-    {
-        name: "consult_story_coach",
-        description: "Send a story draft to the story-coach agent for review and get back its score, strengths and concrete improvements. Send the complete story text each time, including after a revision.",
-        schema: z.object({
-            story: z.string().describe("The complete story text to review"),
-            focus: z.string().optional().describe("Optional: what to look at, e.g. the changes made since the last review"),
-        }),
-    }
     );
 }
 
-export const consultStoryCoachTool = createConsultStoryCoachTool((device, agentName, message, chatId) => callNamedAgent(device, agentName, message, chatId));
+export function createConsultStoryCoachTool(runAgent: RunAgent) {
+    return createConsultCoachTool(runAgent, { toolName: "consult_story_coach", coach: "story-coach", noun: "story", instructions: STORY_REVIEW_INSTRUCTIONS });
+}
+export function createConsultPitchCoachTool(runAgent: RunAgent) {
+    return createConsultCoachTool(runAgent, { toolName: "consult_pitch_coach", coach: "pitch-coach", noun: "pitch", instructions: PITCH_REVIEW_INSTRUCTIONS });
+}
+
+const callAgentByName: RunAgent = (device, agentName, message, chatId) => callNamedAgent(device, agentName, message, chatId);
+export const consultStoryCoachTool = createConsultStoryCoachTool(callAgentByName);
+export const consultPitchCoachTool = createConsultPitchCoachTool(callAgentByName);
 
 // Tools only named agents may use (never the default agent): the Yahoo mail
 // tools are reachable only through the `mail` agent, which the default agent
 // can still delegate to.
-const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool, consultStoryCoachTool];
+const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool, consultStoryCoachTool, consultPitchCoachTool];
 
 // Keyed by `${deviceName}:${agentName}` — one instance per device per agent.
 const namedAgents = new Map<string, ReturnType<typeof createAgent>>();

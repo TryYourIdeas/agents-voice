@@ -45,14 +45,14 @@ describe("consult_story_coach", () => {
     });
 
     it("fails readably without a chat context", async () => {
-        const out = await consultStoryCoachTool.invoke({ story: "x" }, { configurable: {} });
+        const out = await consultStoryCoachTool.invoke({ text: "x" }, { configurable: {} });
         expect(out).toMatch(/Could not consult the story-coach/);
     });
 
     it("runs the coach through the injected runner, one review thread per chat", async () => {
         const calls: any[] = [];
         const tool = createConsultStoryCoachTool(async (...args) => (calls.push(args), "Overall: 7/10"));
-        const out = await tool.invoke({ story: "Once.", focus: "new ending" }, { configurable: { thread_id: "device:primary:agent:story-builder:chat-1" } });
+        const out = await tool.invoke({ text: "Once.", focus: "new ending" }, { configurable: { thread_id: "device:primary:agent:story-builder:chat-1" } });
         expect(out).toBe("Overall: 7/10");
         expect(calls[0].slice(0, 2)).toEqual(["primary", "story-coach"]);
         expect(calls[0][2]).toContain("REVIEW MODE");
@@ -63,6 +63,6 @@ describe("consult_story_coach", () => {
 
     it("turns a runner failure into a readable result", async () => {
         const tool = createConsultStoryCoachTool(async () => { throw new Error("boom"); });
-        expect(await tool.invoke({ story: "x" }, { configurable: { thread_id: "device:primary:c" } })).toMatch(/boom/);
+        expect(await tool.invoke({ text: "x" }, { configurable: { thread_id: "device:primary:c" } })).toMatch(/boom/);
     });
 });
