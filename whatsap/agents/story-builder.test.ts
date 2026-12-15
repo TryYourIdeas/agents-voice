@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { listAvailableAgents, readAgentHeader, consultStoryCoachTool, STORY_REVIEW_INSTRUCTIONS } from "../named-agents.ts";
+import { listAvailableAgents, readAgentHeader, consultStoryCoachTool, createConsultStoryCoachTool, STORY_REVIEW_INSTRUCTIONS } from "../named-agents.ts";
 
 describe("story-builder agent", () => {
     it("is discovered and allowed to consult the coach and save files", () => {
@@ -47,5 +47,22 @@ describe("consult_story_coach", () => {
     it("fails readably without a chat context", async () => {
         const out = await consultStoryCoachTool.invoke({ story: "x" }, { configurable: {} });
         expect(out).toMatch(/Could not consult the story-coach/);
+    });
+
+    it("runs the coach through the injected runner, one review thread per chat", async () => {
+        const calls: any[] = [];
+        const tool = createConsultStoryCoachTool(async (...args) => (calls.push(args), "Overall: 7/10"));
+        const out = await tool.invoke({ story: "Once.", focus: "new ending" }, { configurable: { thread_id: "device:primary:agent:story-builder:chat-1" } });
+        expect(out).toBe("Overall: 7/10");
+        expect(calls[0].slice(0, 2)).toEqual(["primary", "story-coach"]);
+        expect(calls[0][2]).toContain("REVIEW MODE");
+        expect(calls[0][2]).toContain("new ending");
+        expect(calls[0][2]).toContain("Once.");
+        expect(calls[0][3]).toBe("chat-1:story-review");
+    });
+
+    it("turns a runner failure into a readable result", async () => {
+        const tool = createConsultStoryCoachTool(async () => { throw new Error("boom"); });
+        expect(await tool.invoke({ story: "x" }, { configurable: { thread_id: "device:primary:c" } })).toMatch(/boom/);
     });
 });

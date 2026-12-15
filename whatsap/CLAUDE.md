@@ -61,7 +61,7 @@ the full design. Reachable via `@ai schedule <text>`, `@ai list tasks`,
 `@ai cancel task <name>`, or natural chat delegation through
 `middleware/agent-delegation-middleware.ts`.
 
-**Story builder (`agents/story-builder/`, `consult_story_coach` in `named-agents.ts`):** writes a story, has `story-coach` review it through the named-agent-only `consult_story_coach` tool (the one allowed agent-to-agent call; the coach has no such tool, so no loops), and saves it to the device's `stories/`.
+**Story builder (`agents/story-builder/`, `consult_story_coach` in `named-agents.ts`):** writes a story, has `story-coach` review it through the named-agent-only `consult_story_coach` tool (the one allowed agent-to-agent call; the coach has no such tool, so no loops; in a replay the runner is injected so the coach runs in the sandbox with the replay model — tools that only call another agent are never mocked, only tools that change something are), and saves it to the device's `stories/`.
 
 **Yahoo mail (`agents/mail/`, `lib/yahoo-mail.ts`, `lib/pending-mail.ts`, `tools/yahoo-mail.tool.ts`):** a `mail` named agent lists, finds and reads Yahoo mail (IMAP: headers-only list, one message at a time in pages) and queues drafts/replies; the three tools are named-agent-only (`namedOnlyTools` in `named-agents.ts`). The agent cannot send: `bot.ts` sends a queued draft (SMTP + copy to Sent) only when the human replies `yes` in the chat. Needs `YAHOO_EMAIL`/`YAHOO_APP_PASSWORD`. Reachable via `@ai mail <text>` or delegation. See `docs/yahoo-mail.md`.
 

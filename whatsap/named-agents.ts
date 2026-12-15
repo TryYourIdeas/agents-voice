@@ -127,14 +127,19 @@ export const STORY_REVIEW_INSTRUCTIONS =
     "Story Evaluation Framework and answer with the score table, What Worked, Biggest Opportunity and How To Improve It " +
     "(concrete rewrites the author can apply). Skip 'Try This'.\n\n";
 
-export const consultStoryCoachTool = tool(
+export type RunAgent = (device: string, agentName: string, message: string, chatId: string) => Promise<string>;
+
+// The agent runner is injected: a real run uses callNamedAgent, a replay uses its own runner (lib/replay/delegate.ts)
+// so the coach runs with the replay model and the sandbox's tools, like the rest of the replayed process.
+export function createConsultStoryCoachTool(runAgent: RunAgent) {
+    return tool(
     async ({ story, focus }, config) => {
         const chat = resolveThreadChat(config?.configurable?.thread_id as string | undefined);
         if ("error" in chat) return `Could not consult the story-coach: no chat context (${chat.error}).`;
         const message = STORY_REVIEW_INSTRUCTIONS + (focus ? `Focus of this review: ${focus}\n\n` : "") + `--- STORY ---\n${story}`;
         try {
             // one review thread per chat, so the coach remembers its earlier feedback when it sees a revision
-            return await callNamedAgent(chat.device, "story-coach", message, `${chat.chatId}:story-review`);
+            return await runAgent(chat.device, "story-coach", message, `${chat.chatId}:story-review`);
         } catch (err: any) {
             return `Could not consult the story-coach: ${err?.message || err}`;
         }
@@ -147,7 +152,10 @@ export const consultStoryCoachTool = tool(
             focus: z.string().optional().describe("Optional: what to look at, e.g. the changes made since the last review"),
         }),
     }
-);
+    );
+}
+
+export const consultStoryCoachTool = createConsultStoryCoachTool((device, agentName, message, chatId) => callNamedAgent(device, agentName, message, chatId));
 
 // Tools only named agents may use (never the default agent): the Yahoo mail
 // tools are reachable only through the `mail` agent, which the default agent

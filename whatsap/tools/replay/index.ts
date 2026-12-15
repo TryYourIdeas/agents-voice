@@ -18,6 +18,8 @@ export interface RealReadOnlyTools {
     getCurrentDatetime: StructuredTool;
     /** read-only: lists the configured named agents */
     listAvailableAgents?: StructuredTool;
+    /** calls another agent (not a modification): bound by the replay to its own agent runner, so the called agent runs in the sandbox too */
+    consultStoryCoach?: StructuredTool;
 }
 
 /** Runs a sandbox file operation; a path error becomes the tool's text result, like the real tools' errors. */
@@ -222,17 +224,12 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
     });
     const listScheduled = tool(async () => DISABLED, { name: "list_scheduled_tasks", description: "List scheduled tasks.", schema: z.object({}) });
     const cancelScheduled = tool(async () => DISABLED, { name: "cancel_scheduled_task", description: "Cancel a scheduled task.", schema: z.object({ name: z.string() }) });
-    const consultStoryCoach = tool(async () => "This action is disabled in replay: the story-coach is not available, so the story cannot be reviewed.", {
-        name: "consult_story_coach",
-        description: "Send a story draft to the story-coach agent for review.",
-        schema: z.object({ story: z.string(), focus: z.string().optional() }),
-    });
-
     return [
         readFile, writeFile, listDirectory, checkDirectoryExists, createDirectory, downloadFile, sendAudio,
         listMail, readMail, draftEmail, renderDiagram, getCurrentChat, createScheduled, listScheduled, cancelScheduled,
-        postQueuePrompt, postRunPipeline, consultStoryCoach,
+        postQueuePrompt, postRunPipeline,
         real.webSearch, real.fetchUrl, real.getCurrentDatetime,
         ...(real.listAvailableAgents ? [real.listAvailableAgents] : []),
+        ...(real.consultStoryCoach ? [real.consultStoryCoach] : []),
     ] as StructuredTool[];
 }

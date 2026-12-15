@@ -7,7 +7,8 @@
   revises, and saves the final story as `stories/<title>-<date>.md` in the device folder (never overwriting).
   At most three reviews; stops once the coach scores 8 or more.
 - Reach it with `@ai @agent story-builder <theme>` or by asking the default agent to write a story.
-- In replays the coach is not available, so a replayed story is saved as "not reviewed".
+- In replays the coach runs too, with the replay model and the sandbox's tools (like delegation), so the whole process
+  can be evaluated with another model. Only tools that change something are mocked.
 - Rebuild/restart `whatsap`.
 
 ## 2026-12-14 — The side panel chats with the WhatsApp agent
