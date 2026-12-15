@@ -84,13 +84,12 @@ A Chrome side-panel extension for chatting with an AI agent about the page you'r
   answers are asked, filled and saved to the database. The form is never submitted.
 - **Logged** — every exchange with the side panel, with its model and tool calls, appears on the web UI's
   `/logs` page under the agent `ai-extension`.
-- Chat with per-session memory (the conversation continues across turns within one side
-  panel session).
-- The agent can critically review attached text (arguments, evidence, clarity, bias) via
-  its `critique-text` skill, or answer general questions.
-- **Web search** — the agent can search the web (Tavily-backed `web_search` tool) to
-  answer questions that need current information, not just what's on the page.
-- Chat replies render as Markdown (headings, lists, code, links, etc.), not plain text.
+- **The same agent as WhatsApp** — chat uses the bot's model, skills, saved memory about you and specialists
+  (coaches, critical-thinking analyst). The conversation continues across turns within one side panel session.
+- **Read and search only** — from the browser the agent cannot send messages, use mail, schedule, run
+  commands or save files or memory, and it cannot read the WhatsApp session folder. Ask on WhatsApp for those.
+- It can critically review attached text (`critique-text` skill) and search the web (Tavily).
+- Chat replies render as Markdown (headings, lists, code, links). Images are not shown.
 
 ## WhatsApp bot (`whatsap`)
 

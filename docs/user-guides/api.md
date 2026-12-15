@@ -243,3 +243,11 @@ Both accept requests from the extension's origin only.
 
 `{ "threadId": "...", "userMessage": "Fill in", "reply": "..." }` → `204`. Records an exchange the panel
 handled itself in the agent log.
+
+## Bot internal API (`whatsap:4001`): browser side panel
+
+Reachable only inside the Docker network; `ai-extension-server` calls it.
+
+- `POST /api/browser/chat` `{ "threadId": "...", "message": "...", "loggedMessage": "..." }` → `{ "reply": "..." }`.
+  `threadId` is letters, digits and `-`. `503` while the model is loading.
+- `POST /api/browser/log` `{ "threadId": "...", "userMessage": "...", "reply": "..." }` → `204`.

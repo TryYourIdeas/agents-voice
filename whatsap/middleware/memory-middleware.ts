@@ -12,7 +12,7 @@ import path from "node:path";
 // each agent instance — see agent.ts/named-agents.ts) needs its own scoped
 // memory directory — same reasoning as skill-middleware.ts's
 // createSkillMiddleware.
-export function createMemoryMiddleware(memoryDir: string) {
+export function createMemoryMiddleware(memoryDir: string, opts: { readOnly?: boolean } = {}) {
     const indexPath = path.join(memoryDir, "index.md");
     const defaultIndex = `# Memory Index
 
@@ -38,6 +38,14 @@ without loading everything into context.
             // change mid-conversation, e.g. right after the agent just wrote to
             // it in a previous tool-call round.
             const index = readIndex();
+
+            if (opts.readOnly) {
+                const addendum =
+                    `\n\n## Memory\n\nWhat was saved in earlier sessions is in \`${memoryDir}\`; read a file listed ` +
+                    `below when it looks relevant. From here you cannot save memory.\n\n` +
+                    `Current index (${indexPath}):\n\n${index}`;
+                return handler({ ...request, systemMessage: request.systemMessage.concat(addendum) });
+            }
 
             const memoryAddendum =
                 `\n\n## Memory\n\n` +

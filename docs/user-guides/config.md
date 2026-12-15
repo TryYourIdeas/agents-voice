@@ -306,8 +306,7 @@ runs as uid 1000; if your user has another uid, give that uid write access to th
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `AGENT_LOGS_DB` | `../logs/agent-logs.db` | Log database shared with `whatsap`; Compose sets `/data/logs/agent-logs.db` |
-| `AGENT_LOGS_ENABLED` | `true` | `false` turns logging of side panel exchanges off |
+| `WHATSAP_API_URL` | `http://localhost:4001` | The bot's internal API, which answers chat and keeps the log; Compose sets `http://whatsap:4001` |
 | `KNOWLEDGE_DIR` | `./knowledge` | Directory of the database (`index.md` + one file per note) |
 | `MAX_FORM_HTML_CHARS` | `60000` | Page HTML beyond this is not sent to the model |
 | `MAX_KNOWLEDGE_CHARS` | `40000` | Database text given to the model per form |
@@ -316,29 +315,29 @@ runs as uid 1000; if your user has another uid, give that uid write access to th
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | — (required) | Anthropic API key for the chat agent |
-| `ANTHROPIC_MODEL` | — (required) | Model id, e.g. `claude-sonnet-5` |
-| `ANTHROPIC_BASE_URL` | unset (real Anthropic API) | Set to `http://localhost:5050` to point at the repo's local `llama-server` instead — same pattern as `whatsap/.env`. The Anthropic SDK reads this env var itself, so no code change is needed; pair it with placeholder `ANTHROPIC_API_KEY`/`ANTHROPIC_MODEL` values (e.g. `not-necessary`) |
-| `MAX_TOKENS` | unset (SDK default) | Caps the agent's response length; also caps `llama-server`'s own generation when pointed at it (its `-n` flag) |
-| `TAVILY_API_KEY` | — (required for `web_search`) | Backs the agent's `web_search` tool. Not validated at startup — a missing key only surfaces as an error when the tool is actually called |
+| `ANTHROPIC_API_KEY` | — (required) | API key for the form and database steps |
+| `ANTHROPIC_MODEL` | — (required) | Model for those steps. Chat uses the bot's model |
+| `ANTHROPIC_BASE_URL` | unset (real Anthropic API) | A local Anthropic-compatible server, as in `whatsap/.env` |
+| `MAX_TOKENS` | unset (SDK default) | Caps the model's response length |
 | `EXTENSION_ID` | — (required) | The loaded extension's Chrome ID — restricts CORS to `chrome-extension://<id>` |
 | `PORT` | `4100` | HTTP port the server listens on |
-| `MAX_CONTEXT_CHARS` | `20000` | Max characters of attached page/selection text sent to the agent per message; longer text is truncated with a note |
+| `MAX_CONTEXT_CHARS` | `20000` | Longer attached page/selection text is truncated with a note |
+
+**Bot settings for the side panel** (`whatsap`):
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `BROWSER_DEVICE` | `primary` | The device whose memory and files the side panel's agent reads |
 
 ### Running `ai-extension/server` in Docker
 
-`docker-compose-whatsap.yml` has an `ai-extension-server` service alongside `whatsap` and
-`llama-server`, sharing the root `.env.whatsap-llama` file (so `ANTHROPIC_BASE_URL` is
-already `http://llama-server:5050` — the Docker service DNS name, not `localhost`, since
-containers don't share a loopback interface). `EXTENSION_ID`/`PORT`/`MAX_CONTEXT_CHARS` are
-set directly in the compose file's `environment:` block instead of a `.env`. Start it with:
+The `ai-extension-server` service in the `whatsap-*` compose files starts with `whatsap`, which answers its
+chat. Port 4100 is published on `127.0.0.1` only: whoever reaches it talks to an agent that knows what the bot
+saved about you.
 
 ```bash
-docker compose -f docker-compose-whatsap.yml up -d llama-server ai-extension-server
+docker compose -f whatsap-qwen3.6-stt-tts-vision-compose.yml up -d --build whatsap ai-extension-server
 ```
-
-Published on `http://localhost:4100` on the host either way, so the extension's `fetch`
-calls need no changes between the Docker and bare-Node setups.
 
 ### `ai-extension/extension`
 

@@ -15,6 +15,7 @@ import { createMemoryMiddleware } from "./middleware/memory-middleware.ts";
 import { createConversationMemoryMiddleware } from "./middleware/conversation-memory-middleware.ts";
 import { runTurn, whenIdle } from "./lib/compaction/runner.ts";
 import { deleteConversationNotes } from "./lib/compaction/memory-store.ts";
+import { browserChannelMiddleware } from "./middleware/browser-channel-middleware.ts";
 import { agentLogsMiddleware } from "./middleware/agent-logs-middleware.ts";
 import { fetchUrlGuardMiddleware } from "./middleware/fetch-url-guard-middleware.ts";
 import { toolBudgetMiddleware } from "./middleware/tool-budget-middleware.ts";
@@ -154,10 +155,10 @@ export function buildNamedAgent(deviceName: string, agentName: string, o: AgentO
         systemPrompt: new SystemMessage(header.content),
         middleware: [
             createSkillMiddleware("./skills", { extraDirs: [agentSkillsDir], allowedSkills: header.allowedSkills }),
-            createMemoryMiddleware(`devices/${deviceName}/memory`),
-            ...(o.replay ? [] : [createConversationMemoryMiddleware()]),
+            createMemoryMiddleware(`devices/${deviceName}/memory`, { readOnly: o.browser }),
+            ...(o.replay ? [] : [createConversationMemoryMiddleware("devices", { readOnly: o.browser })]),
             datetimeMiddleware,
-            ...(o.replay ? [] : [visionRoutingMiddleware, thinkingNoticeMiddleware]),
+            ...(o.browser ? [browserChannelMiddleware] : o.replay ? [] : [visionRoutingMiddleware, thinkingNoticeMiddleware]),
             logModelCallMiddleware,
             messageTypeTraceMiddleware,
             agentLogsMiddleware,

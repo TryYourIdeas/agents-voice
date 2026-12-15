@@ -103,14 +103,16 @@ services:
       # Anthropic API key is needed to run this locally.
       - ./.env.whatsap-llama
     ports:
-      - "4100:4100"
+      # This computer only: the server answers with the bot's agent, memory included.
+      - "127.0.0.1:4100:4100"
     environment:
       # Matches ai-extension/extension/manifest.config.ts's pinned dev key's
       # derived ID — see docs/user-guides/config.md. Override both together
       # if you swap in your own manifest key.
       EXTENSION_ID: kbemgcmgfjcmpfhfcpfgfpanaommfgco
       PORT: "4100"
-      AGENT_LOGS_DB: /data/logs/agent-logs.db
+      # Chat is answered by the bot's agent; it also keeps the agent log.
+      WHATSAP_API_URL: http://whatsap:4001
       MAX_CONTEXT_CHARS: "20000"
     depends_on:
       # condition: service_healthy (not the plain list form) so this only
@@ -120,11 +122,11 @@ services:
       # Without this, an early chat request can hit that window and fail.
       llama-server:
         condition: service_healthy
+      whatsap:
+        condition: service_started
     volumes:
       # The "Fill form" text database (index.md + one Markdown file per note).
       - ./ai-extension/server/knowledge:/app/knowledge
-      # Agent log database, shared with whatsap and shown on the UI's /logs page.
-      - ./logs:/data/logs
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:4100/health"]
       interval: 30s

@@ -13,6 +13,10 @@ export interface AgentOverrides {
     tools?: StructuredTool[];
     checkpointer?: BaseCheckpointSaver;
     replay?: boolean;
+    /** the browser side panel: read-only memory, no WhatsApp notices or vision routing (see browser-agent.ts) */
+    browser?: boolean;
     /** replay only: runs a delegated named agent (see lib/replay/delegate.ts); without it the default agent cannot delegate */
     delegate?: RunNamedAgent;
+    /** browser only: the specialists offered for delegation */
+    agentHeaders?: () => { name: string; description: string }[];
 }

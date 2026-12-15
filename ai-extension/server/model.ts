@@ -1,6 +1,5 @@
 import { ChatAnthropic } from "@langchain/anthropic";
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
-import { contentToText, logEvent } from "langchain-agent-kit";
 
 export function createChatModel(): ChatAnthropic {
     if (!process.env.ANTHROPIC_MODEL) {
@@ -33,14 +32,6 @@ let model: ChatAnthropic | undefined;
 /** A single model call without tools or memory. */
 export async function askModel(system: string, user: string): Promise<string> {
     model ??= createChatModel();
-    const started = Date.now();
     const reply = await model.invoke([new SystemMessage(system), new HumanMessage(user)]);
-    logEvent({
-        kind: "model",
-        name: process.env.ANTHROPIC_MODEL,
-        content: contentToText(reply.content),
-        data: { usage: reply.usage_metadata },
-        durationMs: Date.now() - started,
-    });
     return extractText(reply.content);
 }
