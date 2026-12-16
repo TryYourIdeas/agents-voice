@@ -7,3 +7,4 @@
 - [architecture/adrs/2026-12-14-extension-form-filling.md](architecture/adrs/2026-12-14-extension-form-filling.md) — decision: the server, not the agent's tools, manages the form database
 - [superpowers/specs/2026-12-14-extension-fill-form-design.md](superpowers/specs/2026-12-14-extension-fill-form-design.md) — design of filling forms from a text database
 - [superpowers/specs/2026-11-24-log-replay-sandbox-design.md](superpowers/specs/2026-11-24-log-replay-sandbox-design.md) — design of model configurations and log replay
+- [domain/README.md](domain/README.md) — domain model (DDD): subdomain classification, glossary, context map, aggregates, open questions
