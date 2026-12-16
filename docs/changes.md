@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-15 — Domain model documented in `docs/domain/`
+
+- New `docs/domain/` (README, glossary, context map, aggregates/invariants, open questions) written with the DDD
+  skills: subdomains classified core/supporting/generic, five core contexts modelled, and the places where the code
+  does not yet express the model listed as candidates for a later refactoring. Marked UNVALIDATED (derived from code
+  and docs). Documentation only; no code changed.
+
 ## 2026-12-15 — New `pitch-builder` agent
 
 - `whatsap/agents/pitch-builder/`: writes a pitch from a theme or description, sends each draft to the `pitch-coach`

@@ -1,0 +1,109 @@
+# Domain model (core contexts)
+
+Status: **UNVALIDATED**. Invariants are those the code enforces today (cited) plus rules the docs state. `ASSUMED`
+marks anything inferred. Names use the glossary literally.
+
+## 1. Conversation
+
+**Aggregate: `Thread`** (identity: `DeviceName` + optional `AgentName` + `ChatId`, or `ScheduledRun`)
+- Invariants
+  - A thread id always carries its device prefix; the optional `agent:<name>:` namespace separates a specialist's
+    history from the default agent's in the same chat (`lib/devices.ts`, `lib/thread-chat.ts`).
+  - A scheduled run has **no current chat**: it has only the task's destination (`resolveThreadChat` → `scheduled`).
+  - `clear session` resets *every* agent's thread of that chat, and deletes that chat's conversation notes.
+- Commands: `route(message)`, `clearSession(device, chat)`.
+- Events: `ReplyRouted`, `SessionCleared`.
+
+**Value objects:** `DeviceName` (regex), `ChatId`, `AgentName` (regex `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`),
+`ThreadId` (parse/format), `MessageOwner` (shortId → AgentName).
+
+**Routing policy** (`bot.ts`, priority order, `ASSUMED` from reading the dispatch)
+1. Own voice reply echoes are ignored.
+2. A pending mail draft + `yes`/`no` → mail confirmation (before any agent).
+3. Audio from an allow-listed chat → transcribe → default agent (or the quoted message's owner).
+4. `@ai` + built-in command (`help`, `clear session`, `list …`, `save <chat> members`, `schedule`, `mail`, `@agent`).
+5. `@ai` + free text → the **owner of the quoted message** if recorded, else the default agent.
+Image/voice/text attached or quoted is added to the request.
+
+## 2. Agent Catalogue
+
+**Aggregate: `AgentDefinition`** (identity: `AgentName`; source of truth `agents/<name>/agent.md`)
+- Invariants
+  - The name is validated before touching the file system (path-traversal safe).
+  - `allowed-tools` absent = every shared tool; `[]` = none; present = exactly that subset (distinction is
+    intentional, see `parseMetadataListField`).
+  - **Named-only tools** (mail, post queue, consult) are reachable only by agents that list them.
+  - Only the default agent delegates; a named agent never does ⇒ no delegation cycles.
+  - A coach never has the `consult_*` tool ⇒ no review loops.
+- Commands: `define`, `listHeaders`, `build(device, name)` (one instance per device per agent).
+
+**Policy: `ReviewLoop`** (builder ↔ coach): ≤ 3 reviews; stop at score ≥ 8; save the best, not the last; never
+overwrite an existing saved file (`-2`, `-3`); never invent business facts (pitch).
+
+**Policies enforced by middleware** (all are domain rules expressed as middleware today):
+`FetchOnlySeenUrls` (fetch allowed only for URLs from user text or tool results), `ToolBudget` (no more tool calls
+after the budget; answer with what was found), `ToolErrorsAreReadable`, `VisionRouting` (images → vision model for
+the whole tool loop of that turn).
+
+**Browser profile** is a restriction of this aggregate: tool subset, specialists subset, read-only memory. Adding a
+tool that writes, sends or runs needs a confirmation step in the panel.
+
+## 3. Scheduled Tasks
+
+**Aggregate: `ScheduledTask`** (identity: `(DeviceName, TaskName)`; file `devices/<d>/tasks/<name>.md`)
+- Fields: `description`, `scheduleType` (`once` | `recurring`), `schedule` (ISO datetime | cron),
+  `destinationChat`, `createdByChat`, `status` (`active` | `paused`), `lastRun`.
+- Invariants
+  - Name is slugged from the description and validated (`NAME_RE`); no collision on create (`ASSUMED`: error).
+  - `once` ⇒ ISO datetime; `recurring` ⇒ valid cron (`cron-parser`).
+  - A one-off task is **archived after its single run** (reason `completed`, or `failed` if the run errors); a recurring one is archived only when cancelled.
+    "Active" ≡ "present in `tasks/`" — the archive location is the state.
+  - Recurring tasks keep **task memory** between runs; one-off tasks never touch it.
+  - A run uses a fresh isolated thread, so it cannot read a live chat's history, and receives **no user facts**.
+  - One device's failing task never blocks another device; a slow run never overlaps the next tick of its device.
+- Commands: `schedule`, `cancel`, `list`, `fire(now)`. Events: `TaskScheduled`, `TaskFired`, `TaskArchived(reason)`.
+- Policy: `IsDue(task, now, lastRun)` — pure; today embedded in `scheduler.ts` (see open questions).
+
+## 4. Outbound Mail Approval
+
+**Aggregate: `PendingDraft`** (identity: `(DeviceName, ChatId)`; in memory)
+- Invariants
+  - **The agent can only queue; only a human `yes` in the same chat sends.** Confirmation is matched by
+    `parseConfirmation` in code, never by the LLM (prompt-injection safe).
+  - One draft per chat: a new draft replaces the previous one.
+  - A draft expires after 15 minutes (`PENDING_TTL_MS`) and is lost on restart — failing safe.
+  - `no` / `cancel` discards. Anything else is not a confirmation (and the draft stays until expiry, `ASSUMED`).
+  - A sent message is also copied to the Sent folder.
+- Commands: `queue(draft)`, `confirm`, `discard`. Events: `DraftQueued`, `DraftSent`, `DraftDiscarded`,
+  `DraftExpired`.
+- Reading mail is headers-only for lists and one message at a time in pages.
+
+## 5. Memory & Compaction
+
+**Aggregates:** `UserFacts` (per device) and `ConversationNotes` (per device + agent + chat). Append-only Markdown.
+- Invariants
+  - **Save before remove**: the runner persists the extraction, then drops messages; a strategy cannot lose data.
+  - Memory is append-only; a model never rewrites it (it drops parts). Newer lines win.
+  - Notes are size-capped (`NOTES_MAX_CHARS`).
+  - User facts are **saved only from a direct chat** and **not shown in group chats or scheduled runs** (privacy).
+  - Scheduled threads are never compacted (`parseConversation` → `undefined`).
+- Port: `CompactionStrategy { select(messages): n; extract(...): Extraction }`; default `extract-notes`
+  (trigger 10, count 5, `none` disables).
+- Known limit (ADR): messages not yet compacted are lost on restart.
+
+## Supporting contexts (modelled lightly)
+
+- **Device Management.** `DeviceConfig {name, label, status}`; connection state machine
+  `pending → connected → disconnected`; QR pending timeout destroys the client and sets `disconnected`; the status
+  registry is in memory only. Pairing a new device writes `new-devices/<name>.md` (UI) and is picked up on boot.
+- **Run Observability & Replay.** `Turn`/`Event` log (SQLite, private, git-ignored). Invariant: **a replay can never
+  reach a real side effect** — mock tools only, in-memory sandbox, delegated coaches also run in the sandbox with
+  the replay model; tools that only call another agent are not mocked, tools that change something are.
+- **Browser Channel.** Restricted profile + the extension server's `Knowledge` (form-filling database), which is
+  deliberately outside the agent's tools (page HTML is untrusted).
+
+## Event catalogue (as named in this model; **not implemented as code events today**)
+
+`MessageRouted`, `SessionCleared`, `TaskScheduled`, `TaskFired`, `TaskArchived`, `DraftQueued`, `DraftSent`,
+`DraftDiscarded`, `DraftExpired`, `ConversationCompacted`, `DeviceConnected`, `DeviceDisconnected`,
+`TurnLogged`, `TurnReplayed`.
