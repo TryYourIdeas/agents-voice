@@ -98,7 +98,8 @@ services:
       # Shared with whatsap; the ANTHROPIC_* values are overridden below to use the host model server.
       - ./.env.whatsap-llama
     ports:
-      - "4100:4100"
+      # This computer only: the server answers with the bot's agent, memory included.
+      - "127.0.0.1:4100:4100"
     environment:
       ANTHROPIC_BASE_URL: ${QWEN_BASE_URL:-http://host.docker.internal:1235}
       ANTHROPIC_MODEL: ${QWEN_MODEL:-qwen/qwen4-35b-a3b}
@@ -108,9 +109,16 @@ services:
       # if you swap in your own manifest key.
       EXTENSION_ID: kbemgcmgfjcmpfhfcpfgfpanaommfgco
       PORT: "4100"
+      # Chat is answered by the bot's agent; it also keeps the agent log.
+      WHATSAP_API_URL: http://whatsap:4001
       MAX_CONTEXT_CHARS: "20000"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      # The "Fill form" text database (index.md + one Markdown file per note).
+      - ./ai-extension/server/knowledge:/app/knowledge
+    depends_on:
+      - whatsap
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:4100/health"]
       interval: 30s
