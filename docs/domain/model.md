@@ -93,6 +93,16 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 
 ## Supporting contexts (modelled lightly)
 
+- **Story Library** — PLANNED (spec: 2026-12-20-saved-stories-design.md). Aggregate `StoryCollection` (`DeviceName`, `ChatId`): saved stories and at most one
+  last graded story. Invariants: a told story keeps the user's exact words; only a reply with an overall score
+  and score table is a grade; review drafts, scheduled coaching, replays and the side panel record nothing; a
+  chat's commands reach only its own collection (not a boundary against the agent's file tools); saving never
+  overwrites; the same graded story is saved once. Commands: `recordGrade`, `saveStory`, `listStories`,
+  `readStory`, `deleteStory`.
+- **Planned changes to Conversation and Agent Catalogue** — PLANNED (spec: 2026-12-20-saved-stories-design.md): the four story commands join the built-in
+  commands of the routing policy; `story-builder` saves through the named-only tool `save_built_story`;
+  delegation to `story-coach` passes the user's original message.
+
 - **Device Management.** `DeviceConfig {name, label, status}`; connection state machine
   `pending → connected → disconnected`; QR pending timeout destroys the client and sets `disconnected`; the status
   registry is in memory only. Pairing a new device writes `new-devices/<name>.md` (UI) and is picked up on boot.
