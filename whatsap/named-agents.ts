@@ -25,6 +25,7 @@ import { loggedTurn, reasoningModelName } from "./lib/agent-logs.ts";
 import { resolveThreadChat } from "./lib/thread-chat.ts";
 import { saveBuiltStoryTool } from "./tools/save-built-piece.tool.ts";
 import { recordCoachReply } from "./lib/practice-capture.ts";
+import { practiceKindOfCoach } from "./lib/practice-rules.ts";
 import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
 import {
     createSkillMiddleware,
@@ -253,7 +254,8 @@ export async function callNamedAgent(
         () => runTurn(threadId, () => getNamedAgent(deviceName, agentName), model, () => runNamedAgent(deviceName, agentName, message, localThreadId, opts)),
         RECURSION_LIMIT_REPLY
     );
-    if (agentName === "story-coach") recordCoachReply("story", deviceName, localThreadId, message, reply, { quotedByCoach: opts?.quotedByCoach, userMessage: opts?.userMessage });
+    const practiceKind = practiceKindOfCoach(agentName);
+    if (practiceKind) recordCoachReply(practiceKind, deviceName, localThreadId, message, reply, { quotedByCoach: opts?.quotedByCoach, userMessage: opts?.userMessage });
     return reply;
 }
 

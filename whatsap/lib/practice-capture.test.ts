@@ -62,3 +62,31 @@ describe("review fixes: stale or wrong last graded story", () => {
         }
     });
 });
+
+describe("recordCoachReply for pitches", () => {
+    const pitch = Array(25).fill("pitchy").join(" ");
+    const pitchGrade = "## Pitch Score\n**Overall: 8/10** — 30-second networking pitch\n\n| Dimension | Score |\n| --- | ---: |\n| Hook / Opening | 7/10 |\n| Clarity | 8/10 |";
+    it("records the pitch, score and feedback under the pitch kind only", () => {
+        recordCoachReply("pitch", "d", "c", pitch, pitchGrade, { now, baseDir: dir });
+        expect(readLastGraded("d", "c", "pitch", dir)).toEqual({ text: pitch, score: "8", feedback: pitchGrade, source: "told", gradedAt: now.toISOString() });
+        expect(readLastGraded("d", "c", "story", dir)).toBeUndefined();
+    });
+    it("leaves the last graded story alone", () => {
+        recordCoachReply("story", "d", "c", story, grade, { baseDir: dir });
+        recordCoachReply("pitch", "d", "c", pitch, pitchGrade, { baseDir: dir });
+        expect(readLastGraded("d", "c", "story", dir)?.text).toBe(story);
+    });
+    it("notes a pitch under 20 words as not captured", () => {
+        recordCoachReply("pitch", "d", "c", Array(19).fill("short").join(" "), pitchGrade, { baseDir: dir });
+        expect(readLastGraded("d", "c", "pitch", dir)?.text).toBe("");
+    });
+    it.each(["scheduled:daily-pitch:1", "c:pitch-review"])("records nothing for thread %s", (thread) => {
+        recordCoachReply("pitch", "d", thread, pitch, pitchGrade, { baseDir: dir });
+        expect(readLastGraded("d", thread, "pitch", dir)).toBeUndefined();
+    });
+    it("is not a new grade when the same score table comes back", () => {
+        recordCoachReply("pitch", "d", "c", pitch, pitchGrade, { baseDir: dir });
+        recordCoachReply("pitch", "d", "c", Array(30).fill("why").join(" "), `Again:\n${pitchGrade}`, { baseDir: dir });
+        expect(readLastGraded("d", "c", "pitch", dir)?.text).toBe(pitch);
+    });
+});

@@ -2,6 +2,7 @@ import { createMiddleware, tool, AIMessage, ToolMessage } from "langchain";
 import { z } from "zod";
 import { listAgentHeaders, callNamedAgent } from "../named-agents.ts";
 import { parseDeviceThreadId } from "../lib/devices.ts";
+import { practiceKindOfCoach } from "../lib/practice-rules.ts";
 import { extractText } from "../util.ts";
 
 // Lets the default agent hand off a task to a specialized named agent
@@ -83,9 +84,9 @@ export function createAgentDelegationMiddleware(runAgent: RunNamedAgent, listHea
                         return `${FAILED_DELEGATION} to '${agentName}': could not determine which device this conversation belongs to.`;
                     }
                     try {
-                        // The coach grades and keeps a story word for word, so it gets the user's message as written, with
+                        // The coach grades and keeps a story or pitch word for word, so it gets the user's message as written, with
                         // the task after it for context ("grade it"). Only the user's message can be saved.
-                        const userMessage = agentName === "story-coach" ? (config?.configurable?.user_message as string | undefined) : undefined;
+                        const userMessage = practiceKindOfCoach(agentName) ? (config?.configurable?.user_message as string | undefined) : undefined;
                         const destinationChat = config?.configurable?.destination_chat as string | undefined;
                         const opts: DelegationOptions = { ...(userMessage && { userMessage }), ...(destinationChat && { destinationChat }) };
                         const input = userMessage && userMessage !== task

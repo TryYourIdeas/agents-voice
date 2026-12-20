@@ -102,6 +102,12 @@ describe("delegating to the story coach", () => {
             });
         }
     });
+    it("does the same for the pitch coach", async () => {
+        expect(await delegate("pitch-coach", { user_message: story })).toEqual({
+            input: `${story}\n\n[Context from the assistant that passed this on:]\nsummary`,
+            opts: { userMessage: story },
+        });
+    });
     it("does not repeat a task that is already the user's message", async () => {
         expect((await delegate("story-coach", { user_message: "summary" })).input).toBe("summary");
     });

@@ -18,7 +18,7 @@ import { ownerOfQuoted, recordMessageOwner, shortIdOf } from './lib/message-owne
 import { parseConfirmation, getPendingMail, clearPendingMail, pendingKey } from './lib/pending-mail.ts'
 import { deliverEmail } from './lib/yahoo-mail.ts'
 import { archiveTask, tasksDir } from './lib/tasks.ts'
-import { parsePracticeCommand } from './lib/practice-rules.ts'
+import { parsePracticeCommand, practiceKindOfCoach } from './lib/practice-rules.ts'
 import { handlePracticeCommand } from './lib/practice-commands.ts'
 import { parseSaveMembersCommand, saveChannelMembers } from './lib/channel-members.ts'
 import { setWhatsAppClient, tryGetWhatsAppClient } from './lib/whatsapp-client.ts'
@@ -277,7 +277,7 @@ export function createDeviceBot(device: DeviceConfig): any {
                         const input = withQuotedText(transcript, quotedMessageText(message.rawData));
                         const owner = replyOwner(message);
                         const response = owner
-                            ? await callNamedAgent(deviceName, owner, input, chatId, { quotedByCoach: owner === 'story-coach' })
+                            ? await callNamedAgent(deviceName, owner, input, chatId, { quotedByCoach: practiceKindOfCoach(owner) !== undefined })
                             : await callAgent(deviceName, input, chatId);
                         console.log(`[${deviceName}] [debug] agent response:`, response);
                         await sendAgentResponse(client, chatId, response, { voice: true, onSent: recordOwner(owner) });
@@ -533,7 +533,7 @@ export function createDeviceBot(device: DeviceConfig): any {
                         // Images stay with the default agent (named agents take text only).
                         const owner = images.length === 0 ? replyOwner(message) : undefined;
                         const response = owner
-                            ? await callNamedAgent(deviceName, owner, text, chatId, { quotedByCoach: owner === 'story-coach' })
+                            ? await callNamedAgent(deviceName, owner, text, chatId, { quotedByCoach: practiceKindOfCoach(owner) !== undefined })
                             : await callAgent(deviceName, content, chatId);
                         console.log(`[${deviceName}] [debug] agent response:`, response);
                         await sendAgentResponse(client, chatId, response, { onSent: recordOwner(owner) });
