@@ -23,8 +23,8 @@ import { toolErrorMiddleware } from "./middleware/tool-error-middleware.ts";
 import type { AgentOverrides } from "./lib/agent-overrides.ts";
 import { loggedTurn, reasoningModelName } from "./lib/agent-logs.ts";
 import { resolveThreadChat } from "./lib/thread-chat.ts";
-import { saveBuiltStoryTool } from "./tools/save-built-story.tool.ts";
-import { recordCoachReply } from "./lib/story-capture.ts";
+import { saveBuiltStoryTool } from "./tools/save-built-piece.tool.ts";
+import { recordCoachReply } from "./lib/practice-capture.ts";
 import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
 import {
     createSkillMiddleware,
@@ -253,7 +253,7 @@ export async function callNamedAgent(
         () => runTurn(threadId, () => getNamedAgent(deviceName, agentName), model, () => runNamedAgent(deviceName, agentName, message, localThreadId, opts)),
         RECURSION_LIMIT_REPLY
     );
-    if (agentName === "story-coach") recordCoachReply(deviceName, localThreadId, message, reply, { quotedByCoach: opts?.quotedByCoach, userMessage: opts?.userMessage });
+    if (agentName === "story-coach") recordCoachReply("story", deviceName, localThreadId, message, reply, { quotedByCoach: opts?.quotedByCoach, userMessage: opts?.userMessage });
     return reply;
 }
 

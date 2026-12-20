@@ -1,4 +1,4 @@
-// tools/save-built-story.tool.ts
+// tools/save-built-piece.tool.ts
 //
 // The story-builder's way to keep a finished story. Code, not the model, picks the file and the chat, so the
 // story shows up in that chat's "list stories". Named-agent-only (namedOnlyTools in named-agents.ts).
@@ -8,9 +8,10 @@ import { tool } from "langchain";
 import { z } from "zod";
 import { resolveDeviceDir } from "../lib/device-scoped-path.ts";
 import { resolveThreadChat } from "../lib/thread-chat.ts";
-import { listStories, recordLastGraded, saveStory } from "../lib/story-store.ts";
+import type { PracticeKind } from "../lib/practice-rules.ts";
+import { listPieces, recordLastGraded, savePiece } from "../lib/practice-store.ts";
 
-export function createSaveBuiltStoryTool(baseDir = "devices") {
+export function createSaveBuiltPieceTool(practiceKind: PracticeKind, baseDir = "devices") {
     return tool(
         async ({ title, theme, story, review, score: given }, config) => {
             // Models write "8/10" as often as "8".
@@ -21,9 +22,9 @@ export function createSaveBuiltStoryTool(baseDir = "devices") {
             const chatId = (config?.configurable?.destination_chat as string | undefined) ?? ("chatId" in chat ? chat.chatId : "unfiled");
             const text = `_${theme}_\n\n${story}`;
             const now = new Date();
-            const { saved } = saveStory(device, chatId, { title, source: "built", score, story: text, feedback: review }, now, baseDir);
-            if (score) recordLastGraded(device, chatId, { title: saved.title, story: text, score, feedback: review, source: "built", gradedAt: now.toISOString() }, baseDir);
-            const number = listStories(device, chatId, baseDir).findIndex((s) => s.file === saved.file) + 1;
+            const { saved } = savePiece(device, chatId, practiceKind, { title, source: "built", score, text, feedback: review }, now, baseDir);
+            if (score) recordLastGraded(device, chatId, practiceKind, { title: saved.title, text, score, feedback: review, source: "built", gradedAt: now.toISOString() }, baseDir);
+            const number = listPieces(device, chatId, practiceKind, baseDir).findIndex((s) => s.file === saved.file) + 1;
             return `Saved "${saved.title}" as story ${number} in this chat's saved stories.`;
         },
         {
@@ -40,4 +41,4 @@ export function createSaveBuiltStoryTool(baseDir = "devices") {
     );
 }
 
-export const saveBuiltStoryTool = createSaveBuiltStoryTool();
+export const saveBuiltStoryTool = createSaveBuiltPieceTool("story");

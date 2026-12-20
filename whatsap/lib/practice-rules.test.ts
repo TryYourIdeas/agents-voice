@@ -1,22 +1,22 @@
 import { describe, it, expect } from "vitest";
-import { parseStoryCommand, parseGradeScore, extractStory, findStories, defaultTitle } from "./story-rules.ts";
+import { parsePracticeCommand, parseGradeScore, extractTold, findPieces, defaultTitle } from "./practice-rules.ts";
 import { QUOTE_MARKER } from "./quoted-text.ts";
 
 const words = (n: number, w = "word") => Array(n).fill(w).join(" ");
 const grade = "## Story Score\n**Overall: 7/10**\n\n| Dimension | Score |\n| Hook | 6/10 |";
 
-describe("parseStoryCommand", () => {
+describe("parsePracticeCommand", () => {
     it("parses the four commands however a phone types them", () => {
-        expect(parseStoryCommand("Save the last graded story.")).toEqual({ kind: "save", name: undefined });
-        expect(parseStoryCommand("save last story as The Lost Key")).toEqual({ kind: "save", name: "The Lost Key" });
-        expect(parseStoryCommand("List my stories")).toEqual({ kind: "list" });
-        expect(parseStoryCommand("read the story 2")).toEqual({ kind: "read", ref: "2" });
-        expect(parseStoryCommand('delete story "The Lost Key".')).toEqual({ kind: "delete", ref: "The Lost Key" });
-        expect(parseStoryCommand("delete story")).toEqual({ kind: "delete", ref: "" });
+        expect(parsePracticeCommand("Save the last graded story.")).toEqual({ practiceKind: "story", kind: "save", name: undefined });
+        expect(parsePracticeCommand("save last story as The Lost Key")).toEqual({ practiceKind: "story", kind: "save", name: "The Lost Key" });
+        expect(parsePracticeCommand("List my stories")).toEqual({ practiceKind: "story", kind: "list" });
+        expect(parsePracticeCommand("read the story 2")).toEqual({ practiceKind: "story", kind: "read", ref: "2" });
+        expect(parsePracticeCommand('delete story "The Lost Key".')).toEqual({ practiceKind: "story", kind: "delete", ref: "The Lost Key" });
+        expect(parsePracticeCommand("delete story")).toEqual({ practiceKind: "story", kind: "delete", ref: "" });
     });
     it("leaves other requests alone", () => {
         for (const r of ["save Family members", "read my email", "list tasks", "write a story about a key"])
-            expect(parseStoryCommand(r)).toBeUndefined();
+            expect(parsePracticeCommand(r)).toBeUndefined();
     });
 });
 
@@ -31,28 +31,28 @@ describe("parseGradeScore", () => {
     });
 });
 
-describe("extractStory", () => {
+describe("extractTold", () => {
     it("keeps the user's words and drops the quoted block", () => {
-        expect(extractStory(words(30) + QUOTE_MARKER + words(80, "q"))).toBe(words(30));
+        expect(extractTold(words(30) + QUOTE_MARKER + words(80, "q"), "story")).toBe(words(30));
     });
     it("takes the quoted text when the request is short", () => {
-        expect(extractStory("grade this" + QUOTE_MARKER + words(40, "q"))).toBe(words(40, "q"));
+        expect(extractTold("grade this" + QUOTE_MARKER + words(40, "q"), "story")).toBe(words(40, "q"));
     });
     it("never takes coach text or short text as a story", () => {
-        expect(extractStory("ok" + QUOTE_MARKER + words(40, "q"), { quotedByCoach: true })).toBeUndefined();
-        expect(extractStory("ok" + QUOTE_MARKER + grade + " " + words(40))).toBeUndefined();
-        expect(extractStory(words(29))).toBeUndefined();
+        expect(extractTold("ok" + QUOTE_MARKER + words(40, "q"), "story", { quotedByCoach: true })).toBeUndefined();
+        expect(extractTold("ok" + QUOTE_MARKER + grade + " " + words(40), "story")).toBeUndefined();
+        expect(extractTold(words(29), "story")).toBeUndefined();
     });
 });
 
-describe("findStories and defaultTitle", () => {
+describe("findPieces and defaultTitle", () => {
     it("finds by number, exact title, then partial title", () => {
         const s = [{ title: "The Key" }, { title: "The Key Returns" }];
-        expect(findStories(s, "2")).toEqual([s[1]]);
-        expect(findStories(s, "#1")).toEqual([s[0]]);
-        expect(findStories(s, "the key")).toEqual([s[0]]);
-        expect(findStories(s, "key")).toEqual(s);
-        for (const r of ["0", "3", "", "moon"]) expect(findStories(s, r)).toEqual([]);
+        expect(findPieces(s, "2")).toEqual([s[1]]);
+        expect(findPieces(s, "#1")).toEqual([s[0]]);
+        expect(findPieces(s, "the key")).toEqual([s[0]]);
+        expect(findPieces(s, "key")).toEqual(s);
+        for (const r of ["0", "3", "", "moon"]) expect(findPieces(s, r)).toEqual([]);
     });
     it("names a story after its first six words", () => {
         expect(defaultTitle("When I was nine,\nI lost the only key.")).toBe("When I was nine, I lost");
@@ -61,12 +61,12 @@ describe("findStories and defaultTitle", () => {
 
 describe("review fixes: commands", () => {
     it("is not a command when it runs over several lines", () => {
-        expect(parseStoryCommand("read my story\nWhen I was nine I lost the key. Grade it")).toBeUndefined();
+        expect(parsePracticeCommand("read my story\nWhen I was nine I lost the key. Grade it")).toBeUndefined();
     });
     it("accepts a trailing please", () => {
-        expect(parseStoryCommand("Save the last graded story, please")).toEqual({ kind: "save", name: undefined });
-        expect(parseStoryCommand("list my stories please.")).toEqual({ kind: "list" });
-        expect(parseStoryCommand("delete story 2 please")).toEqual({ kind: "delete", ref: "2" });
+        expect(parsePracticeCommand("Save the last graded story, please")).toEqual({ practiceKind: "story", kind: "save", name: undefined });
+        expect(parsePracticeCommand("list my stories please.")).toEqual({ practiceKind: "story", kind: "list" });
+        expect(parsePracticeCommand("delete story 2 please")).toEqual({ practiceKind: "story", kind: "delete", ref: "2" });
     });
 });
 
@@ -93,16 +93,16 @@ describe("save this story (no grade needed)", () => {
         ['Save this story as "The Key"\nLine one.\n\nLine two, please', "The Key", "Line one.\n\nLine two, please"],
         ["save my story: I lost it.", undefined, "I lost it."],
     ])("takes name and text from %j", (request, name, story) => {
-        expect(parseStoryCommand(request)).toEqual({ kind: "keep", name, story });
+        expect(parsePracticeCommand(request)).toEqual({ practiceKind: "story", kind: "keep", name, text: story });
     });
     it.each(["save this story", "save this story as The Key"])("has no text in %j", (request) => {
-        expect(parseStoryCommand(request)).toMatchObject({ kind: "keep", story: "" });
+        expect(parsePracticeCommand(request)).toMatchObject({ kind: "keep", text: "" });
     });
     it.each([
         "save this story as a draft in my email",
         "save this story to a file called x",
         "save the story: it was great",
     ])("leaves %j to the agent", (request) => {
-        expect(parseStoryCommand(request)).toBeUndefined();
+        expect(parsePracticeCommand(request)).toBeUndefined();
     });
 });

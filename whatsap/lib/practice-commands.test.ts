@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { handleStoryCommand } from "./story-commands.ts";
-import { listStories, recordLastGraded, saveStory } from "./story-store.ts";
-import { defaultTitle, type StoryCommand } from "./story-rules.ts";
+import { handlePracticeCommand } from "./practice-commands.ts";
+import { listPieces, recordLastGraded, savePiece } from "./practice-store.ts";
+import { defaultTitle, type PracticeCommand } from "./practice-rules.ts";
 
 let dir: string;
 beforeEach(() => (dir = mkdtempSync(path.join(os.tmpdir(), "stories-"))));
@@ -12,11 +12,12 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const now = new Date("2026-12-20T10:00:00Z");
 const story = "When I was nine I lost the only key to our house and had to choose.";
-const graded = { story, score: "7", feedback: "**Overall: 7/10** good hook", source: "told" as const, gradedAt: now.toISOString() };
-const run = (cmd: StoryCommand) => handleStoryCommand(cmd, "d", "c", now, dir);
-const seed = () => recordLastGraded("d", "c", graded, dir);
+const graded = { text: story, score: "7", feedback: "**Overall: 7/10** good hook", source: "told" as const, gradedAt: now.toISOString() };
+type Story = PracticeCommand extends infer C ? (C extends unknown ? Omit<C, "practiceKind"> : never) : never;
+const run = (cmd: Story) => handlePracticeCommand({ practiceKind: "story", ...cmd } as PracticeCommand, "d", "c", now, dir);
+const seed = () => recordLastGraded("d", "c", "story", graded, dir);
 const add = (title: string, text = title, score?: string) =>
-    saveStory("d", "c", { title, source: score ? "told" : "built", score, story: text, feedback: `about ${title}` }, now, dir);
+    savePiece("d", "c", "story", { title, source: score ? "told" : "built", score, text: text, feedback: `about ${title}` }, now, dir);
 
 describe("save", () => {
     it("says when there is nothing to save", () => {
@@ -25,7 +26,7 @@ describe("save", () => {
     it("names the story as asked", () => {
         seed();
         expect(run({ kind: "save", name: "The Key" })).toBe('Saved "The Key" as story 1.');
-        expect(listStories("d", "c", dir)[0]).toMatchObject({ title: "The Key", story, score: "7" });
+        expect(listPieces("d", "c", "story", dir)[0]).toMatchObject({ title: "The Key", text: story, score: "7" });
     });
     it("else names it after its first six words", () => {
         seed();
@@ -53,13 +54,13 @@ describe("list, read, delete", () => {
         add("A");
         add("B");
         expect(run({ kind: "delete", ref: "1" })).toBe('Deleted story 1: "A". Later numbers move down by one.');
-        expect(listStories("d", "c", dir).map((s) => s.title)).toEqual(["B"]);
+        expect(listPieces("d", "c", "story", dir).map((s) => s.title)).toEqual(["B"]);
     });
     it.each(["0", "9", "Key", "moon"])("deletes nothing for %s", (ref) => {
         add("The Key Falls");
         add("The Key Returns");
         run({ kind: "delete", ref });
-        expect(listStories("d", "c", dir)).toHaveLength(2);
+        expect(listPieces("d", "c", "story", dir)).toHaveLength(2);
     });
     it("shows the choices for an ambiguous name", () => {
         add("The Key Falls");
@@ -86,24 +87,24 @@ describe("review fixes: ordinary requests", () => {
         expect(run({ kind: "read", ref: "and then there were none" })).toContain("*And Then There Were None*");
     });
     it("says why a graded story could not be captured", () => {
-        recordLastGraded("d", "c", { ...graded, story: "" }, dir);
+        recordLastGraded("d", "c", "story", { ...graded, text: "" }, dir);
         expect(run({ kind: "save" })).toMatch(/could not capture/i);
-        expect(listStories("d", "c", dir)).toEqual([]);
+        expect(listPieces("d", "c", "story", dir)).toEqual([]);
     });
 });
 
 describe("save this story", () => {
     it("saves the given text unreviewed, then lists and reads it", () => {
-        expect(run({ kind: "keep", name: "The Key", story: "I lost it." })).toBe('Saved "The Key" as story 1.');
+        expect(run({ kind: "keep", name: "The Key", text: "I lost it." })).toBe('Saved "The Key" as story 1.');
         expect(run({ kind: "list" })).toBe("1. The Key — not reviewed, 2026-12-20 (told)");
         expect(run({ kind: "read", ref: "1" })).toBe("*The Key*\n\nI lost it.");
     });
     it("names it after its first six words, once", () => {
-        run({ kind: "keep", story });
-        expect(run({ kind: "keep", story })).toBe(`Already saved as story 1: "${defaultTitle(story)}".`);
+        run({ kind: "keep", text: story });
+        expect(run({ kind: "keep", text: story })).toBe(`Already saved as story 1: "${defaultTitle(story)}".`);
     });
     it("asks for the text when there is none", () => {
-        expect(run({ kind: "keep", name: "The Key", story: "" })).toBe("Usage: @ai save this story as <name>: <story>");
+        expect(run({ kind: "keep", name: "The Key", text: "" })).toBe("Usage: @ai save this story as <name>: <story>");
         expect(run({ kind: "list" })).toBe("No saved stories yet.");
     });
 });

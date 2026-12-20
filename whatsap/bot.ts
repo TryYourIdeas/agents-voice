@@ -18,8 +18,8 @@ import { ownerOfQuoted, recordMessageOwner, shortIdOf } from './lib/message-owne
 import { parseConfirmation, getPendingMail, clearPendingMail, pendingKey } from './lib/pending-mail.ts'
 import { deliverEmail } from './lib/yahoo-mail.ts'
 import { archiveTask, tasksDir } from './lib/tasks.ts'
-import { parseStoryCommand } from './lib/story-rules.ts'
-import { handleStoryCommand } from './lib/story-commands.ts'
+import { parsePracticeCommand } from './lib/practice-rules.ts'
+import { handlePracticeCommand } from './lib/practice-commands.ts'
 import { parseSaveMembersCommand, saveChannelMembers } from './lib/channel-members.ts'
 import { setWhatsAppClient, tryGetWhatsAppClient } from './lib/whatsapp-client.ts'
 import { setDeviceStatus, getDeviceStatus } from './lib/device-status.ts'
@@ -293,12 +293,12 @@ export function createDeviceBot(device: DeviceConfig): any {
             const request = message.body.replace('@ai', '').trim();
             console.log(`[${deviceName}] [debug] @ai request received:`, request);
 
-            const storyCommand = parseStoryCommand(request);
+            const storyCommand = parsePracticeCommand(request);
             // undefined: not a story command after all, so it goes on to the other commands and the agents.
             let storyReply: string | undefined;
             if (storyCommand) {
                 try {
-                    storyReply = handleStoryCommand(storyCommand, deviceName, chatId);
+                    storyReply = handlePracticeCommand(storyCommand, deviceName, chatId);
                 } catch (err) {
                     console.error(`[${deviceName}] [debug] story command failed:`, err);
                     storyReply = 'Sorry, I could not do that with your stories.';
