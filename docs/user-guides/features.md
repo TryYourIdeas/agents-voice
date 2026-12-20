@@ -112,6 +112,9 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
   - `@ai list tasks` / `@ai cancel task <name>` — manage scheduled tasks.
   - `@ai save the last graded story [as <name>]` — keep the story the story coach just graded.
   - `@ai save this story as <name>: <story>` — keep your own story without a review.
+  - `@ai save the last graded pitch [as <name>]` / `@ai save this pitch as <name>: <pitch>` — the same for pitches.
+  - `@ai list pitches` / `@ai read the pitch <name or number>` / `@ai delete pitch <name or number>` — manage this
+    chat's saved pitches.
   - `@ai list stories` / `@ai read the story <name or number>` / `@ai delete story <name or number>` —
     manage this chat's saved stories.
   - `!ping` — health check, replies `pong`.
@@ -134,7 +137,7 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
     `@ai @agent pitch-coach <your pitch or request>`.
   - `pitch-builder` — writes a pitch (elevator pitch or business-idea pitch) from a theme or description, has the
     `pitch-coach` review it (up to three reviews, stopping at a score of 8), revises it, and saves the final pitch in
-    the device's `pitches/` folder as `pitches/<title>-<date>.md`. It never invents business facts: missing ones become
+    the chat's saved pitches (`@ai list pitches`). It never invents business facts: missing ones become
     marked placeholders. Reach it with `@ai @agent pitch-builder <theme or description>`.
   - `system-design-coach` — plays interviewer for system design practice, with diagrams
     (via `plantuml-renderer`) and structured feedback.
@@ -163,6 +166,9 @@ via the `send_audio` tool. Audio is only generated when asked. Needs `TTS_URL` (
   voice note), `@ai save the last graded story` keeps it with its score and feedback. Each chat sees only its
   own stories through these commands; the assistant's file tools are not restricted by this. Delete is
   immediate. The commands must be typed (not voice notes or the browser side panel).
+- **Saved pitches** — the same for the pitch coach: after it grades a pitch you told (at least 20 words),
+  `@ai save the last graded pitch` keeps it; pitches written by `pitch-builder` are saved automatically. Every
+  version you save is its own entry in `@ai list pitches`.
 - **Post writer** — `@ai @agent post-writer write a post about <topic>` (or a link/text, "with a funny
   image") creates the prompt, runs the `generate-posts` project's image pipeline and publishes a draft
   article. See `whatsap/docs/post-writer.md`.

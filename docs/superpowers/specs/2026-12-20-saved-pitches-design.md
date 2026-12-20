@@ -1,6 +1,6 @@
 # Saved pitches — design
 
-Date: 2026-12-20. Status: proposed. Builds on `2026-12-20-saved-stories-design.md`.
+Date: 2026-12-20. Status: implemented. Builds on `2026-12-20-saved-stories-design.md`.
 
 ## Intent
 
@@ -86,7 +86,7 @@ not change: the existing story tests pass unchanged apart from the new `kind` ar
   graded item.
 - **New terms:** Practice kind, Graded pitch, Last graded pitch, Saved pitch.
 - **Commands:** as for stories, per kind. **Events:** none in code.
-- Docs updated with this spec, marked PLANNED.
+- Docs updated with the code.
 
 ## Testing
 

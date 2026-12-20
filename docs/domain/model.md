@@ -95,23 +95,23 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 
 ## Supporting contexts (modelled lightly)
 
-- **Story Library.** Aggregate `StoryCollection` (`DeviceName`, `ChatId`): saved stories and at most one last
-  graded story (`lib/story-store.ts`; rules in `lib/story-rules.ts`). Invariants:
-  - A told story keeps the user's exact words; a coach prompt or feedback is never one. A *graded* told story is at
-    least 30 words; `save this story` keeps any non-empty text, with no score or feedback.
+- **Practice Library.** Aggregate `PracticeCollection` (`DeviceName`, `ChatId`, `PracticeKind` = `story` | `pitch`): saved
+  pieces and at most one last graded piece (`lib/practice-store.ts`; rules in `lib/practice-rules.ts`). A chat has one
+  collection per kind, in `devices/<d>/stories/<chat>/` and `devices/<d>/pitches/<chat>/`. Invariants:
+  - A told piece keeps the user's exact words; a coach prompt or feedback is never one. A *graded* told story is at
+    least 30 words and a told pitch at least 20 (`ASSUMED`); `save this story` / `save this pitch` keeps any
+    non-empty text, with no score or feedback.
   - Only a reply with an overall score and a score table is a grade; a repeated score table is not a new one.
-  - A grade with no usable story leaves nothing to save: an older story is never saved in its place.
+  - A grade with no usable text leaves nothing to save: an older piece is never saved in its place.
+  - A chat's last graded story and last graded pitch are separate; grading one never replaces the other.
   - Review drafts, scheduled coaching, replays and the side panel record nothing.
   - A chat's commands reach only its own collection (not a boundary against the agent's file and shell tools).
-  - Saving never overwrites; the same story is saved once per chat.
-  - A built story from a scheduled run belongs to the task's destination chat.
-  - Commands: `recordGrade`, `saveStory`, `listStories`, `readStory`, `deleteStory`.
-    `save this story [as <name>]: <story>` is the one command that may span several lines.
-  - PLANNED (spec: 2026-12-20-saved-pitches-design.md): the context becomes the **Practice Library**, with one collection per *practice kind* (`story`, `pitch`) for
-    each chat. The same invariants hold for pitches, with the pitch coach and pitch-builder; a told pitch is at least
-    20 words; saved pitches are never merged by version; a chat's last graded story and last graded pitch are kept
-    apart. Commands: `save the last graded pitch`, `save this pitch as <name>: <pitch>`, `list pitches`,
-    `read the pitch`, `delete pitch`.
+  - Saving never overwrites; the same text is saved once per chat and kind. Each version a user saves is its own
+    entry: versions are never merged or compared.
+  - A built piece from a scheduled run belongs to the task's destination chat.
+  - Commands, per kind: `recordGrade`, `savePiece`, `listPieces`, `readPiece`, `deletePiece`
+    (`save the last graded story|pitch`, `list stories|pitches`, `read the story|pitch`, `delete story|pitch`).
+    `save this story|pitch [as <name>]: <text>` is the one command that may span several lines.
 
 - **Device Management.** `DeviceConfig {name, label, status}`; connection state machine
   `pending → connected → disconnected`; QR pending timeout destroys the client and sets `disconnected`; the status

@@ -366,6 +366,13 @@ To keep a story without a review, send `@ai save this story as <name>: <story>`.
 
 Stories written by `story-builder` appear in the list without a save.
 
+## Saved pitches
+
+The same commands work for pitches, with the pitch coach (`@ai @agent pitch-coach <your pitch>`):
+`@ai save the last graded pitch [as <name>]`, `@ai save this pitch as <name>: <pitch>`, `@ai list pitches`,
+`@ai read the pitch <name or number>` and `@ai delete pitch <name or number>`. Pitches written by `pitch-builder`
+appear in the list without a save. Each version you save is a separate entry.
+
 ## Replaying a logged turn with another model
 
 1. Open **http://localhost:3000/models**, click **Add**, fill in *Name*, *Model name*, *Base URL* (for a llama-server container: `http://llama-server:5050`) and, if the server needs one, *API key*. Save. Use **Edit** to change a configuration later (leave *API key* blank to keep it).

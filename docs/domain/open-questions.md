@@ -15,7 +15,7 @@ Status: **UNVALIDATED**. Nothing here has been confirmed with the owner of the p
    special cases?
 8. `ASSUMED`: 30 words is the shortest text that counts as a told story.
 9. Should the per-chat separation of stories also bind the agent's file tools? (Assumed no.)
-10. `ASSUMED` (PLANNED (spec: 2026-12-20-saved-pitches-design.md)): 20 words is the shortest text that counts as a told pitch (a one-sentence pitch is short).
+10. `ASSUMED`: 20 words is the shortest text that counts as a told pitch (a one-sentence pitch is short).
 
 ## B. Where the code does not yet express the model (candidates for a later `ddd-deeper-insight` pass)
 

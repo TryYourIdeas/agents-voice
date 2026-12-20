@@ -325,6 +325,11 @@ export function createDeviceBot(device: DeviceConfig): any {
                     '@ai list stories — list this chat\'s saved stories\n' +
                     '@ai read the story <name or number> — show a saved story\n' +
                     '@ai delete story <name or number> — remove a saved story\n' +
+                    '@ai save the last graded pitch [as <name>] — keep the pitch the pitch coach just graded\n' +
+                    '@ai save this pitch as <name>: <pitch> — keep your own pitch without a review\n' +
+                    '@ai list pitches — list this chat\'s saved pitches\n' +
+                    '@ai read the pitch <name or number> — show a saved pitch\n' +
+                    '@ai delete pitch <name or number> — remove a saved pitch\n' +
                     '@ai <message> — talk to the default agent\n' +
                     '@ai <message> with an attached or quoted image/voice note/text — the agent sees the image, hears the transcribed audio, or reads the text you replied to\n' +
                     `Voice notes sent to: ${STT_ALLOWED_CHATS.join(', ')} — auto-transcribed and forwarded to the default agent`
