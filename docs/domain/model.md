@@ -21,7 +21,7 @@ marks anything inferred. Names use the glossary literally.
 1. Own voice reply echoes are ignored.
 2. A pending mail draft + `yes`/`no` → mail confirmation (before any agent).
 3. Audio from an allow-listed chat → transcribe → default agent (or the quoted message's owner).
-4. `@ai` + built-in command (`help`, `clear session`, `list …`, `save <chat> members`, `schedule`, `mail`, `@agent`).
+4. `@ai` + built-in command (story commands first, then `help`, `clear session`, `list …`, `save <chat> members`, `schedule`, `mail`, `@agent`).
 5. `@ai` + free text → the **owner of the quoted message** if recorded, else the default agent.
 Image/voice/text attached or quoted is added to the request.
 
@@ -32,13 +32,15 @@ Image/voice/text attached or quoted is added to the request.
   - The name is validated before touching the file system (path-traversal safe).
   - `allowed-tools` absent = every shared tool; `[]` = none; present = exactly that subset (distinction is
     intentional, see `parseMetadataListField`).
-  - **Named-only tools** (mail, post queue, consult) are reachable only by agents that list them.
+  - **Named-only tools** (mail, post queue, consult, `save_built_story`) are reachable only by agents that list them.
   - Only the default agent delegates; a named agent never does ⇒ no delegation cycles.
+  - A story delegated to `story-coach` reaches it in the user's own words; a short request keeps the model's task.
   - A coach never has the `consult_*` tool ⇒ no review loops.
 - Commands: `define`, `listHeaders`, `build(device, name)` (one instance per device per agent).
 
 **Policy: `ReviewLoop`** (builder ↔ coach): ≤ 3 reviews; stop at score ≥ 8; save the best, not the last; never
-overwrite an existing saved file (`-2`, `-3`); never invent business facts (pitch).
+overwrite an existing saved file (`-2`, `-3`); never invent business facts (pitch). The story-builder saves with
+the named-only tool `save_built_story`, so code picks the file and the chat.
 
 **Policies enforced by middleware** (all are domain rules expressed as middleware today):
 `FetchOnlySeenUrls` (fetch allowed only for URLs from user text or tool results), `ToolBudget` (no more tool calls
@@ -93,15 +95,15 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 
 ## Supporting contexts (modelled lightly)
 
-- **Story Library** — PLANNED (spec: 2026-12-20-saved-stories-design.md). Aggregate `StoryCollection` (`DeviceName`, `ChatId`): saved stories and at most one
-  last graded story. Invariants: a told story keeps the user's exact words; only a reply with an overall score
-  and score table is a grade; review drafts, scheduled coaching, replays and the side panel record nothing; a
-  chat's commands reach only its own collection (not a boundary against the agent's file tools); saving never
-  overwrites; the same graded story is saved once. Commands: `recordGrade`, `saveStory`, `listStories`,
-  `readStory`, `deleteStory`.
-- **Planned changes to Conversation and Agent Catalogue** — PLANNED (spec: 2026-12-20-saved-stories-design.md): the four story commands join the built-in
-  commands of the routing policy; `story-builder` saves through the named-only tool `save_built_story`;
-  delegation to `story-coach` passes the user's original message.
+- **Story Library.** Aggregate `StoryCollection` (`DeviceName`, `ChatId`): saved stories and at most one last
+  graded story (`lib/story-store.ts`; rules in `lib/story-rules.ts`). Invariants:
+  - A told story keeps the user's exact words and is at least 30 words; a coach prompt or feedback is never one.
+  - Only a reply with an overall score and a score table is a grade.
+  - Review drafts, scheduled coaching, replays and the side panel record nothing.
+  - A chat's commands reach only its own collection (not a boundary against the agent's file and shell tools).
+  - Saving never overwrites; the same story is saved once per chat.
+  - A built story from a scheduled run belongs to the task's destination chat.
+  - Commands: `recordGrade`, `saveStory`, `listStories`, `readStory`, `deleteStory`.
 
 - **Device Management.** `DeviceConfig {name, label, status}`; connection state machine
   `pending → connected → disconnected`; QR pending timeout destroys the client and sets `disconnected`; the status

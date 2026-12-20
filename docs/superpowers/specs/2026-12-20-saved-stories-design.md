@@ -1,6 +1,6 @@
 # Saved stories — design
 
-Date: 2026-12-20. Status: awaiting approval.
+Date: 2026-12-20. Status: implemented.
 
 ## Intent
 
@@ -49,8 +49,9 @@ captured.
 Not captured: scheduled runs, story-builder review threads (`…:story-review`), replays and the side panel
 (neither of the last two goes through `callNamedAgent`).
 
-**Delegation:** when the default agent delegates to `story-coach`, the coach receives the user's original
-message instead of the model's rewritten task. Other specialists are unchanged.
+**Delegation:** when the default agent delegates to `story-coach` and the user's message holds a story, the
+coach receives that message instead of the model's rewritten task. A short request ("grade it") keeps the task,
+for its context; only the user's message can be captured. Other specialists are unchanged.
 
 ### Story-builder stories
 

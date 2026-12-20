@@ -353,6 +353,16 @@ sequenceDiagram
 ```
 
 
+## Saved stories
+
+1. Tell the story coach a story (`@ai @agent story-coach <your story>`, or reply to its practice prompt).
+2. Once it has scored it, send `@ai save the last graded story` (add `as <name>` to name it).
+3. `@ai list stories` — numbered list of this chat's saved stories, oldest first.
+4. `@ai read the story <name or number>` — shows the story and the feedback.
+5. `@ai delete story <name or number>` — removes it at once; later numbers move down.
+
+Stories written by `story-builder` appear in the list without a save.
+
 ## Replaying a logged turn with another model
 
 1. Open **http://localhost:3000/models**, click **Add**, fill in *Name*, *Model name*, *Base URL* (for a llama-server container: `http://llama-server:5050`) and, if the server needs one, *API key*. Save. Use **Edit** to change a configuration later (leave *API key* blank to keep it).

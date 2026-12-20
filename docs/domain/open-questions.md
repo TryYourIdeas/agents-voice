@@ -13,8 +13,8 @@ Status: **UNVALIDATED**. Nothing here has been confirmed with the owner of the p
 6. Should `clear session` also forget **user facts** (assumed: no, only conversation notes)?
 7. Are *builder/coach* pairs the start of a general "reviewed work" concept (more pairs: post, essay), or only two
    special cases?
-8. PLANNED (spec: 2026-12-20-saved-stories-design.md): `ASSUMED` 30 words is the shortest text that counts as a told story.
-9. PLANNED (spec: 2026-12-20-saved-stories-design.md): should the per-chat separation of stories also bind the agent's file tools? (Assumed no.)
+8. `ASSUMED`: 30 words is the shortest text that counts as a told story.
+9. Should the per-chat separation of stories also bind the agent's file tools? (Assumed no.)
 
 ## B. Where the code does not yet express the model (candidates for a later `ddd-deeper-insight` pass)
 

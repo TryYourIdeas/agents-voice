@@ -110,6 +110,9 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
   - `@ai clear session` — forget this chat's conversation with every agent.
   - `@ai schedule <describe task and timing>` — create a one-off or recurring scheduled task.
   - `@ai list tasks` / `@ai cancel task <name>` — manage scheduled tasks.
+  - `@ai save the last graded story [as <name>]` — keep the story the story coach just graded.
+  - `@ai list stories` / `@ai read the story <name or number>` / `@ai delete story <name or number>` —
+    manage this chat's saved stories.
   - `!ping` — health check, replies `pong`.
   - Any `@ai` message can include an attached or quoted image, or a voice note — the agent sees
     the image or hears the transcribed audio.
@@ -120,8 +123,8 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
   - `math-coach` — Socratic math tutor (guides toward the answer instead of stating it).
   - `story-coach` — storytelling coach for practicing/improving personal stories.
   - `story-builder` — writes a story from a theme or a description, has the `story-coach` review it (up to
-    three reviews, stopping at a score of 8), revises it, and saves the final story in the device's `stories/`
-    folder as `stories/<title>-<date>.md`. Reach it with `@ai @agent story-builder <theme or description>`.
+    three reviews, stopping at a score of 8), revises it, and saves the final story to the chat's saved
+    stories. Reach it with `@ai @agent story-builder <theme or description>`.
   - `enem-essay-coach` — argumentative-essay coach that scores essays with the official ENEM criteria
     (five competencies, six levels each, 0–1000, zero-score checks) and gives concrete feedback;
     can also propose practice themes. Reach it with `@ai @agent enem-essay-coach <essay or request>`.
@@ -155,6 +158,10 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
 summary to me", "make an audio of the story") and it sends a WhatsApp voice note to the same chat
 via the `send_audio` tool. Audio is only generated when asked. Needs `TTS_URL` (see
 `config.md`).
+- **Saved stories** — after the story coach grades a story you told (at least 30 words, in one message or
+  voice note), `@ai save the last graded story` keeps it with its score and feedback. Each chat sees only its
+  own stories through these commands; the assistant's file tools are not restricted by this. Delete is
+  immediate. The commands must be typed (not voice notes or the browser side panel).
 - **Post writer** — `@ai @agent post-writer write a post about <topic>` (or a link/text, "with a funny
   image") creates the prompt, runs the `generate-posts` project's image pipeline and publishes a draft
   article. See `whatsap/docs/post-writer.md`.

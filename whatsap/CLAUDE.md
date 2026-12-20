@@ -61,7 +61,9 @@ the full design. Reachable via `@ai schedule <text>`, `@ai list tasks`,
 `@ai cancel task <name>`, or natural chat delegation through
 `middleware/agent-delegation-middleware.ts`.
 
-**Story builder (`agents/story-builder/`, `consult_story_coach` in `named-agents.ts`):** writes a story, has `story-coach` review it through the named-agent-only `consult_story_coach` tool (the one allowed agent-to-agent call; the coach has no such tool, so no loops; in a replay the runner is injected so the coach runs in the sandbox with the replay model — tools that only call another agent are never mocked, only tools that change something are), and saves it to the device's `stories/`.
+**Story builder (`agents/story-builder/`, `consult_story_coach` in `named-agents.ts`):** writes a story, has `story-coach` review it through the named-agent-only `consult_story_coach` tool (the one allowed agent-to-agent call; the coach has no such tool, so no loops; in a replay the runner is injected so the coach runs in the sandbox with the replay model — tools that only call another agent are never mocked, only tools that change something are), and saves it with `save_built_story` into the chat's saved stories.
+
+**Saved stories (`lib/story-{rules,store,commands,capture}.ts`):** `callNamedAgent` notes each `story-coach` grade as the chat's last graded story (user's exact words); `@ai save the last graded story`, `list stories`, `read the story` and `delete story` are answered by code in `bot.ts` before any agent. Files: `devices/<d>/stories/<chat>/`.
 
 **Pitch builder (`agents/pitch-builder/`, `consult_pitch_coach`):** same pattern as the story builder, reviewed by `pitch-coach`, saved to the device's `pitches/`; never invents business facts.
 
