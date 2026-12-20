@@ -23,6 +23,7 @@ import { toolErrorMiddleware } from "./middleware/tool-error-middleware.ts";
 import type { AgentOverrides } from "./lib/agent-overrides.ts";
 import { loggedTurn, reasoningModelName } from "./lib/agent-logs.ts";
 import { resolveThreadChat } from "./lib/thread-chat.ts";
+import { saveBuiltStoryTool } from "./tools/save-built-story.tool.ts";
 import { recordCoachReply } from "./lib/story-capture.ts";
 import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
 import {
@@ -178,7 +179,7 @@ export const consultPitchCoachTool = createConsultPitchCoachTool(callAgentByName
 // Tools only named agents may use (never the default agent): the Yahoo mail
 // tools are reachable only through the `mail` agent, which the default agent
 // can still delegate to.
-const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool, consultStoryCoachTool, consultPitchCoachTool];
+const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool, consultStoryCoachTool, consultPitchCoachTool, saveBuiltStoryTool];
 
 // Keyed by `${deviceName}:${agentName}` — one instance per device per agent.
 const namedAgents = new Map<string, ReturnType<typeof createAgent>>();
@@ -244,7 +245,7 @@ export async function callNamedAgent(
     agentName: string,
     message: string,
     localThreadId: string,
-    opts?: { recursionLimit?: number; quotedByCoach?: boolean; userMessage?: string }
+    opts?: { recursionLimit?: number; quotedByCoach?: boolean; userMessage?: string; destinationChat?: string }
 ): Promise<string> {
     const threadId = `device:${deviceName}:agent:${agentName}:${localThreadId}`;
     const reply = await loggedTurn(
@@ -261,7 +262,7 @@ async function runNamedAgent(
     agentName: string,
     message: string,
     localThreadId: string,
-    opts?: { recursionLimit?: number }
+    opts?: { recursionLimit?: number; destinationChat?: string }
 ): Promise<string> {
     const namedAgent = getNamedAgent(deviceName, agentName);
     let result;
@@ -275,6 +276,7 @@ async function runNamedAgent(
                 // talking to the default agent), or switching devices, never
                 // cross-contaminates conversation memory.
                 thread_id: `device:${deviceName}:agent:${agentName}:${localThreadId}`,
+                destination_chat: opts?.destinationChat,
             },
         }
         );

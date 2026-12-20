@@ -78,7 +78,7 @@ function getDefaultAgent(deviceName: string): ReturnType<typeof createAgent> {
     return agent;
 }
 
-export function callAgent(deviceName: string, content: MessageContent, localThreadId: string, opts?: { recursionLimit?: number }): Promise<string> {
+export function callAgent(deviceName: string, content: MessageContent, localThreadId: string, opts?: { recursionLimit?: number; destinationChat?: string }): Promise<string> {
     const threadId = `device:${deviceName}:${localThreadId}`;
     return loggedTurn(
         { device: deviceName, chatId: localThreadId, threadId, agent: "default", model: process.env.ANTHROPIC_MODEL, reasoningModel: reasoningModelName(), userMessage: content },
@@ -87,7 +87,7 @@ export function callAgent(deviceName: string, content: MessageContent, localThre
     );
 }
 
-async function runDefaultAgent(deviceName: string, content: MessageContent, localThreadId: string, opts?: { recursionLimit?: number }): Promise<string> {
+async function runDefaultAgent(deviceName: string, content: MessageContent, localThreadId: string, opts?: { recursionLimit?: number; destinationChat?: string }): Promise<string> {
     const agent = getDefaultAgent(deviceName);
     let result;
     try {
@@ -101,6 +101,8 @@ async function runDefaultAgent(deviceName: string, content: MessageContent, loca
             configurable: {
                 thread_id: `device:${deviceName}:${localThreadId}`,
                 // What the user actually wrote, for delegation to the story coach. A scheduled run has no user.
+                // Where a scheduled run delivers: what it saves belongs to that chat.
+                destination_chat: opts?.destinationChat,
                 user_message: localThreadId.startsWith("scheduled:") ? undefined : extractText(content as any),
             },
         }

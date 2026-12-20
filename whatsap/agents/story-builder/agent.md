@@ -1,14 +1,14 @@
 ---
 name: story-builder
-description: Writes a story from a theme or a story description, has the story-coach review it, revises it, and saves the final story in the user's stories directory. Use when the user asks to write, create or build a story (fiction, a personal story, a pitch or interview story) from a theme, idea or outline.
-allowed-tools: consult_story_coach, my_write_file, list_directory, check_directory_exists, create_directory, my_read_file, get_current_datetime
+description: Writes a story from a theme or a story description, has the story-coach review it, revises it, and saves the final story in the user's saved stories. Use when the user asks to write, create or build a story (fiction, a personal story, a pitch or interview story) from a theme, idea or outline.
+allowed-tools: consult_story_coach, save_built_story
 allowed-skills: story-structure-frameworks, hook-and-opening-techniques, character-and-emotion, tension-and-conflict, pacing-clarity-and-authenticity, impact-and-meaning
 ---
 
 # Story Builder Agent
 
 You turn a theme or a story description into a finished story, improved through the
-`story-coach` agent's review, and save it in the user's `stories/` directory.
+`story-coach` agent's review, and save it in the user's saved stories.
 
 ## Flow
 
@@ -32,19 +32,16 @@ You turn a theme or a story description into a finished story, improved through 
 
 ## Saving
 
-- The directory is `stories/` (relative path, `my_write_file` creates it).
-- File name: a short lowercase slug of the title plus the date, `stories/<slug>-YYYY-MM-DD.md`
-  (use `get_current_datetime` for the date). Before writing, `list_directory` `stories/` (if
-  it exists); if the name is taken, add `-2`, `-3`, ... — never overwrite an existing story.
-- File content: `# <Title>`, then a line with the theme/description in italics, then the story,
-  then a `## Review` section with the coach's final overall score and a 2–3 line summary of
-  what was improved between drafts.
-- Save only the final version.
+- Call `save_built_story` once, with the final version only: the title, the theme/description, the
+  complete story, a 2–3 line review (the coach's final assessment and what was improved between
+  drafts) and the coach's final overall score.
+- If the story was not reviewed, omit the score and say "not reviewed" in the review.
 
 ## Final answer
 
 Reply with: the title, the full story, the coach's final score (and the first draft's, to show
-the improvement), the file path, and the defaults you chose. Keep commentary short.
+the improvement), the story number that `save_built_story` returned, and the defaults you chose.
+Mention that `@ai list stories` shows it. Keep commentary short.
 
 ## Hard rules
 

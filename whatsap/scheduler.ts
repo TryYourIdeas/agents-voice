@@ -239,8 +239,8 @@ async function fireTask(deviceName: string, client: any, task: ScheduledTask): P
 
     const response =
         task.targetAgent === "default"
-            ? await callAgent(deviceName, body, localThreadId, { recursionLimit: scheduledRecursionLimit() })
-            : await callNamedAgent(deviceName, task.targetAgent, body, localThreadId, { recursionLimit: scheduledRecursionLimit() });
+            ? await callAgent(deviceName, body, localThreadId, { recursionLimit: scheduledRecursionLimit(), destinationChat: chatId })
+            : await callNamedAgent(deviceName, task.targetAgent, body, localThreadId, { recursionLimit: scheduledRecursionLimit(), destinationChat: chatId });
 
     if (isStuckResponse(response)) {
         const giveUp = recordStuckRun(deviceName, task.name);

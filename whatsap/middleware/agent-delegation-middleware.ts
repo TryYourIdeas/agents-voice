@@ -63,6 +63,7 @@ function answersToRelay(messages: any[]): string | undefined {
 export interface DelegationOptions {
     /** what the user actually wrote, when `task` may be the model's own wording */
     userMessage?: string;
+    destinationChat?: string;
 }
 export type RunNamedAgent = (device: string, agentName: string, task: string, chatId: string, opts?: DelegationOptions) => Promise<string>;
 
@@ -86,9 +87,12 @@ export function createAgentDelegationMiddleware(runAgent: RunNamedAgent, listHea
                         // The coach grades and keeps a story word for word, so a story goes to it as the user wrote it. A short
                         // request keeps the task (it carries context); the user's message goes along so that only it can be saved.
                         const userMessage = agentName === "story-coach" ? (config?.configurable?.user_message as string | undefined) : undefined;
-                        if (!userMessage) return await runAgent(parsed.device, agentName, task, parsed.rest);
-                        const input = extractStory(userMessage) ? userMessage : task;
-                        return await runAgent(parsed.device, agentName, input, parsed.rest, { userMessage });
+                        const destinationChat = config?.configurable?.destination_chat as string | undefined;
+                        const opts: DelegationOptions = { ...(userMessage && { userMessage }), ...(destinationChat && { destinationChat }) };
+                        const input = userMessage && extractStory(userMessage) ? userMessage : task;
+                        return Object.keys(opts).length > 0
+                            ? await runAgent(parsed.device, agentName, input, parsed.rest, opts)
+                            : await runAgent(parsed.device, agentName, input, parsed.rest);
                     } catch (err: any) {
                         const available = listHeaders().map((h) => h.name).join(", ") || "(none configured)";
                         return `${FAILED_DELEGATION} to '${agentName}': ${err?.message || err}. Available agents: ${available}`;

@@ -107,3 +107,16 @@ describe("delegating to the story coach", () => {
         expect(await delegate("story-coach", {})).toEqual({ input: "summary", opts: undefined });
     });
 });
+
+describe("delegating from a scheduled run", () => {
+    it("forwards the destination chat", async () => {
+        const { createAgentDelegationMiddleware } = await import("./agent-delegation-middleware.ts");
+        const calls: any[] = [];
+        const mw = createAgentDelegationMiddleware(async (...a) => { calls.push(a); return "ok"; });
+        await (mw as any).tools[0].invoke(
+            { agentName: "story-builder", task: "t" },
+            { configurable: { thread_id: "device:d:scheduled:x:1", destination_chat: "9@g.us" } }
+        );
+        expect(calls[0][4]).toEqual({ destinationChat: "9@g.us" });
+    });
+});
