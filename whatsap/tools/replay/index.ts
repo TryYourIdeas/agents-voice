@@ -223,12 +223,25 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
         description: "Run the generate-posts pipeline on the queued prompt.",
         schema: z.object({ publish: z.boolean().optional() }),
     });
+    const saveBuiltStory = tool(
+        async ({ title, theme, story, review }) =>
+            guarded(() => {
+                const name = title.trim().replace(/[\\/]/g, "-") || "story";
+                sb.files.set(sb.normalizePath(`stories/${name}.md`), `# ${title}\n\n_${theme}_\n\n${story}\n\n## Review\n\n${review}`);
+                return `Saved "${title}" (sandbox).`;
+            }),
+        {
+            name: "save_built_story",
+            description: "Save your finished story into the user's saved stories.",
+            schema: z.object({ title: z.string(), theme: z.string(), story: z.string(), review: z.string(), score: z.string().optional() }),
+        }
+    );
     const listScheduled = tool(async () => DISABLED, { name: "list_scheduled_tasks", description: "List scheduled tasks.", schema: z.object({}) });
     const cancelScheduled = tool(async () => DISABLED, { name: "cancel_scheduled_task", description: "Cancel a scheduled task.", schema: z.object({ name: z.string() }) });
     return [
         readFile, writeFile, listDirectory, checkDirectoryExists, createDirectory, downloadFile, sendAudio,
         listMail, readMail, draftEmail, renderDiagram, getCurrentChat, createScheduled, listScheduled, cancelScheduled,
-        postQueuePrompt, postRunPipeline,
+        postQueuePrompt, postRunPipeline, saveBuiltStory,
         real.webSearch, real.fetchUrl, real.getCurrentDatetime,
         ...(real.listAvailableAgents ? [real.listAvailableAgents] : []),
         ...(real.consultStoryCoach ? [real.consultStoryCoach] : []),

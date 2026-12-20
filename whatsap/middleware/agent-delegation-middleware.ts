@@ -59,7 +59,12 @@ function answersToRelay(messages: any[]): string | undefined {
     return answers.join("\n\n");
 }
 
-export type RunNamedAgent = (device: string, agentName: string, task: string, chatId: string) => Promise<string>;
+export interface DelegationOptions {
+    /** what the user actually wrote, when `task` may be the model's own wording */
+    userMessage?: string;
+    destinationChat?: string;
+}
+export type RunNamedAgent = (device: string, agentName: string, task: string, chatId: string, opts?: DelegationOptions) => Promise<string>;
 
 /**
  * The default agent's delegate_to_agent tool + routing addendum. The runner is injected so a replay can run the
@@ -78,7 +83,17 @@ export function createAgentDelegationMiddleware(runAgent: RunNamedAgent, listHea
                         return `${FAILED_DELEGATION} to '${agentName}': could not determine which device this conversation belongs to.`;
                     }
                     try {
-                        return await runAgent(parsed.device, agentName, task, parsed.rest);
+                        // The coach grades and keeps a story word for word, so it gets the user's message as written, with
+                        // the task after it for context ("grade it"). Only the user's message can be saved.
+                        const userMessage = agentName === "story-coach" ? (config?.configurable?.user_message as string | undefined) : undefined;
+                        const destinationChat = config?.configurable?.destination_chat as string | undefined;
+                        const opts: DelegationOptions = { ...(userMessage && { userMessage }), ...(destinationChat && { destinationChat }) };
+                        const input = userMessage && userMessage !== task
+                            ? `${userMessage}\n\n[Context from the assistant that passed this on:]\n${task}`
+                            : task;
+                        return Object.keys(opts).length > 0
+                            ? await runAgent(parsed.device, agentName, input, parsed.rest, opts)
+                            : await runAgent(parsed.device, agentName, input, parsed.rest);
                     } catch (err: any) {
                         const available = listHeaders().map((h) => h.name).join(", ") || "(none configured)";
                         return `${FAILED_DELEGATION} to '${agentName}': ${err?.message || err}. Available agents: ${available}`;
@@ -116,4 +131,4 @@ export function createAgentDelegationMiddleware(runAgent: RunNamedAgent, listHea
     });
 }
 
-export const agentDelegationMiddleware = createAgentDelegationMiddleware((device, agentName, task, chatId) => callNamedAgent(device, agentName, task, chatId));
+export const agentDelegationMiddleware = createAgentDelegationMiddleware((device, agentName, task, chatId, opts) => callNamedAgent(device, agentName, task, chatId, opts));

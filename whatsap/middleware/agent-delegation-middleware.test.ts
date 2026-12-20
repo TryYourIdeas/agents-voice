@@ -83,3 +83,45 @@ describe("relaying a specialist's answer", () => {
         expect(buildAgentsAddendum([{ name: "a", description: "b" }])).toMatch(/do not add your own scoring criteria/i);
     });
 });
+
+describe("delegating to the story coach", () => {
+    const story = Array(30).fill("word").join(" ");
+    async function delegate(agentName: string, configurable: Record<string, unknown>) {
+        const { createAgentDelegationMiddleware } = await import("./agent-delegation-middleware.ts");
+        const calls: any[] = [];
+        const mw = createAgentDelegationMiddleware(async (...a) => { calls.push(a); return "ok"; });
+        await (mw as any).tools[0].invoke({ agentName, task: "summary" }, { configurable: { thread_id: "device:d:c", ...configurable } });
+        return { input: calls[0][2], opts: calls[0][4] };
+    }
+
+    it("gives the coach the user's words and keeps the task's context", async () => {
+        for (const said of [story, "grade it", `take the story I sent earlier ${story}`]) {
+            expect(await delegate("story-coach", { user_message: said })).toEqual({
+                input: `${said}\n\n[Context from the assistant that passed this on:]\nsummary`,
+                opts: { userMessage: said },
+            });
+        }
+    });
+    it("does not repeat a task that is already the user's message", async () => {
+        expect((await delegate("story-coach", { user_message: "summary" })).input).toBe("summary");
+    });
+    it("leaves other agents' tasks alone", async () => {
+        expect(await delegate("mail", { user_message: story })).toEqual({ input: "summary", opts: undefined });
+    });
+    it("uses the task when there is no user message (replay, side panel)", async () => {
+        expect(await delegate("story-coach", {})).toEqual({ input: "summary", opts: undefined });
+    });
+});
+
+describe("delegating from a scheduled run", () => {
+    it("forwards the destination chat", async () => {
+        const { createAgentDelegationMiddleware } = await import("./agent-delegation-middleware.ts");
+        const calls: any[] = [];
+        const mw = createAgentDelegationMiddleware(async (...a) => { calls.push(a); return "ok"; });
+        await (mw as any).tools[0].invoke(
+            { agentName: "story-builder", task: "t" },
+            { configurable: { thread_id: "device:d:scheduled:x:1", destination_chat: "9@g.us" } }
+        );
+        expect(calls[0][4]).toEqual({ destinationChat: "9@g.us" });
+    });
+});

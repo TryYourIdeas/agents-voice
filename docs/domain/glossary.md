@@ -17,6 +17,9 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **Delegation** | The default agent handing a task to a named agent. Named agents cannot delegate, so no loops. | `middleware/agent-delegation-middleware.ts` |
 | **Consult** | The one allowed agent-to-agent call: a builder (`story-builder`, `pitch-builder`) asks its coach to review a draft. The coach has no such tool. | `consult_story_coach`, `consult_pitch_coach` |
 | **Builder / Coach** | A builder writes and revises; a coach scores and advises. At most 3 reviews; stop at score ≥ 8; keep the best version. | `agents/*-builder`, `agents/*-coach` |
+| **Graded story** | A story the story coach has scored: told by the user, or written by the story-builder. A reply is a grade only with an overall score and a score table. | `lib/story-rules.ts` |
+| **Last graded story** | The most recent graded story of a chat; one per chat, replaced by the next. What `save the last graded story` keeps. | `lib/story-store.ts` |
+| **Saved story** | A graded story kept in the chat's story collection. Built stories are saved automatically (an unreviewed one too, marked not reviewed). | `devices/<d>/stories/<chat>/` |
 | **Skill** | Progressive-disclosure instruction pack (`SKILL.md`) of the *agent* (not a Claude Code skill). Listed in the prompt, loaded on demand with `load_skill`. | `skills/`, `lib/langchain-agent-kit` |
 | **Tool** | A function an agent can call. Some are **named-agent-only** (mail, post-queue, consult). | `tools/`, `namedOnlyTools` |
 | **Thread** | The conversation state of one agent in one chat: `device:<d>:<chatId>` (default) or `device:<d>:agent:<name>:<chatId>`; scheduled runs use `device:<d>:scheduled:<task>:<ts>`. | `lib/devices.ts`, `lib/thread-chat.ts` |

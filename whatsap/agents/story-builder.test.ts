@@ -6,7 +6,7 @@ describe("story-builder agent", () => {
         expect(listAvailableAgents()).toContain("story-builder");
         const h = readAgentHeader("story-builder")!;
         expect(h.name).toBe("story-builder");
-        expect(h.allowedTools).toEqual(expect.arrayContaining(["consult_story_coach", "my_write_file"]));
+        expect(h.allowedTools).toEqual(expect.arrayContaining(["consult_story_coach", "save_built_story"]));
     });
 
     it("cannot run shell or delegate freely", () => {
@@ -21,12 +21,12 @@ describe("story-builder agent", () => {
         for (const s of builder) expect(coach).toContain(s);
     });
 
-    it("saves into stories/ without overwriting and limits reviews", () => {
-        const { content } = readAgentHeader("story-builder")!;
-        expect(content).toContain("stories/");
-        expect(content).toMatch(/never overwrite/i);
-        expect(content).toMatch(/3 reviews/);
-        expect(content).toContain("consult_story_coach");
+    it("saves only through save_built_story, so the story is tied to the chat", () => {
+        const h = readAgentHeader("story-builder")!;
+        expect(h.allowedTools).not.toContain("my_write_file");
+        expect(h.content).toContain("save_built_story");
+        expect(h.content).toMatch(/3 reviews/);
+        expect(h.content).toContain("consult_story_coach");
     });
 
     it("story-coach itself has no consult tool, so it cannot loop", () => {

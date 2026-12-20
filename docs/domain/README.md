@@ -30,6 +30,7 @@ same agent also runs on a schedule and can draft e-mail that a human must confir
 | **Device Management** (linked WhatsApp accounts, QR pairing) | Supporting | Stable, shallow lifecycle (`pending → connected → disconnected`) | Plain modules; keep the status registry |
 | **Run Observability & Replay** (agent log, model configs, replay sandbox) | Supporting | Business-specific but not differentiating; rules are about isolation of side effects | Plain modules; one real invariant (replay never touches real side effects) |
 | **Browser Channel** (Chrome side panel, form filling) | Supporting | Separate channel with a restricted agent profile | Own app; model only its restricted profile |
+| **Story Library** (saved stories per chat) | Supporting | Keep, list, read and delete graded stories; few, stable rules | Plain modules; pure rules apart from the file adapter |
 | **Voice** (STT, TTS, voice cloning) | Generic | Solved problem wrapped around models | Adapter over the FastAPI services; do not model |
 | **LLM serving, WhatsApp Web protocol, Yahoo IMAP/SMTP, Tavily search** | Generic | External | Anti-corruption layer; vocabulary must not leak |
 
