@@ -11,3 +11,5 @@ references/
 # Agent activity log (SQLite) — contains private message content
 /logs/
 lfm3-audio
+
+.env
