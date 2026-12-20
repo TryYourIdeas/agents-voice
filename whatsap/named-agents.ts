@@ -23,6 +23,7 @@ import { toolErrorMiddleware } from "./middleware/tool-error-middleware.ts";
 import type { AgentOverrides } from "./lib/agent-overrides.ts";
 import { loggedTurn, reasoningModelName } from "./lib/agent-logs.ts";
 import { resolveThreadChat } from "./lib/thread-chat.ts";
+import { recordCoachReply } from "./lib/story-capture.ts";
 import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
 import {
     createSkillMiddleware,
@@ -238,19 +239,21 @@ function getNamedAgent(deviceName: string, agentName: string): ReturnType<typeof
     return namedAgent;
 }
 
-export function callNamedAgent(
+export async function callNamedAgent(
     deviceName: string,
     agentName: string,
     message: string,
     localThreadId: string,
-    opts?: { recursionLimit?: number }
+    opts?: { recursionLimit?: number; quotedByCoach?: boolean }
 ): Promise<string> {
     const threadId = `device:${deviceName}:agent:${agentName}:${localThreadId}`;
-    return loggedTurn(
+    const reply = await loggedTurn(
         { device: deviceName, chatId: localThreadId, threadId, agent: agentName, model: process.env.ANTHROPIC_MODEL, reasoningModel: reasoningModelName(), userMessage: message },
         () => runTurn(threadId, () => getNamedAgent(deviceName, agentName), model, () => runNamedAgent(deviceName, agentName, message, localThreadId, opts)),
         RECURSION_LIMIT_REPLY
     );
+    if (agentName === "story-coach") recordCoachReply(deviceName, localThreadId, message, reply, { quotedByCoach: opts?.quotedByCoach });
+    return reply;
 }
 
 async function runNamedAgent(

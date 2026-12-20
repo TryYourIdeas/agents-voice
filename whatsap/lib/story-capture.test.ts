@@ -1,0 +1,38 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { recordCoachReply } from "./story-capture.ts";
+import { readLastGraded } from "./story-store.ts";
+
+let dir: string;
+beforeEach(() => (dir = mkdtempSync(path.join(os.tmpdir(), "stories-"))));
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const story = Array(30).fill("word").join(" ");
+const grade = "## Story Score\n**Overall: 7/10**\n\n| Hook | 6/10 |";
+const now = new Date("2026-12-20T10:00:00Z");
+
+describe("recordCoachReply", () => {
+    it("records story, score and feedback on a grade", () => {
+        recordCoachReply("d", "c", story, grade, { now, baseDir: dir });
+        expect(readLastGraded("d", "c", dir)).toEqual({ story, score: "7", feedback: grade, source: "told", gradedAt: now.toISOString() });
+    });
+    it.each(["scheduled:daily-story:1", "c:story-review"])("records nothing for thread %s", (thread) => {
+        recordCoachReply("d", thread, story, grade, { baseDir: dir });
+        expect(readLastGraded("d", thread, dir)).toBeUndefined();
+    });
+    it("keeps the earlier story when the reply is not a grade", () => {
+        recordCoachReply("d", "c", story, grade, { baseDir: dir });
+        recordCoachReply("d", "c", Array(40).fill("why").join(" "), "Because the hook was slow.", { baseDir: dir });
+        expect(readLastGraded("d", "c", dir)?.story).toBe(story);
+    });
+    it("does not throw when the store fails", () => {
+        const file = path.join(dir, "not-a-directory");
+        writeFileSync(file, "x");
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+        expect(() => recordCoachReply("d", "c", story, grade, { baseDir: file })).not.toThrow();
+        expect(log).toHaveBeenCalled();
+        log.mockRestore();
+    });
+});
