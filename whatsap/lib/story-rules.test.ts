@@ -85,3 +85,24 @@ describe("review fixes: grades", () => {
         expect(parseGradeScore(`${text}\n| Hook | 6/10 |`)).toBe(score);
     });
 });
+
+describe("save this story (no grade needed)", () => {
+    it.each([
+        ["save this story as The Key: I lost it.", "The Key", "I lost it."],
+        ["save the following story as 60-second-change-mind    this is the story: One day: \"stop\".", "60-second-change-mind", "One day: \"stop\"."],
+        ['Save this story as "The Key"\nLine one.\n\nLine two, please', "The Key", "Line one.\n\nLine two, please"],
+        ["save my story: I lost it.", undefined, "I lost it."],
+    ])("takes name and text from %j", (request, name, story) => {
+        expect(parseStoryCommand(request)).toEqual({ kind: "keep", name, story });
+    });
+    it.each(["save this story", "save this story as The Key"])("has no text in %j", (request) => {
+        expect(parseStoryCommand(request)).toMatchObject({ kind: "keep", story: "" });
+    });
+    it.each([
+        "save this story as a draft in my email",
+        "save this story to a file called x",
+        "save the story: it was great",
+    ])("leaves %j to the agent", (request) => {
+        expect(parseStoryCommand(request)).toBeUndefined();
+    });
+});

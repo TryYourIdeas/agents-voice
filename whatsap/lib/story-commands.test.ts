@@ -91,3 +91,19 @@ describe("review fixes: ordinary requests", () => {
         expect(listStories("d", "c", dir)).toEqual([]);
     });
 });
+
+describe("save this story", () => {
+    it("saves the given text unreviewed, then lists and reads it", () => {
+        expect(run({ kind: "keep", name: "The Key", story: "I lost it." })).toBe('Saved "The Key" as story 1.');
+        expect(run({ kind: "list" })).toBe("1. The Key — not reviewed, 2026-12-20 (told)");
+        expect(run({ kind: "read", ref: "1" })).toBe("*The Key*\n\nI lost it.");
+    });
+    it("names it after its first six words, once", () => {
+        run({ kind: "keep", story });
+        expect(run({ kind: "keep", story })).toBe(`Already saved as story 1: "${defaultTitle(story)}".`);
+    });
+    it("asks for the text when there is none", () => {
+        expect(run({ kind: "keep", name: "The Key", story: "" })).toBe("Usage: @ai save this story as <name>: <story>");
+        expect(run({ kind: "list" })).toBe("No saved stories yet.");
+    });
+});

@@ -111,6 +111,7 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
   - `@ai schedule <describe task and timing>` — create a one-off or recurring scheduled task.
   - `@ai list tasks` / `@ai cancel task <name>` — manage scheduled tasks.
   - `@ai save the last graded story [as <name>]` — keep the story the story coach just graded.
+  - `@ai save this story as <name>: <story>` — keep your own story without a review.
   - `@ai list stories` / `@ai read the story <name or number>` / `@ai delete story <name or number>` —
     manage this chat's saved stories.
   - `!ping` — health check, replies `pong`.

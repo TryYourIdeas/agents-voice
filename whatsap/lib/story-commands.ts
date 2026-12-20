@@ -16,21 +16,26 @@ export function handleStoryCommand(
     now: Date = new Date(),
     baseDir = "devices"
 ): string | undefined {
+    const keep = (s: Parameters<typeof saveStory>[2]): string => {
+        const { saved, alreadySaved } = saveStory(device, chatId, s, now, baseDir);
+        const number = listStories(device, chatId, baseDir).findIndex((x) => x.file === saved.file) + 1;
+        return alreadySaved ? `Already saved as story ${number}: "${saved.title}".` : `Saved "${saved.title}" as story ${number}.`;
+    };
+
+    if (cmd.kind === "keep") {
+        if (!cmd.story) return "Usage: @ai save this story as <name>: <story>";
+        const title = cmd.name ?? defaultTitle(cmd.story);
+        return keep({ title, source: "told", story: cmd.story, feedback: "" });
+    }
+
     if (cmd.kind === "save") {
         const graded = readLastGraded(device, chatId, baseDir);
         if (!graded) return "No graded story to save yet. Tell the story coach a story first.";
         if (!graded.story) {
             return "I could not capture the story the coach just graded. Send it to the coach in one message (at least 30 words), then save.";
         }
-        const { saved, alreadySaved } = saveStory(
-            device,
-            chatId,
-            { title: cmd.name ?? graded.title ?? defaultTitle(graded.story), source: graded.source, score: graded.score, story: graded.story, feedback: graded.feedback },
-            now,
-            baseDir
-        );
-        const number = listStories(device, chatId, baseDir).findIndex((s) => s.file === saved.file) + 1;
-        return alreadySaved ? `Already saved as story ${number}: "${saved.title}".` : `Saved "${saved.title}" as story ${number}.`;
+        const title = cmd.name ?? graded.title ?? defaultTitle(graded.story);
+        return keep({ title, source: graded.source, score: graded.score, story: graded.story, feedback: graded.feedback });
     }
 
     const stories = listStories(device, chatId, baseDir);
@@ -44,7 +49,7 @@ export function handleStoryCommand(
     if (matches.length > 1) return `Several stories match "${cmd.ref}":\n${matches.map(numbered).join("\n")}\nUse the number.`;
 
     const [story] = matches;
-    if (cmd.kind === "read") return `*${story.title}*\n\n${story.story}\n\n${story.feedback}`;
+    if (cmd.kind === "read") return [`*${story.title}*`, story.story, story.feedback].filter(Boolean).join("\n\n");
     const number = stories.indexOf(story) + 1;
     deleteStory(device, chatId, story.file, baseDir);
     return `Deleted story ${number}: "${story.title}". Later numbers move down by one.`;

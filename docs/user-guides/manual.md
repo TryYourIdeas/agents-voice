@@ -361,6 +361,9 @@ sequenceDiagram
 4. `@ai read the story <name or number>` — shows the story and the feedback.
 5. `@ai delete story <name or number>` — removes it at once; later numbers move down.
 
+To keep a story without a review, send `@ai save this story as <name>: <story>`. The text may follow `:`,
+`this is the story:` or a new line.
+
 Stories written by `story-builder` appear in the list without a save.
 
 ## Replaying a logged turn with another model
