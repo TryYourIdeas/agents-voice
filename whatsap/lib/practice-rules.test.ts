@@ -106,3 +106,33 @@ describe("save this story (no grade needed)", () => {
         expect(parsePracticeCommand(request)).toBeUndefined();
     });
 });
+
+describe("pitch commands", () => {
+    const pitch = { practiceKind: "pitch" } as const;
+    it.each([
+        ["save the last graded pitch as The Elevator", { kind: "save", name: "The Elevator" }],
+        ["Save my last pitch.", { kind: "save", name: undefined }],
+        ["List my pitches", { kind: "list" }],
+        ["list pitches please.", { kind: "list" }],
+        ["read the pitch 2", { kind: "read", ref: "2" }],
+        ['delete pitch "The Elevator".', { kind: "delete", ref: "The Elevator" }],
+        ["delete pitch", { kind: "delete", ref: "" }],
+        ["save this pitch as Demo day: We help freelancers invoice.", { kind: "keep", name: "Demo day", text: "We help freelancers invoice." }],
+        ["save this pitch", { kind: "keep", name: undefined, text: "" }],
+        ["save the following pitch as Demo   this is the story: Hi.", { kind: "keep", name: "Demo", text: "Hi." }],
+    ])("parses %j", (request, rest) => {
+        expect(parsePracticeCommand(request)).toEqual({ ...pitch, ...rest });
+    });
+    it.each([
+        "save this pitch to a file called x",
+        "read the pitch\nI help freelancers invoice faster. Grade it",
+        "save this pitch as a draft in my email",
+    ])("leaves %j to the agent", (request) => {
+        expect(parsePracticeCommand(request)).toBeUndefined();
+    });
+    it("needs 20 words for a told pitch and 30 for a story", () => {
+        expect(extractTold(words(19), "pitch")).toBeUndefined();
+        expect(extractTold(words(20), "pitch")).toBe(words(20));
+        expect(extractTold(words(20), "story")).toBeUndefined();
+    });
+});

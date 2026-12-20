@@ -34,22 +34,31 @@ const tidy = (text: string): string =>
 
 // "save this story as <name>: <story>". The text starts after ":", "this is the story:" or a new line.
 const KEEP =
-    /^save\s+(?:this|my|the\s+following)\s+story(?:\s+as\s+([^:\n]+?))?(?:\s*:|\s*\n|\s+this\s+is\s+the\s+story\s*:)([\s\S]*)$/i;
-const KEEP_WITHOUT_TEXT = /^save\s+(?:this|the\s+following)\s+story(?:\s+as\s+(.+?))?\s*[.!]*$/i;
+    /^save\s+(?:this|my|the\s+following)\s+(story|pitch)(?:\s+as\s+([^:\n]+?))?(?:\s*:|\s*\n|\s+this\s+is\s+the\s+(?:story|pitch)\s*:)([\s\S]*)$/i;
+const KEEP_WITHOUT_TEXT = /^save\s+(?:this|the\s+following)\s+(story|pitch)(?:\s+as\s+(.+?))?\s*[.!]*$/i;
+const SAVE = /^save\s+(?:the\s+|my\s+)?last\s+(?:graded\s+)?(story|pitch)(?:\s+as\s+(.+?))?\s*[.!]*$/i;
+const LIST = /^list\s+(?:the\s+|my\s+)?(?:saved\s+)?(stories|pitches)\s*[.!]*$/i;
+const BY_REF = /^(read|delete)\s+(?:the\s+|my\s+)?(story|pitch)(?:\s+(.*?))?\s*[.!]*$/i;
+
+/** "story"/"stories" → story, "pitch"/"pitches" → pitch. */
+const kindOfWord = (word: string): PracticeKind => (word.toLowerCase().startsWith("pitch") ? "pitch" : "story");
 
 export function parsePracticeCommand(request: string): PracticeCommand | undefined {
     const keep = request.trim().match(KEEP);
-    if (keep) return { practiceKind: "story", kind: "keep", name: (keep[1] && tidy(keep[1])) || undefined, text: keep[2].trim() };
+    if (keep) return { practiceKind: kindOfWord(keep[1]), kind: "keep", name: (keep[2] && tidy(keep[2])) || undefined, text: keep[3].trim() };
     const text = request.trim().replace(/[,\s]+please\s*[.!]*$/i, "");
     // A command is one line; anything longer is a message for an agent (often a story).
     if (text.includes("\n")) return undefined;
     const bare = text.match(KEEP_WITHOUT_TEXT);
-    if (bare && !(bare[1] && wordCount(bare[1]) > 4)) return { practiceKind: "story", kind: "keep", name: (bare[1] && tidy(bare[1])) || undefined, text: "" };
-    const save = text.match(/^save\s+(?:the\s+|my\s+)?last\s+(?:graded\s+)?story(?:\s+as\s+(.+?))?\s*[.!]*$/i);
-    if (save) return { practiceKind: "story", kind: "save", name: (save[1] && tidy(save[1])) || undefined };
-    if (/^list\s+(?:the\s+|my\s+)?(?:saved\s+)?stories\s*[.!]*$/i.test(text)) return { practiceKind: "story", kind: "list" };
-    const byRef = text.match(/^(read|delete)\s+(?:the\s+|my\s+)?story(?:\s+(.*?))?\s*[.!]*$/i);
-    if (byRef) return { practiceKind: "story", kind: byRef[1].toLowerCase() as "read" | "delete", ref: tidy(byRef[2] ?? "") };
+    if (bare && !(bare[2] && wordCount(bare[2]) > 4)) {
+        return { practiceKind: kindOfWord(bare[1]), kind: "keep", name: (bare[2] && tidy(bare[2])) || undefined, text: "" };
+    }
+    const save = text.match(SAVE);
+    if (save) return { practiceKind: kindOfWord(save[1]), kind: "save", name: (save[2] && tidy(save[2])) || undefined };
+    const list = text.match(LIST);
+    if (list) return { practiceKind: kindOfWord(list[1]), kind: "list" };
+    const byRef = text.match(BY_REF);
+    if (byRef) return { practiceKind: kindOfWord(byRef[2]), kind: byRef[1].toLowerCase() as "read" | "delete", ref: tidy(byRef[3] ?? "") };
     return undefined;
 }
 
