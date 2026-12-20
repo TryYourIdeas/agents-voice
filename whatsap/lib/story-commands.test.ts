@@ -75,3 +75,19 @@ describe("list, read, delete", () => {
         expect(run({ kind: "read", ref: "moon" })).toBe('No saved story "moon". Use "@ai list stories".');
     });
 });
+
+describe("review fixes: ordinary requests", () => {
+    it.each(["and tell me what you think", "and start over", "time ideas for my kid"])("leaves '%s' to the agent", (ref) => {
+        expect(run({ kind: "read", ref })).toBeUndefined();
+        expect(run({ kind: "delete", ref })).toBeUndefined();
+    });
+    it("still finds a saved story with such a name", () => {
+        add("And Then There Were None", "text");
+        expect(run({ kind: "read", ref: "and then there were none" })).toContain("*And Then There Were None*");
+    });
+    it("says why a graded story could not be captured", () => {
+        recordLastGraded("d", "c", { ...graded, story: "" }, dir);
+        expect(run({ kind: "save" })).toMatch(/could not capture/i);
+        expect(listStories("d", "c", dir)).toEqual([]);
+    });
+});

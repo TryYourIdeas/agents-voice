@@ -46,3 +46,19 @@ describe("recordCoachReply on a delegated turn", () => {
         expect(readLastGraded("d", "c", dir)?.story).toBe(story);
     });
 });
+
+describe("review fixes: stale or wrong last graded story", () => {
+    const newGrade = "## Story Score\n**Overall: 5/10**\n\n| Hook | 3/10 |";
+    it("does not leave an older story behind when a new grade has no usable story", () => {
+        recordCoachReply("d", "c", story, grade, { baseDir: dir });
+        recordCoachReply("d", "c", "grade it", newGrade, { baseDir: dir });
+        expect(readLastGraded("d", "c", dir)?.story).toBe("");
+    });
+    it("keeps the story when the coach repeats the same score table", () => {
+        recordCoachReply("d", "c", story, grade, { baseDir: dir });
+        for (const question of ["why?", Array(40).fill("why").join(" ")]) {
+            recordCoachReply("d", "c", question, `Sure, here it is again.\n${grade}`, { baseDir: dir });
+            expect(readLastGraded("d", "c", dir)?.story).toBe(story);
+        }
+    });
+});

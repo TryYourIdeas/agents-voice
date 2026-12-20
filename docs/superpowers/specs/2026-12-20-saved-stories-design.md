@@ -49,9 +49,13 @@ captured.
 Not captured: scheduled runs, story-builder review threads (`…:story-review`), replays and the side panel
 (neither of the last two goes through `callNamedAgent`).
 
-**Delegation:** when the default agent delegates to `story-coach` and the user's message holds a story, the
-coach receives that message instead of the model's rewritten task. A short request ("grade it") keeps the task,
-for its context; only the user's message can be captured. Other specialists are unchanged.
+**Delegation:** when the default agent delegates to `story-coach`, the coach receives the user's original message
+followed by the model's task as context; only the user's message can be captured. Other specialists are unchanged.
+
+**Stale stories:** a new grade with no usable story replaces the last graded story with an empty one, and `save`
+says it could not be captured. A reply repeating the previous score table is not a new grade.
+
+A command is a single line. `read`/`delete` text that matches nothing and reads like a sentence goes to an agent.
 
 ### Story-builder stories
 

@@ -20,24 +20,52 @@ const tidy = (text: string): string =>
     text.trim().replace(/[.!]+$/, "").replace(/^["'“‘]+|["'”’]+$/g, "").trim();
 
 export function parseStoryCommand(request: string): StoryCommand | undefined {
-    const text = request.trim();
+    const text = request.trim().replace(/[,\s]+please\s*[.!]*$/i, "");
+    // A command is one line; anything longer is a message for an agent (often a story).
+    if (text.includes("\n")) return undefined;
     const save = text.match(/^save\s+(?:the\s+|my\s+)?last\s+(?:graded\s+)?story(?:\s+as\s+(.+?))?\s*[.!]*$/i);
     if (save) return { kind: "save", name: (save[1] && tidy(save[1])) || undefined };
     if (/^list\s+(?:the\s+|my\s+)?(?:saved\s+)?stories\s*[.!]*$/i.test(text)) return { kind: "list" };
-    const byRef = text.match(/^(read|delete)\s+(?:the\s+|my\s+)?story(?:\s+([\s\S]*?))?\s*[.!]*$/i);
+    const byRef = text.match(/^(read|delete)\s+(?:the\s+|my\s+)?story(?:\s+(.*?))?\s*[.!]*$/i);
     if (byRef) return { kind: byRef[1].toLowerCase() as "read" | "delete", ref: tidy(byRef[2] ?? "") };
     return undefined;
 }
 
+/**
+ * True when what follows "read/delete story" is a sentence rather than a name ("and tell me what you think").
+ * Only asked once no saved story matched it, so a story really called that is still found.
+ */
+export function looksLikeSentence(ref: string): boolean {
+    return /^(and|but|or|then|so)\b/i.test(ref) || (!/^#?\d+$/.test(ref) && wordCount(ref) > 4);
+}
+
+// "| Hook |", also numbered, bolded or decorated: "| **1. Hook** 🎣 |"
+const HOOK_ROW = /^\s*\|[\s\d.)*_]*hook\b[^|\n]*\|/im;
+const SCORE = /(\d{1,2}(?:\.\d+)?)\s*\/\s*10\b/;
+
 /** The overall score of a coach reply, or undefined when the reply is not a grade (e.g. a follow-up answer). */
 export function parseGradeScore(reply: string): string | undefined {
-    if (!/^\s*\|\s*\**hook\**\s*\|/im.test(reply)) return undefined;
-    for (const line of reply.split("\n")) {
-        if (!/overall/i.test(line)) continue;
-        const scores = [...line.matchAll(/(\d{1,2}(?:\.\d+)?)\s*\/\s*10\b/g)];
-        if (scores.length > 0) return scores[scores.length - 1][1];
+    if (!HOOK_ROW.test(reply)) return undefined;
+    const lines = reply.split("\n").map((l) => l.replace(/[*_]/g, "")).filter((l) => /overall/i.test(l));
+    // The score line starts with "Overall"; other mentions ("overall, your hook (5/10)…") come second.
+    const scoreLine = (l: string) => /^[\s#>|-]*overall(\s+score)?\s*[:|=-]/i.test(l);
+    for (const line of [...lines.filter(scoreLine), ...lines.filter((l) => !scoreLine(l))]) {
+        const after = line.slice(line.search(/overall/i));
+        // "6/10 → 8/10": the score after the arrow is the current one.
+        const current = after.split(/→|->/).pop()!;
+        const score = current.match(SCORE) ?? after.match(SCORE);
+        if (score) return score[1];
     }
     return undefined;
+}
+
+/** The table rows of a grade. A follow-up answer that repeats a table has the same rows: it is not a new grade. */
+export function gradeTable(reply: string): string {
+    return reply
+        .split("\n")
+        .filter((l) => l.trim().startsWith("|") && SCORE.test(l))
+        .map((l) => l.replace(/[\s*_]/g, ""))
+        .join("\n");
 }
 
 const wordCount = (text: string): number => text.split(/\s+/).filter(Boolean).length;

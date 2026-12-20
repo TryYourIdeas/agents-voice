@@ -34,4 +34,8 @@ describe("save_built_story", () => {
         expect(listStories("d", "c", dir)[0].score).toBeUndefined();
         expect(readLastGraded("d", "c", dir)).toBeUndefined();
     });
+    it.each([["8/10", "8"], ["7.5 out of 10", "7.5"]])("keeps only the number of the score %s", async (score, expected) => {
+        await save({ thread_id: "device:d:c" }, { ...args, score });
+        expect(listStories("d", "c", dir)[0].score).toBe(expected);
+    });
 });

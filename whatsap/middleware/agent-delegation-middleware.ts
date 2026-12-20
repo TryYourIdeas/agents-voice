@@ -3,7 +3,6 @@ import { z } from "zod";
 import { listAgentHeaders, callNamedAgent } from "../named-agents.ts";
 import { parseDeviceThreadId } from "../lib/devices.ts";
 import { extractText } from "../util.ts";
-import { extractStory } from "../lib/story-rules.ts";
 
 // Lets the default agent hand off a task to a specialized named agent
 // (agents/<name>/agent.md) instead of attempting it directly — mirrors
@@ -84,12 +83,14 @@ export function createAgentDelegationMiddleware(runAgent: RunNamedAgent, listHea
                         return `${FAILED_DELEGATION} to '${agentName}': could not determine which device this conversation belongs to.`;
                     }
                     try {
-                        // The coach grades and keeps a story word for word, so a story goes to it as the user wrote it. A short
-                        // request keeps the task (it carries context); the user's message goes along so that only it can be saved.
+                        // The coach grades and keeps a story word for word, so it gets the user's message as written, with
+                        // the task after it for context ("grade it"). Only the user's message can be saved.
                         const userMessage = agentName === "story-coach" ? (config?.configurable?.user_message as string | undefined) : undefined;
                         const destinationChat = config?.configurable?.destination_chat as string | undefined;
                         const opts: DelegationOptions = { ...(userMessage && { userMessage }), ...(destinationChat && { destinationChat }) };
-                        const input = userMessage && extractStory(userMessage) ? userMessage : task;
+                        const input = userMessage && userMessage !== task
+                            ? `${userMessage}\n\n[Context from the assistant that passed this on:]\n${task}`
+                            : task;
                         return Object.keys(opts).length > 0
                             ? await runAgent(parsed.device, agentName, input, parsed.rest, opts)
                             : await runAgent(parsed.device, agentName, input, parsed.rest);

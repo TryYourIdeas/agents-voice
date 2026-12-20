@@ -21,7 +21,7 @@ marks anything inferred. Names use the glossary literally.
 1. Own voice reply echoes are ignored.
 2. A pending mail draft + `yes`/`no` → mail confirmation (before any agent).
 3. Audio from an allow-listed chat → transcribe → default agent (or the quoted message's owner).
-4. `@ai` + built-in command (story commands first, then `help`, `clear session`, `list …`, `save <chat> members`, `schedule`, `mail`, `@agent`).
+4. `@ai` + built-in command (one-line story commands first — a `read`/`delete` that matches nothing and reads like a sentence falls through — then `help`, `clear session`, `list …`, `save <chat> members`, `schedule`, `mail`, `@agent`).
 5. `@ai` + free text → the **owner of the quoted message** if recorded, else the default agent.
 Image/voice/text attached or quoted is added to the request.
 
@@ -34,7 +34,7 @@ Image/voice/text attached or quoted is added to the request.
     intentional, see `parseMetadataListField`).
   - **Named-only tools** (mail, post queue, consult, `save_built_story`) are reachable only by agents that list them.
   - Only the default agent delegates; a named agent never does ⇒ no delegation cycles.
-  - A story delegated to `story-coach` reaches it in the user's own words; a short request keeps the model's task.
+  - A delegation to `story-coach` carries the user's own message, then the model's task as context.
   - A coach never has the `consult_*` tool ⇒ no review loops.
 - Commands: `define`, `listHeaders`, `build(device, name)` (one instance per device per agent).
 
@@ -98,7 +98,8 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 - **Story Library.** Aggregate `StoryCollection` (`DeviceName`, `ChatId`): saved stories and at most one last
   graded story (`lib/story-store.ts`; rules in `lib/story-rules.ts`). Invariants:
   - A told story keeps the user's exact words and is at least 30 words; a coach prompt or feedback is never one.
-  - Only a reply with an overall score and a score table is a grade.
+  - Only a reply with an overall score and a score table is a grade; a repeated score table is not a new one.
+  - A grade with no usable story leaves nothing to save: an older story is never saved in its place.
   - Review drafts, scheduled coaching, replays and the side panel record nothing.
   - A chat's commands reach only its own collection (not a boundary against the agent's file and shell tools).
   - Saving never overwrites; the same story is saved once per chat.

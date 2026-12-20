@@ -94,11 +94,16 @@ describe("delegating to the story coach", () => {
         return { input: calls[0][2], opts: calls[0][4] };
     }
 
-    it("gives the coach the user's own story, word for word", async () => {
-        expect(await delegate("story-coach", { user_message: story })).toEqual({ input: story, opts: { userMessage: story } });
+    it("gives the coach the user's words and keeps the task's context", async () => {
+        for (const said of [story, "grade it", `take the story I sent earlier ${story}`]) {
+            expect(await delegate("story-coach", { user_message: said })).toEqual({
+                input: `${said}\n\n[Context from the assistant that passed this on:]\nsummary`,
+                opts: { userMessage: said },
+            });
+        }
     });
-    it("keeps the task's context for a short request, noting what the user really wrote", async () => {
-        expect(await delegate("story-coach", { user_message: "grade it" })).toEqual({ input: "summary", opts: { userMessage: "grade it" } });
+    it("does not repeat a task that is already the user's message", async () => {
+        expect((await delegate("story-coach", { user_message: "summary" })).input).toBe("summary");
     });
     it("leaves other agents' tasks alone", async () => {
         expect(await delegate("mail", { user_message: story })).toEqual({ input: "summary", opts: undefined });

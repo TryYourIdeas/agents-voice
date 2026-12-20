@@ -294,13 +294,19 @@ export function createDeviceBot(device: DeviceConfig): any {
             console.log(`[${deviceName}] [debug] @ai request received:`, request);
 
             const storyCommand = parseStoryCommand(request);
+            // undefined: not a story command after all, so it goes on to the other commands and the agents.
+            let storyReply: string | undefined;
             if (storyCommand) {
                 try {
-                    await message.reply(handleStoryCommand(storyCommand, deviceName, chatId));
+                    storyReply = handleStoryCommand(storyCommand, deviceName, chatId);
                 } catch (err) {
                     console.error(`[${deviceName}] [debug] story command failed:`, err);
-                    await message.reply('Sorry, I could not do that with your stories.');
+                    storyReply = 'Sorry, I could not do that with your stories.';
                 }
+            }
+
+            if (storyReply !== undefined) {
+                await message.reply(storyReply);
             } else if (request.toLowerCase() === 'help') {
                 await message.reply(
                     'Available commands:\n' +

@@ -283,7 +283,8 @@ A score of 10 should be rare.
 
 # FEEDBACK FORMAT
 
-After hearing a story, respond using this structure:
+After hearing a story, respond using this structure. Always write the labels `Overall: X/10` and `Hook`
+exactly like that, even when you answer in another language: the bot reads them to know a story was graded.
 
 ## Story Score
 

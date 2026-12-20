@@ -12,7 +12,9 @@ import { listStories, recordLastGraded, saveStory } from "../lib/story-store.ts"
 
 export function createSaveBuiltStoryTool(baseDir = "devices") {
     return tool(
-        async ({ title, theme, story, review, score }, config) => {
+        async ({ title, theme, story, review, score: given }, config) => {
+            // Models write "8/10" as often as "8".
+            const score = given?.match(/\d+(\.\d+)?/)?.[0];
             const device = path.basename(resolveDeviceDir(config));
             const chat = resolveThreadChat(config?.configurable?.thread_id as string | undefined);
             // A scheduled run has no current chat: its story belongs to the chat the task delivers to.

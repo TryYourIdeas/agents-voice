@@ -58,3 +58,30 @@ describe("findStories and defaultTitle", () => {
         expect(defaultTitle("When I was nine,\nI lost the only key.")).toBe("When I was nine, I lost");
     });
 });
+
+describe("review fixes: commands", () => {
+    it("is not a command when it runs over several lines", () => {
+        expect(parseStoryCommand("read my story\nWhen I was nine I lost the key. Grade it")).toBeUndefined();
+    });
+    it("accepts a trailing please", () => {
+        expect(parseStoryCommand("Save the last graded story, please")).toEqual({ kind: "save", name: undefined });
+        expect(parseStoryCommand("list my stories please.")).toEqual({ kind: "list" });
+        expect(parseStoryCommand("delete story 2 please")).toEqual({ kind: "delete", ref: "2" });
+    });
+});
+
+describe("review fixes: grades", () => {
+    it.each(["| 1. Hook | 6/10 |", "| Hook 🎣 | 6/10 |", "| **1. Hook** | 6/10 |"])("accepts the Hook row %s", (row) => {
+        expect(parseGradeScore(`**Overall: 7/10**\n${row}`)).toBe("7");
+    });
+    it("reads a bolded number", () => {
+        expect(parseGradeScore("**Overall Score:** **7**/10\n| Hook | 6/10 |")).toBe("7");
+    });
+    it.each([
+        ["**Overall: 8/10** (up from 6/10)", "8"],
+        ["Overall, your hook (5/10) is weak.\n**Overall: 7/10**", "7"],
+        ["**Overall: 6/10 → 8/10**", "8"],
+    ])("takes the current overall score from %s", (text, score) => {
+        expect(parseGradeScore(`${text}\n| Hook | 6/10 |`)).toBe(score);
+    });
+});
