@@ -66,6 +66,68 @@ and `troubleshooting.md` (host-level Docker/containerd/BuildKit and NVIDIA CDI i
 building or running the stack — check this before re-diagnosing a build/GPU failure from scratch).
 Keep these in sync when changing request/response shapes, env vars, or adding endpoints.
 
+### Domain model (`docs/domain/`) — check it first, keep it up to date
+
+`docs/domain/` is the domain model, mainly of the `whatsap/` bot and its browser channel.
+
+**Before adding a feature or changing domain behavior**, in this order and before designing or writing code:
+
+1. **Check the domain model**: `README.md`, then `glossary.md` and the relevant parts of `context-map.md`,
+   `model.md` and `open-questions.md`. Identify the bounded context, aggregate and invariants the feature
+   touches. If it conflicts with the model, or needs an answer that is still an open question, ask.
+2. **Use the Domain-Driven Design skills**: `ddd-base` for strategy and design (bounded contexts, aggregates,
+   value objects, events, where logic belongs), and `ddd-deeper-insight` to find implicit concepts, place
+   rules, and check names against the model. The placement rule and the "where DDD is deliberately not
+   applied" list in `docs/domain/README.md` take precedence over the skills' default layouts.
+3. **Name new concepts in the domain language first** (add them to `glossary.md`), then write the code.
+
+**Update the docs in the same change/commit** as the code. A feature is not finished until they match.
+
+**Writing a specification for a new feature** (including brainstorming and design with any skill, and specs
+in `docs/superpowers/specs/`) follows the same rule, at spec time rather than waiting for the code:
+
+1. **Read the domain model before drafting**, as in step 1 above, using the DDD skills from step 2.
+2. **Write the spec in the domain language**, with a "Domain model" section naming the bounded context,
+   aggregates, invariants, commands, events and new terms it affects (or saying that it affects none).
+3. **Update `docs/domain/` together with the spec**, in the same change/commit, using the table below. Mark
+   each addition or change `PLANNED (spec: <file name>)`. A planned change to an existing rule goes beside
+   the current rule, which stays until the code changes. A spec is not finished, or ready for review, until
+   this is done.
+4. **When implementing**, make the docs match what was built and remove the `PLANNED` markers. If the spec is
+   changed or dropped, update or remove its entries.
+
+| When a change... | Update |
+|---|---|
+| adds, renames, removes or redefines a term or concept | `glossary.md` |
+| adds or removes a bounded context, a relationship between contexts, or an external integration | `context-map.md` (table **and** mermaid diagram) |
+| changes an invariant, policy, routing order, command, event, state or limit (TTL, size, retry count) | `model.md` |
+| adds, removes or reclassifies a subdomain | `README.md` (classification table) |
+| answers an open question, fixes a model/code gap, or raises a new assumption | `open-questions.md` |
+
+**Name code after the problem space, not the solution space.** When generating code, take names for types,
+functions, variables, events, files and tests from `glossary.md` and `model.md`:
+
+- Say what something means in the domain (`PendingDraft`, `confirmDraft`, `ScheduledTask`, `isDue`), not
+  how it is built (`MailQueueItem`, `handleYesRegex`, `CronJobData`).
+- Use one term per concept, spelled as in the glossary. Don't introduce synonyms, and keep the meanings in
+  "Terms that are easy to confuse" distinct.
+- Avoid vague names such as `Manager`, `Helper`, `Processor`, `Data` or `Utils` for domain elements.
+- Technical names belong in adapters and infrastructure; external vocabulary (e.g. `rawData`,
+  `quotedStanzaID`) must not leak past the anti-corruption layers in `context-map.md`.
+- This applies to new and modified code. Don't rename unrelated existing code unless asked.
+
+**Writing the docs:**
+
+- Unmarked content describes what the code does now. Anything specified but not yet built carries the
+  `PLANNED` marker; implementation plans and design detail stay in `docs/superpowers/`.
+- Use the glossary's terms in code and docs. Update file paths and line references cited by the docs when
+  the code they point to moves.
+- Mark inferences `ASSUMED` and add them to `open-questions.md`. Keep the `UNVALIDATED` status until the
+  product owner confirms the content.
+- Pure refactors, bug fixes that restore documented behavior, styling and infrastructure changes usually
+  need no update. If the code and the docs already disagree, say so and fix the doc (or ask, if the code
+  looks wrong).
+
 ## Key behaviors to preserve when editing
 
 - `/tts` and `/voices/clone` (text-to-speech) and `/stt` (both STT services) all decode uploaded audio through an `ffmpeg` subprocess before touching the model — any new audio-accepting endpoint should reuse that pattern rather than trusting/parsing raw uploads.
