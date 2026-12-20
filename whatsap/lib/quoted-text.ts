@@ -19,7 +19,10 @@ export function quotedMessageText(rawData: any): string | undefined {
     return text || undefined;
 }
 
+/** Separates the user's own words from the quoted text in a request. */
+export const QUOTE_MARKER = "\n\n[The user is replying to this earlier message:]\n";
+
 export function withQuotedText(request: string, quotedText: string | undefined): string {
     if (!quotedText) return request;
-    return `${request}\n\n[The user is replying to this earlier message:]\n${quotedText}`;
+    return `${request}${QUOTE_MARKER}${quotedText}`;
 }

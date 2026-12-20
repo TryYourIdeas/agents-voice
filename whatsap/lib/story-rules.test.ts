@@ -1,0 +1,60 @@
+import { describe, it, expect } from "vitest";
+import { parseStoryCommand, parseGradeScore, extractStory, findStories, defaultTitle } from "./story-rules.ts";
+import { QUOTE_MARKER } from "./quoted-text.ts";
+
+const words = (n: number, w = "word") => Array(n).fill(w).join(" ");
+const grade = "## Story Score\n**Overall: 7/10**\n\n| Dimension | Score |\n| Hook | 6/10 |";
+
+describe("parseStoryCommand", () => {
+    it("parses the four commands however a phone types them", () => {
+        expect(parseStoryCommand("Save the last graded story.")).toEqual({ kind: "save", name: undefined });
+        expect(parseStoryCommand("save last story as The Lost Key")).toEqual({ kind: "save", name: "The Lost Key" });
+        expect(parseStoryCommand("List my stories")).toEqual({ kind: "list" });
+        expect(parseStoryCommand("read the story 2")).toEqual({ kind: "read", ref: "2" });
+        expect(parseStoryCommand('delete story "The Lost Key".')).toEqual({ kind: "delete", ref: "The Lost Key" });
+        expect(parseStoryCommand("delete story")).toEqual({ kind: "delete", ref: "" });
+    });
+    it("leaves other requests alone", () => {
+        for (const r of ["save Family members", "read my email", "list tasks", "write a story about a key"])
+            expect(parseStoryCommand(r)).toBeUndefined();
+    });
+});
+
+describe("parseGradeScore", () => {
+    it("recognises a grade despite format drift", () => {
+        expect(parseGradeScore(grade)).toBe("7");
+        expect(parseGradeScore("**Overall:** 7.5/10\n| **Hook** | 6/10 |")).toBe("7.5");
+    });
+    it("is not a grade without both the overall line and the Hook row", () => {
+        expect(parseGradeScore("You got Overall: 7/10 because the hook was slow.")).toBeUndefined();
+        expect(parseGradeScore("| Hook | 6/10 |")).toBeUndefined();
+    });
+});
+
+describe("extractStory", () => {
+    it("keeps the user's words and drops the quoted block", () => {
+        expect(extractStory(words(30) + QUOTE_MARKER + words(80, "q"))).toBe(words(30));
+    });
+    it("takes the quoted text when the request is short", () => {
+        expect(extractStory("grade this" + QUOTE_MARKER + words(40, "q"))).toBe(words(40, "q"));
+    });
+    it("never takes coach text or short text as a story", () => {
+        expect(extractStory("ok" + QUOTE_MARKER + words(40, "q"), { quotedByCoach: true })).toBeUndefined();
+        expect(extractStory("ok" + QUOTE_MARKER + grade + " " + words(40))).toBeUndefined();
+        expect(extractStory(words(29))).toBeUndefined();
+    });
+});
+
+describe("findStories and defaultTitle", () => {
+    it("finds by number, exact title, then partial title", () => {
+        const s = [{ title: "The Key" }, { title: "The Key Returns" }];
+        expect(findStories(s, "2")).toEqual([s[1]]);
+        expect(findStories(s, "#1")).toEqual([s[0]]);
+        expect(findStories(s, "the key")).toEqual([s[0]]);
+        expect(findStories(s, "key")).toEqual(s);
+        for (const r of ["0", "3", "", "moon"]) expect(findStories(s, r)).toEqual([]);
+    });
+    it("names a story after its first six words", () => {
+        expect(defaultTitle("When I was nine,\nI lost the only key.")).toBe("When I was nine, I lost");
+    });
+});
