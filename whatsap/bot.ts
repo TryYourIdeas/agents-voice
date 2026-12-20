@@ -18,6 +18,8 @@ import { ownerOfQuoted, recordMessageOwner, shortIdOf } from './lib/message-owne
 import { parseConfirmation, getPendingMail, clearPendingMail, pendingKey } from './lib/pending-mail.ts'
 import { deliverEmail } from './lib/yahoo-mail.ts'
 import { archiveTask, tasksDir } from './lib/tasks.ts'
+import { parseStoryCommand } from './lib/story-rules.ts'
+import { handleStoryCommand } from './lib/story-commands.ts'
 import { parseSaveMembersCommand, saveChannelMembers } from './lib/channel-members.ts'
 import { setWhatsAppClient, tryGetWhatsAppClient } from './lib/whatsapp-client.ts'
 import { setDeviceStatus, getDeviceStatus } from './lib/device-status.ts'
@@ -291,7 +293,15 @@ export function createDeviceBot(device: DeviceConfig): any {
             const request = message.body.replace('@ai', '').trim();
             console.log(`[${deviceName}] [debug] @ai request received:`, request);
 
-            if (request.toLowerCase() === 'help') {
+            const storyCommand = parseStoryCommand(request);
+            if (storyCommand) {
+                try {
+                    await message.reply(handleStoryCommand(storyCommand, deviceName, chatId));
+                } catch (err) {
+                    console.error(`[${deviceName}] [debug] story command failed:`, err);
+                    await message.reply('Sorry, I could not do that with your stories.');
+                }
+            } else if (request.toLowerCase() === 'help') {
                 await message.reply(
                     'Available commands:\n' +
                     '!ping — health check, replies pong\n' +
@@ -304,6 +314,10 @@ export function createDeviceBot(device: DeviceConfig): any {
                     '@ai mail <request> — read new Yahoo emails, or draft/reply to one (sent only after you answer yes)\n' +
                     '@ai list tasks — list active scheduled tasks\n' +
                     '@ai cancel task <name> — cancel a scheduled task\n' +
+                    '@ai save the last graded story [as <name>] — keep the story the coach just graded\n' +
+                    '@ai list stories — list this chat\'s saved stories\n' +
+                    '@ai read the story <name or number> — show a saved story\n' +
+                    '@ai delete story <name or number> — remove a saved story\n' +
                     '@ai <message> — talk to the default agent\n' +
                     '@ai <message> with an attached or quoted image/voice note/text — the agent sees the image, hears the transcribed audio, or reads the text you replied to\n' +
                     `Voice notes sent to: ${STT_ALLOWED_CHATS.join(', ')} — auto-transcribed and forwarded to the default agent`
