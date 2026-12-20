@@ -321,6 +321,7 @@ export function createDeviceBot(device: DeviceConfig): any {
                     '@ai list tasks — list active scheduled tasks\n' +
                     '@ai cancel task <name> — cancel a scheduled task\n' +
                     '@ai save the last graded story [as <name>] — keep the story the coach just graded\n' +
+                    '@ai save this story as <name>: <story> — keep your own story without a review\n' +
                     '@ai list stories — list this chat\'s saved stories\n' +
                     '@ai read the story <name or number> — show a saved story\n' +
                     '@ai delete story <name or number> — remove a saved story\n' +

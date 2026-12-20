@@ -10,7 +10,8 @@ export type StoryCommand =
     | { kind: "save"; name?: string }
     | { kind: "list" }
     | { kind: "read"; ref: string }
-    | { kind: "delete"; ref: string }; // ref "" = not given
+    | { kind: "delete"; ref: string } // ref "" = not given
+    | { kind: "keep"; name?: string; story: string }; // the user's own text, no grade; story "" = not given
 
 const MIN_STORY_WORDS = 30;
 const TITLE_WORDS = 6;
@@ -19,10 +20,19 @@ const TITLE_WORDS = 6;
 const tidy = (text: string): string =>
     text.trim().replace(/[.!]+$/, "").replace(/^["'“‘]+|["'”’]+$/g, "").trim();
 
+// "save this story as <name>: <story>". The text starts after ":", "this is the story:" or a new line.
+const KEEP =
+    /^save\s+(?:this|my|the\s+following)\s+story(?:\s+as\s+([^:\n]+?))?(?:\s*:|\s*\n|\s+this\s+is\s+the\s+story\s*:)([\s\S]*)$/i;
+const KEEP_WITHOUT_TEXT = /^save\s+(?:this|the\s+following)\s+story(?:\s+as\s+(.+?))?\s*[.!]*$/i;
+
 export function parseStoryCommand(request: string): StoryCommand | undefined {
+    const keep = request.trim().match(KEEP);
+    if (keep) return { kind: "keep", name: (keep[1] && tidy(keep[1])) || undefined, story: keep[2].trim() };
     const text = request.trim().replace(/[,\s]+please\s*[.!]*$/i, "");
     // A command is one line; anything longer is a message for an agent (often a story).
     if (text.includes("\n")) return undefined;
+    const bare = text.match(KEEP_WITHOUT_TEXT);
+    if (bare && !(bare[1] && wordCount(bare[1]) > 4)) return { kind: "keep", name: (bare[1] && tidy(bare[1])) || undefined, story: "" };
     const save = text.match(/^save\s+(?:the\s+|my\s+)?last\s+(?:graded\s+)?story(?:\s+as\s+(.+?))?\s*[.!]*$/i);
     if (save) return { kind: "save", name: (save[1] && tidy(save[1])) || undefined };
     if (/^list\s+(?:the\s+|my\s+)?(?:saved\s+)?stories\s*[.!]*$/i.test(text)) return { kind: "list" };
