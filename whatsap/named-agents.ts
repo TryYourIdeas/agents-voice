@@ -23,7 +23,7 @@ import { toolErrorMiddleware } from "./middleware/tool-error-middleware.ts";
 import type { AgentOverrides } from "./lib/agent-overrides.ts";
 import { loggedTurn, reasoningModelName } from "./lib/agent-logs.ts";
 import { resolveThreadChat } from "./lib/thread-chat.ts";
-import { saveBuiltStoryTool } from "./tools/save-built-piece.tool.ts";
+import { saveBuiltStoryTool, saveBuiltPitchTool } from "./tools/save-built-piece.tool.ts";
 import { recordCoachReply } from "./lib/practice-capture.ts";
 import { practiceKindOfCoach } from "./lib/practice-rules.ts";
 import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
@@ -180,7 +180,7 @@ export const consultPitchCoachTool = createConsultPitchCoachTool(callAgentByName
 // Tools only named agents may use (never the default agent): the Yahoo mail
 // tools are reachable only through the `mail` agent, which the default agent
 // can still delegate to.
-const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool, consultStoryCoachTool, consultPitchCoachTool, saveBuiltStoryTool];
+const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool, consultStoryCoachTool, consultPitchCoachTool, saveBuiltStoryTool, saveBuiltPitchTool];
 
 // Keyed by `${deviceName}:${agentName}` — one instance per device per agent.
 const namedAgents = new Map<string, ReturnType<typeof createAgent>>();

@@ -2,11 +2,12 @@ import { describe, it, expect } from "vitest";
 import { listAvailableAgents, readAgentHeader, consultPitchCoachTool, createConsultPitchCoachTool, PITCH_REVIEW_INSTRUCTIONS } from "../named-agents.ts";
 
 describe("pitch-builder agent", () => {
-    it("is discovered and allowed to consult the coach and save files", () => {
+    it("is discovered and allowed to consult the coach and save through code", () => {
         expect(listAvailableAgents()).toContain("pitch-builder");
         const h = readAgentHeader("pitch-builder")!;
         expect(h.name).toBe("pitch-builder");
-        expect(h.allowedTools).toEqual(expect.arrayContaining(["consult_pitch_coach", "my_write_file"]));
+        expect(h.allowedTools).toEqual(expect.arrayContaining(["consult_pitch_coach", "save_built_pitch"]));
+        expect(h.allowedTools).not.toContain("my_write_file");
     });
 
     it("cannot run shell, delegate freely or consult the wrong coach", () => {
@@ -21,10 +22,10 @@ describe("pitch-builder agent", () => {
         for (const s of readAgentHeader("pitch-builder")!.allowedSkills!) expect(coach).toContain(s);
     });
 
-    it("saves into pitches/ without overwriting, limits reviews and never invents facts", () => {
+    it("saves with save_built_pitch, limits reviews and never invents facts", () => {
         const { content } = readAgentHeader("pitch-builder")!;
-        expect(content).toContain("pitches/");
-        expect(content).toMatch(/never overwrite/i);
+        expect(content).toContain("save_built_pitch");
+        expect(content).not.toContain("my_write_file");
         expect(content).toMatch(/3 reviews/);
         expect(content).toMatch(/Never invent facts/);
     });

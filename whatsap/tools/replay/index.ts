@@ -236,12 +236,25 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
             schema: z.object({ title: z.string(), theme: z.string(), story: z.string(), review: z.string(), score: z.string().optional() }),
         }
     );
+    const saveBuiltPitch = tool(
+        async ({ title, theme, pitch, review }) =>
+            guarded(() => {
+                const name = title.trim().replace(/[\\/]/g, "-") || "pitch";
+                sb.files.set(sb.normalizePath(`pitches/${name}.md`), `# ${title}\n\n_${theme}_\n\n${pitch}\n\n## Review\n\n${review}`);
+                return `Saved "${title}" (sandbox).`;
+            }),
+        {
+            name: "save_built_pitch",
+            description: "Save your finished pitch into the user's saved pitches.",
+            schema: z.object({ title: z.string(), theme: z.string(), pitch: z.string(), review: z.string(), score: z.string().optional() }),
+        }
+    );
     const listScheduled = tool(async () => DISABLED, { name: "list_scheduled_tasks", description: "List scheduled tasks.", schema: z.object({}) });
     const cancelScheduled = tool(async () => DISABLED, { name: "cancel_scheduled_task", description: "Cancel a scheduled task.", schema: z.object({ name: z.string() }) });
     return [
         readFile, writeFile, listDirectory, checkDirectoryExists, createDirectory, downloadFile, sendAudio,
         listMail, readMail, draftEmail, renderDiagram, getCurrentChat, createScheduled, listScheduled, cancelScheduled,
-        postQueuePrompt, postRunPipeline, saveBuiltStory,
+        postQueuePrompt, postRunPipeline, saveBuiltStory, saveBuiltPitch,
         real.webSearch, real.fetchUrl, real.getCurrentDatetime,
         ...(real.listAvailableAgents ? [real.listAvailableAgents] : []),
         ...(real.consultStoryCoach ? [real.consultStoryCoach] : []),

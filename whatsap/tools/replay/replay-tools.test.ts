@@ -101,6 +101,11 @@ describe("replay mail, chat and other tools", () => {
         expect(sb.files.get("generate-posts/pending/ai news.md")).toBe("write about X");
         expect(await call("post_run_pipeline", {})).toMatch(/disabled in replay/i);
     });
+    it("save_built_pitch stays in the sandbox", async () => {
+        const { sb, call } = setup();
+        expect(await call("save_built_pitch", { title: "Demo", theme: "t", pitch: "p", review: "r" })).toBe('Saved "Demo" (sandbox).');
+        expect(sb.files.get(sb.normalizePath("pitches/Demo.md"))).toContain("p");
+    });
     it("scheduled-task tools answer 'disabled in replay'", async () => {
         const { call } = setup();
         expect(await call("list_scheduled_tasks", {})).toMatch(/disabled in replay/i);
