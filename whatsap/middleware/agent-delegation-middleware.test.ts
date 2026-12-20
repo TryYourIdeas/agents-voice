@@ -83,3 +83,27 @@ describe("relaying a specialist's answer", () => {
         expect(buildAgentsAddendum([{ name: "a", description: "b" }])).toMatch(/do not add your own scoring criteria/i);
     });
 });
+
+describe("delegating to the story coach", () => {
+    const story = Array(30).fill("word").join(" ");
+    async function delegate(agentName: string, configurable: Record<string, unknown>) {
+        const { createAgentDelegationMiddleware } = await import("./agent-delegation-middleware.ts");
+        const calls: any[] = [];
+        const mw = createAgentDelegationMiddleware(async (...a) => { calls.push(a); return "ok"; });
+        await (mw as any).tools[0].invoke({ agentName, task: "summary" }, { configurable: { thread_id: "device:d:c", ...configurable } });
+        return { input: calls[0][2], opts: calls[0][4] };
+    }
+
+    it("gives the coach the user's own story, word for word", async () => {
+        expect(await delegate("story-coach", { user_message: story })).toEqual({ input: story, opts: { userMessage: story } });
+    });
+    it("keeps the task's context for a short request, noting what the user really wrote", async () => {
+        expect(await delegate("story-coach", { user_message: "grade it" })).toEqual({ input: "summary", opts: { userMessage: "grade it" } });
+    });
+    it("leaves other agents' tasks alone", async () => {
+        expect(await delegate("mail", { user_message: story })).toEqual({ input: "summary", opts: undefined });
+    });
+    it("uses the task when there is no user message (replay, side panel)", async () => {
+        expect(await delegate("story-coach", {})).toEqual({ input: "summary", opts: undefined });
+    });
+});

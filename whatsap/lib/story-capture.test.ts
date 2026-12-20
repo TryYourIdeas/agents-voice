@@ -36,3 +36,13 @@ describe("recordCoachReply", () => {
         log.mockRestore();
     });
 });
+
+describe("recordCoachReply on a delegated turn", () => {
+    it("takes the story from what the user wrote, never from the delegating model's task", () => {
+        const task = Array(40).fill("reworded").join(" ");
+        recordCoachReply("d", "c", task, grade, { userMessage: "grade it", baseDir: dir });
+        expect(readLastGraded("d", "c", dir)).toBeUndefined();
+        recordCoachReply("d", "c", task, grade, { userMessage: story, baseDir: dir });
+        expect(readLastGraded("d", "c", dir)?.story).toBe(story);
+    });
+});

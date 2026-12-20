@@ -244,7 +244,7 @@ export async function callNamedAgent(
     agentName: string,
     message: string,
     localThreadId: string,
-    opts?: { recursionLimit?: number; quotedByCoach?: boolean }
+    opts?: { recursionLimit?: number; quotedByCoach?: boolean; userMessage?: string }
 ): Promise<string> {
     const threadId = `device:${deviceName}:agent:${agentName}:${localThreadId}`;
     const reply = await loggedTurn(
@@ -252,7 +252,7 @@ export async function callNamedAgent(
         () => runTurn(threadId, () => getNamedAgent(deviceName, agentName), model, () => runNamedAgent(deviceName, agentName, message, localThreadId, opts)),
         RECURSION_LIMIT_REPLY
     );
-    if (agentName === "story-coach") recordCoachReply(deviceName, localThreadId, message, reply, { quotedByCoach: opts?.quotedByCoach });
+    if (agentName === "story-coach") recordCoachReply(deviceName, localThreadId, message, reply, { quotedByCoach: opts?.quotedByCoach, userMessage: opts?.userMessage });
     return reply;
 }
 

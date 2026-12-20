@@ -12,14 +12,14 @@ export function recordCoachReply(
     localThreadId: string,
     message: string,
     reply: string,
-    o: { quotedByCoach?: boolean; now?: Date; baseDir?: string } = {}
+    o: { quotedByCoach?: boolean; userMessage?: string; now?: Date; baseDir?: string } = {}
 ): void {
     // Scheduled check-ins have no user message; review threads hold the story-builder's drafts.
     if (localThreadId.startsWith("scheduled:") || localThreadId.endsWith(":story-review")) return;
     try {
         const score = parseGradeScore(reply);
         if (score === undefined) return;
-        const story = extractStory(message, { quotedByCoach: o.quotedByCoach });
+        const story = extractStory(o.userMessage ?? message, { quotedByCoach: o.quotedByCoach });
         if (!story) return;
         recordLastGraded(device, localThreadId, { story, score, feedback: reply, source: "told", gradedAt: (o.now ?? new Date()).toISOString() }, o.baseDir);
     } catch (err) {

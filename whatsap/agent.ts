@@ -18,7 +18,7 @@ import { thinkingNoticeMiddleware } from "./middleware/thinking-notice-middlewar
 import { toolBudgetMiddleware } from "./middleware/tool-budget-middleware.ts";
 import { toolErrorMiddleware } from "./middleware/tool-error-middleware.ts";
 import { loggedTurn, reasoningModelName } from "./lib/agent-logs.ts";
-import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
+import { extractText, extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
 import { createSkillMiddleware, createLogModelCallMiddleware } from "langchain-agent-kit";
 
 export { model } from "./shared.ts";
@@ -98,7 +98,11 @@ async function runDefaultAgent(deviceName: string, content: MessageContent, loca
             // Every conversation thread id is wrapped in a "device:<name>:"
             // prefix — constructed here, once, rather than by every caller —
             // see the design doc's "Multi-Client Refactor" section.
-            configurable: { thread_id: `device:${deviceName}:${localThreadId}` },
+            configurable: {
+                thread_id: `device:${deviceName}:${localThreadId}`,
+                // What the user actually wrote, for delegation to the story coach. A scheduled run has no user.
+                user_message: localThreadId.startsWith("scheduled:") ? undefined : extractText(content as any),
+            },
         }
         );
     } catch (err) {
