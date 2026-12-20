@@ -108,3 +108,56 @@ describe("save this story", () => {
         expect(run({ kind: "list" })).toBe("No saved stories yet.");
     });
 });
+
+describe("pitches", () => {
+    const pitch = "I help freelancers send an invoice in ten minutes instead of two hours every single week of the year.";
+    const pgraded = { text: pitch, score: "8", feedback: "**Overall: 8/10**", source: "told" as const, gradedAt: now.toISOString() };
+    const runP = (cmd: Record<string, unknown>) => handlePracticeCommand({ practiceKind: "pitch", ...cmd } as PracticeCommand, "d", "c", now, dir);
+    const addP = (title: string, text = title, score?: string) =>
+        savePiece("d", "c", "pitch", { title, source: score ? "told" : "built", score, text, feedback: `about ${title}` }, now, dir);
+
+    it("says when there is nothing to save", () => {
+        expect(runP({ kind: "save" })).toBe("No graded pitch to save yet. Tell the pitch coach a pitch first.");
+    });
+    it("saves the last graded pitch under a name, then says Already saved", () => {
+        recordLastGraded("d", "c", "pitch", pgraded, dir);
+        expect(runP({ kind: "save", name: "Elevator" })).toBe('Saved "Elevator" as pitch 1.');
+        expect(runP({ kind: "save" })).toBe('Already saved as pitch 1: "Elevator".');
+        expect(listPieces("d", "c", "pitch", dir)[0]).toMatchObject({ title: "Elevator", text: pitch, score: "8" });
+    });
+    it("says why a graded pitch could not be captured", () => {
+        recordLastGraded("d", "c", "pitch", { ...pgraded, text: "" }, dir);
+        expect(runP({ kind: "save" })).toBe(
+            "I could not capture the pitch the coach just graded. Send it to the coach in one message (at least 20 words), then save."
+        );
+    });
+    it("lists, reads and deletes", () => {
+        expect(runP({ kind: "list" })).toBe("No saved pitches yet.");
+        addP("A", "one", "8");
+        addP("B", "two");
+        expect(runP({ kind: "list" })).toBe("1. A — 8/10, 2026-12-20 (told)\n2. B — not reviewed, 2026-12-20 (built)");
+        expect(runP({ kind: "read", ref: "b" })).toBe("*B*\n\ntwo\n\nabout B");
+        expect(runP({ kind: "delete", ref: "1" })).toBe('Deleted pitch 1: "A". Later numbers move down by one.');
+    });
+    it("words the misses for pitches", () => {
+        addP("The Key Falls");
+        addP("The Key Returns");
+        expect(runP({ kind: "read", ref: "9" })).toBe('No saved pitch "9". Use "@ai list pitches".');
+        expect(runP({ kind: "read", ref: "key" })).toMatch(/^Several pitches match "key":/);
+        expect(runP({ kind: "read", ref: "" })).toBe("Usage: @ai read the pitch <name or number>");
+        expect(runP({ kind: "delete", ref: "" })).toBe("Usage: @ai delete pitch <name or number>");
+        expect(runP({ kind: "read", ref: "and tell me what you think" })).toBeUndefined();
+    });
+    it("keeps the user's own pitch unreviewed", () => {
+        expect(runP({ kind: "keep", name: "Demo", text: pitch })).toBe('Saved "Demo" as pitch 1.');
+        expect(runP({ kind: "keep", name: "Demo", text: "" })).toBe("Usage: @ai save this pitch as <name>: <pitch>");
+    });
+    it("never mixes pitches with stories", () => {
+        add("A story", "Once.", "7");
+        addP("A pitch", "Hello.", "8");
+        expect(run({ kind: "list" })).toBe("1. A story — 7/10, 2026-12-20 (told)");
+        expect(runP({ kind: "list" })).toBe("1. A pitch — 8/10, 2026-12-20 (told)");
+        seed();
+        expect(runP({ kind: "save" })).toBe("No graded pitch to save yet. Tell the pitch coach a pitch first.");
+    });
+});
