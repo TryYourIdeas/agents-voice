@@ -161,3 +161,14 @@ describe("pitches", () => {
         expect(runP({ kind: "save" })).toBe("No graded pitch to save yet. Tell the pitch coach a pitch first.");
     });
 });
+
+describe("requests that only look like read/delete commands", () => {
+    it.each(["deck", "deck notes", "deck from the folder", "about my dog"])("leaves 'the pitch %s' and 'the story %s' to the agent", (ref) => {
+        expect(handlePracticeCommand({ practiceKind: "pitch", kind: "read", ref }, "d", "c", now, dir)).toBeUndefined();
+        expect(handlePracticeCommand({ practiceKind: "story", kind: "delete", ref }, "d", "c", now, dir)).toBeUndefined();
+    });
+    it("still finds a saved pitch called Deck", () => {
+        savePiece("d", "c", "pitch", { title: "Deck", source: "told", text: "x", feedback: "" }, now, dir);
+        expect(handlePracticeCommand({ practiceKind: "pitch", kind: "read", ref: "deck" }, "d", "c", now, dir)).toContain("*Deck*");
+    });
+});

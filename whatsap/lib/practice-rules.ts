@@ -67,7 +67,7 @@ export function parsePracticeCommand(request: string): PracticeCommand | undefin
  * Only asked once no saved story matched it, so a story really called that is still found.
  */
 export function looksLikeSentence(ref: string): boolean {
-    return /^(and|but|or|then|so)\b/i.test(ref) || (!/^#?\d+$/.test(ref) && wordCount(ref) > 4);
+    return /^(and|but|or|then|so|deck|about)\b/i.test(ref) || (!/^#?\d+$/.test(ref) && wordCount(ref) > 4);
 }
 
 // "| Hook |", also numbered, bolded or decorated: "| **1. Hook** 🎣 |"
