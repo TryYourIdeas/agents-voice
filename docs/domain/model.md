@@ -107,6 +107,11 @@ tool that writes, sends or runs needs a confirmation step in the panel.
   - A built story from a scheduled run belongs to the task's destination chat.
   - Commands: `recordGrade`, `saveStory`, `listStories`, `readStory`, `deleteStory`.
     `save this story [as <name>]: <story>` is the one command that may span several lines.
+  - PLANNED (spec: 2026-12-20-saved-pitches-design.md): the context becomes the **Practice Library**, with one collection per *practice kind* (`story`, `pitch`) for
+    each chat. The same invariants hold for pitches, with the pitch coach and pitch-builder; a told pitch is at least
+    20 words; saved pitches are never merged by version; a chat's last graded story and last graded pitch are kept
+    apart. Commands: `save the last graded pitch`, `save this pitch as <name>: <pitch>`, `list pitches`,
+    `read the pitch`, `delete pitch`.
 
 - **Device Management.** `DeviceConfig {name, label, status}`; connection state machine
   `pending → connected → disconnected`; QR pending timeout destroys the client and sets `disconnected`; the status

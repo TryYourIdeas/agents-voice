@@ -52,7 +52,7 @@ flowchart LR
 | Device Management → Conversation | Customer/supplier | A device supplies the live client and chat events; paused devices are not booted. |
 | WhatsApp Web → Device Management | Anti-corruption layer | `whatsapp-web.js` breaks when WhatsApp Web changes (see `docs/learnings/whatsapp-web-js.md`); its vocabulary (`rawData`, `quotedStanzaID`, `@g.us`) must stay inside `bot.ts` and `lib/whatsapp-client.ts`, `lib/message-owners.ts`. |
 | Conversation → Agent Catalogue | Published language | `AgentName`, thread id scheme, `AgentOverrides`. |
-| Conversation, Agent Catalogue → Story Library | Customer/supplier | Commands are matched in code; a coach grade or a builder save records a story. |
+| Conversation, Agent Catalogue → Story Library (PLANNED, spec: 2026-12-20-saved-pitches-design.md: becomes Practice Library; also pitches) | Customer/supplier | Commands are matched in code; a coach grade or a builder save records a story. |
 | Scheduled Tasks → Agent Catalogue | Customer/supplier | A task runs an agent in an isolated one-off thread (`scheduled:<task>:<ts>`). |
 | Mail Approval ↔ Conversation | Partnership | The agent queues; `bot.ts` matches the human's `yes`. |
 | Observability → Catalogue | Conformist | The log mirrors agent/turn vocabulary and does not shape it. |
