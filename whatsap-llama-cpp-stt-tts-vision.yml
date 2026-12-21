@@ -173,6 +173,7 @@ services:
       - ../generate-posts/prompts-post:/app/prompts-post
       - ../generate-posts/prompts-tip:/app/prompts-tip
       - ../generate-posts/prompts-video:/app/prompts-video
+      - ../generate-posts/prompts-animation:/app/prompts-animation
     restart: unless-stopped
 
   lfm3-audio:
