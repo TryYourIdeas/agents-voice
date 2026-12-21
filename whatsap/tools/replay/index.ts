@@ -223,6 +223,11 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
         description: "Run the generate-posts pipeline on the queued prompt.",
         schema: z.object({ publish: z.boolean().optional() }),
     });
+    const postGenerate = tool(async () => DISABLED_PIPELINE, {
+        name: "post_generate",
+        description: "Generate a post with an image through the generate-posts server.",
+        schema: z.object({ name: z.string(), prompt: z.string(), publish: z.boolean().optional() }),
+    });
     const saveBuiltStory = tool(
         async ({ title, theme, story, review }) =>
             guarded(() => {
@@ -254,7 +259,7 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
     return [
         readFile, writeFile, listDirectory, checkDirectoryExists, createDirectory, downloadFile, sendAudio,
         listMail, readMail, draftEmail, renderDiagram, getCurrentChat, createScheduled, listScheduled, cancelScheduled,
-        postQueuePrompt, postRunPipeline, saveBuiltStory, saveBuiltPitch,
+        postQueuePrompt, postRunPipeline, postGenerate, saveBuiltStory, saveBuiltPitch,
         real.webSearch, real.fetchUrl, real.getCurrentDatetime,
         ...(real.listAvailableAgents ? [real.listAvailableAgents] : []),
         ...(real.consultStoryCoach ? [real.consultStoryCoach] : []),

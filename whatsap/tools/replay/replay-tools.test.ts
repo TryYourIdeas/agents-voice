@@ -100,6 +100,7 @@ describe("replay mail, chat and other tools", () => {
         expect(await call("post_queue_prompt", { name: "ai news", prompt: "write about X" })).toMatch(/Queued/);
         expect(sb.files.get("generate-posts/pending/ai news.md")).toBe("write about X");
         expect(await call("post_run_pipeline", {})).toMatch(/disabled in replay/i);
+        expect(await call("post_generate", { name: "ai news", prompt: "write about X" })).toMatch(/disabled in replay/i);
     });
     it("save_built_pitch stays in the sandbox", async () => {
         const { sb, call } = setup();
@@ -116,7 +117,7 @@ describe("replay mail, chat and other tools", () => {
         const { tools } = setup();
         const names = tools.map((t: any) => t.name);
         expect(names).not.toContain("execute_bash");
-        expect(names).toEqual(expect.arrayContaining(["web_search", "fetch_url", "get_current_datetime", "get_current_chat", "render_diagram", "list_available_agents", "post_queue_prompt", "post_run_pipeline"]));
+        expect(names).toEqual(expect.arrayContaining(["web_search", "fetch_url", "get_current_datetime", "get_current_chat", "render_diagram", "list_available_agents", "post_queue_prompt", "post_run_pipeline", "post_generate"]));
         expect(new Set(names).size).toBe(names.length);
     });
 });

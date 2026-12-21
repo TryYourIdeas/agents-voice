@@ -8,7 +8,7 @@ import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { model, visionModel, sharedTools, sharedCheckpointer } from "./shared.ts";
 import { thinkingNoticeMiddleware } from "./middleware/thinking-notice-middleware.ts";
 import { yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool } from "./tools/yahoo-mail.tool.ts";
-import { postQueuePromptTool, postRunPipelineTool } from "./tools/generate-posts.tool.ts";
+import { postQueuePromptTool, postRunPipelineTool, postGenerateTool } from "./tools/generate-posts.tool.ts";
 import { createVisionRoutingMiddleware } from "./lib/vision-routing.ts";
 import { datetimeMiddleware } from "./middleware/datetime-middleware.ts";
 import { createMemoryMiddleware } from "./middleware/memory-middleware.ts";
@@ -180,7 +180,7 @@ export const consultPitchCoachTool = createConsultPitchCoachTool(callAgentByName
 // Tools only named agents may use (never the default agent): the Yahoo mail
 // tools are reachable only through the `mail` agent, which the default agent
 // can still delegate to.
-const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool, consultStoryCoachTool, consultPitchCoachTool, saveBuiltStoryTool, saveBuiltPitchTool];
+const namedOnlyTools = [yahooListEmailsTool, yahooReadEmailTool, yahooDraftEmailTool, postQueuePromptTool, postRunPipelineTool, postGenerateTool, consultStoryCoachTool, consultPitchCoachTool, saveBuiltStoryTool, saveBuiltPitchTool];
 
 // Keyed by `${deviceName}:${agentName}` — one instance per device per agent.
 const namedAgents = new Map<string, ReturnType<typeof createAgent>>();

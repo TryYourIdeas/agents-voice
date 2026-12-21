@@ -11,15 +11,21 @@ Ask the bot to create a post with an image; it writes the prompt, runs the sibli
 
 ## Flow
 1. The agent writes a raw prompt (skill `post-prompt-writing`: topic, angle, audience, image style).
-2. `post_queue_prompt` saves it as `generate-posts/prompts-post/pending/<name>.md`.
-3. `post_run_pipeline` runs `node post-with-image.js` (post, humanize, metadata, image, draft publish; several minutes).
-4. The agent replies with the title, slug, publish status and output folder `prompts-post/output/<name>/`.
+2. `post_generate` calls the generate-posts container's API: `POST /api/v1/runs` (type `post-image`), then polls
+   `GET /api/v1/runs/current` until the run ends (post, humanize, metadata, image, draft publish; several minutes).
+3. The agent replies with the title, slug, publish status and the file URLs (`/api/v1/outputs/post-image/<name>/<file>`).
 
 ## Setup
-- `generate-posts` needs its own `npm install` and `.env` (Alibaba keys, `PUBLISH_POST_API_KEY`, S3) on the host.
-- Docker: each `whatsap-*-docker-compose.yml` mounts `../generate-posts` at `/data/generate-posts` and sets
-  `GENERATE_POSTS_DIR`. Outside Docker the default is `../generate-posts` (relative to `whatsap/`).
+- `whatsap-llama-cpp-stt-tts-vision.yml` builds and starts a `generate-posts` service (image from
+  `../generate-posts/Dockerfile`; UI on `127.0.0.1:3100`). It mounts the project's `.env` (Alibaba keys,
+  `PUBLISH_POST_API_KEY`, S3) read-only and the `prompts-*` folders for persistence.
+- Set `GENERATE_POSTS_API_TOKEN` in the compose `.env` (`openssl rand -hex 24`). The same value is the container's
+  `NUXT_API_TOKEN` and the bot's bearer token; the bot reaches the API at `GENERATE_POSTS_URL=http://generate-posts:3000`.
+- Without a token the `/api/v1/*` routes answer 503; a wrong or missing bearer gives 401. The UI's own `/api/*`
+  routes are not token-protected (same as before), hence the localhost-only port.
 - Optional `GENERATE_POSTS_TIMEOUT_MS` (default 25 minutes).
+- Other compose files still use the old file-system tools (`post_queue_prompt` / `post_run_pipeline`,
+  `GENERATE_POSTS_DIR`), but the `post-writer` agent now only lists `post_generate`.
 
 ## Safety notes
 - The pipeline processes the whole `pending/` queue, so the tools **refuse to queue or run while any other
@@ -29,4 +35,4 @@ Ask the bot to create a post with an image; it writes the prompt, runs the sibli
   fetches links, so review drafts before making them live.
 - One run at a time.
 
-Code: `lib/generate-posts.ts`, `tools/generate-posts.tool.ts` (named-agent-only, `named-agents.ts`), `agents/post-writer/`.
+Code: `lib/generate-posts-api.ts` (API client), `lib/generate-posts.ts` (legacy file bridge), `tools/generate-posts.tool.ts` (named-agent-only, `named-agents.ts`), `agents/post-writer/`.
