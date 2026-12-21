@@ -42,6 +42,7 @@ flowchart LR
   OBS -- "conformist: records turns/events" --> CAT
   OBS -- "replays with mock tools" --> CAT
   BROW -- "customer: restricted profile" --> CAT
+  BROW -- "user-confirmed post proposal" --> GEN[(generate-posts API)]
   BROW -- "writes same agent log" --> OBS
 ```
 
@@ -56,6 +57,7 @@ flowchart LR
 | Scheduled Tasks → Agent Catalogue | Customer/supplier | A task runs an agent in an isolated one-off thread (`scheduled:<task>:<ts>`). |
 | Mail Approval ↔ Conversation | Partnership | The agent queues; `bot.ts` matches the human's `yes`. |
 | Observability → Catalogue | Conformist | The log mirrors agent/turn vocabulary and does not shape it. |
+| Browser Channel → generate-posts | Customer/supplier, **human-gated** | The `post-writer` agent may only *propose*; the user's Confirm in the panel starts `POST /api/v1/runs` (published language: `post-image` / `post-animation`). Spec `2026-12-21-browser-post-proposal-design.md`. |
 | Browser Channel → Catalogue | Customer/supplier | Uses a restricted profile of the same agent; the extension server owns form filling (ADR `2026-12-14-extension-form-filling`) and the shared log (ADR `2026-12-14-shared-agent-log`). |
 
 ## Boundary notes

@@ -30,7 +30,7 @@ Frontmatter parsing (`parseFrontmatter`/`parseMetadataField`/`parseMetadataListF
 
 **`prompts/executer-system.md`** is the system prompt driving agent behavior — currently a minimal generic "plan then execute with available tools" placeholder. It previously defined an Arduino-code-generation workflow, now removed; the plan is to replace the placeholder with instructions once dedicated API-access tools are added.
 
-**Browser side panel (`browser-agent.ts`, `browser-api.ts`):** the Chrome extension's chat is this agent in a restricted "browser" profile: only the tools in `BROWSER_TOOL_NAMES`, the specialists in `BROWSER_AGENTS`, read-only memory, `prompts/browser-channel.md`. Web page text reaches it, so adding a tool that writes, sends or runs anything there needs a confirmation step in the panel.
+**Browser side panel (`browser-agent.ts`, `browser-api.ts`):** the Chrome extension's chat is this agent in a restricted "browser" profile: only the tools in `BROWSER_TOOL_NAMES`, the specialists in `BROWSER_AGENTS`, read-only memory, `prompts/browser-channel.md`. Web page text reaches it, so adding a tool that writes, sends or runs anything there needs a confirmation step in the panel. The one acting specialist offered there is `post-writer`, and only with `post_propose` (records a proposal; the user's Confirm in the panel starts the run: `lib/pending-post.ts`, `lib/post-runs.ts`, `/api/browser/post/*`).
 
 **`tools/*.tool.ts`:** LangChain `tool()` wrappers with Zod schemas. File/directory tools resolve paths by joining the given `file_path` against `process.cwd()`. `execute-bash.tool.ts` shells out via `child_process.exec` with no sandboxing.
 

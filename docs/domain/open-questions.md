@@ -17,6 +17,11 @@ Status: **UNVALIDATED**. Nothing here has been confirmed with the owner of the p
 9. Should the per-chat separation of stories also bind the agent's file tools? (Assumed no.)
 10. `ASSUMED`: 20 words is the shortest text that counts as a told pitch (a one-sentence pitch is short).
 
+11. A confirmed post run is held in memory only: if the bot restarts mid-run, the panel loses track of it (the pipeline
+    may still finish). Is that acceptable, or should the panel recover from the generate-posts API? (`ASSUMED` yes.)
+12. Result links are not shown in the panel because the generate-posts URL is internal to Docker. Should the bot
+    expose the files through the extension server?
+
 ## B. Where the code does not yet express the model (candidates for a later `ddd-deeper-insight` pass)
 
 Candidacy per the skill's test: needs ≥ 4 yes including "a domain expert would recognise the name".

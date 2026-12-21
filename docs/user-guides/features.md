@@ -88,6 +88,11 @@ A Chrome side-panel extension for chatting with an AI agent about the page you'r
   (coaches, critical-thinking analyst). The conversation continues across turns within one side panel session.
 - **Read and search only** — from the browser the agent cannot send messages, use mail, schedule, run
   commands or save files or memory, and it cannot read the WhatsApp session folder. Ask on WhatsApp for those.
+- **Create a post or an animation (with your confirmation)** — ask for "a post about X" or "an animated post about X".
+  The `post-writer` agent writes the prompt and the panel shows it with **Confirm** and **Cancel** (and a "Publish as a
+  draft article" box for image posts). Nothing runs until you press Confirm; a proposal expires after 15 minutes.
+  The panel then shows the pipeline's steps and reports the result in the chat. Animations are never published.
+  Needs the generate-posts service (`GENERATE_POSTS_URL`, `GENERATE_POSTS_API_TOKEN`), see `whatsap/docs/post-writer.md`.
 - It can critically review attached text (`critique-text` skill) and search the web (Tavily).
 - Chat replies render as Markdown (headings, lists, code, links). Images are not shown.
 

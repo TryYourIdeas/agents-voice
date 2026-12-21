@@ -21,7 +21,7 @@ steps and their text database.
 ## Architecture
 
 - `http.ts` — CORS restricted to `chrome-extension://<EXTENSION_ID>`; `GET /health`, `POST /api/chat`,
-  `POST /api/forms/analyze`, `POST /api/knowledge`, `POST /api/chat/log`.
+  `POST /api/forms/analyze`, `POST /api/knowledge`, `POST /api/chat/log`, and `POST /api/post/{state,confirm,discard}` (carry the user's Confirm of a proposed post to the bot).
 - `whatsap.ts` — client of the bot: chat, and the agent log (which the bot keeps).
 - `context.ts` — formats/truncates the attached page or selection text.
 - `knowledge.ts` — the text database (`KNOWLEDGE_DIR`, `index.md`); all file writes.
