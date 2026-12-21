@@ -18,6 +18,14 @@ describe('computeSteps', () => {
     const s = computeSteps('post-video', {}, [], 'succeeded')
     expect(s.every((x) => x.state === 'done')).toBe(true)
   })
+  it('tracks the animation pipeline from script to voice', () => {
+    const lines = ['Improving prompt...', 'Building article metadata...', 'Writing video script...', 'Rendering animation...', '  [render] 300/900 frames', 'Adding voice...']
+    const s = states(computeSteps('post-animation', {}, lines, 'running'))
+    expect(s.metadata).toBe('done')
+    expect(s.render).toBe('done')
+    expect(s.audio).toBe('active')
+    expect(s.social).toBe('pending')
+  })
   it('hides text and publish steps for image-only', () => {
     const ids = computeSteps('post-image', { imageOnly: true }, [], 'running').map((s) => s.id)
     expect(ids).toEqual(['style', 'image-prompt', 'image'])

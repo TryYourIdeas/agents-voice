@@ -1,4 +1,4 @@
-export type PromptType = 'post-image' | 'post-video' | 'tip-image'
+export type PromptType = 'post-image' | 'post-video' | 'post-animation' | 'tip-image'
 export type RunStatus = 'idle' | 'running' | 'succeeded' | 'failed'
 export type StepState = 'pending' | 'active' | 'done' | 'failed'
 
@@ -67,6 +67,26 @@ export const TYPES: Record<PromptType, TypeDef> = {
       { id: 'metadata', label: 'Build metadata', pattern: /^Building article metadata/ },
       { id: 'video-prompt', label: 'Build video prompt', pattern: /^Building video prompt/ },
       { id: 'video', label: 'Generate video', pattern: /^Generating video/ },
+      { id: 'social', label: 'Build social post', pattern: /^Building social post/ },
+    ],
+  },
+  'post-animation': {
+    label: 'Post (animation)',
+    script: 'post-with-animation.js',
+    promptsDir: 'prompts-animation',
+    textFile: 'post.md',
+    supportsNoPost: false,
+    supportsImageOnly: false,
+    steps: [
+      { id: 'improve', label: 'Improve prompt', pattern: /^Improving prompt/ },
+      { id: 'write', label: 'Write post', pattern: /^Writing post/ },
+      { id: 'humanize', label: 'Humanize post', pattern: /^Humanizing post/ },
+      { id: 'metadata', label: 'Build metadata', pattern: /^Building article metadata/ },
+      { id: 'script', label: 'Write video script', pattern: /^Writing video script/ },
+      { id: 'narration', label: 'Generate narration', pattern: /^Generating narration/ },
+      { id: 'storyboard', label: 'Build storyboard', pattern: /^Building storyboard/ },
+      { id: 'render', label: 'Render animation', pattern: /^Rendering animation/ },
+      { id: 'audio', label: 'Add music, sound and voice', pattern: /^Adding (music and sound|voice)/ },
       { id: 'social', label: 'Build social post', pattern: /^Building social post/ },
     ],
   },
