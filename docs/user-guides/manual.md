@@ -20,30 +20,18 @@ This builds and starts three services by default (`stt` — the Whisper engine �
 |---|---|---|
 | `ui` | http://localhost:3000 | The web app: a home page linking to `/tts` (described below), `/connect` and `/logs` |
 | `tts` | http://localhost:8000 | Text-to-speech backend (Qwen3-TTS) |
-| `qwen-stt` | http://localhost:8002 | Speech-to-text backend (Qwen3-ASR) |
 
 Once the containers are up, open **http://localhost:3000/tts** in your browser (the home page at `/` links to it, to `/connect` and to `/logs`) and continue with
-[§1 below](#1-synthesizing-speech). In the transcribe form's Engine selector, only "Qwen" will work
-out of the box — see below for enabling "Whisper" too.
+[§1 below](#1-synthesizing-speech). The transcribe form's STT backends (Whisper, Qwen3-ASR) were removed on 2026-12-21, so it no longer works.
 
 Notes:
 
 - The backend services require an NVIDIA GPU with `nvidia-container-toolkit` installed (their
   `docker-compose.yml` entries request `nvidia` GPU devices). For CPU-only machines, see the CPU build
   instructions in [`config.md`](./config.md).
-- **GPU memory is tight on smaller cards.** On a 12GB-class GPU, `tts` + `qwen-stt` + `stt` (Whisper)
-  don't all fit at once, so `stt` is defined as an opt-in Compose profile and isn't started by default.
-  To use Whisper instead of Qwen3-ASR, free up `qwen-stt`'s VRAM first:
-  ```bash
-  docker compose stop qwen-stt
-  docker compose --profile whisper up -d stt
-  ```
-  See [`config.md`](./config.md#gpu-memory-budget-stt-is-opt-in) for measured VRAM usage per service and
-  more on this trade-off (it also explains why voice cloning is disabled by default in this repo's
-  compose file — freeing VRAM for `qwen-stt`).
 - First startup is slow — model weights are downloaded and loaded into GPU memory, which can take a few
   minutes. Each backend's healthcheck has a 300s grace period for this; check progress with
-  `docker compose ps` or `docker compose logs -f tts qwen-stt`. The UI form will show connection
+  `docker compose ps` or `docker compose logs -f tts`. The UI form will show connection
   errors until the backend(s) it needs are ready.
 - Model weights and cloned voices persist across restarts in the `models/` and `voices/` folders at the
   repo root (bind-mounted into the containers) — you don't need to re-download or re-clone after a

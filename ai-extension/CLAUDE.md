@@ -20,7 +20,7 @@ Design spec: `docs/superpowers/specs/2026-09-19-ai-extension-design.md`.
 With Docker, from the repo root (chat needs the bot):
 
 ```bash
-docker compose -f whatsap-qwen3.6-stt-tts-vision-compose.yml up -d --build whatsap ai-extension-server
+docker compose -f whatsap-llama-cpp-stt-tts-vision.yml up -d --build whatsap ai-extension-server
 ```
 
 Without Docker: run the bot, then `cd ai-extension/server && pnpm install && cp .env.example .env && node index.ts`.
@@ -40,4 +40,4 @@ Without Docker: run the bot, then `cd ai-extension/server && pnpm install && cp 
 - Extension unit/component tests: `cd ai-extension/extension && npm test`
 - Extension E2E tests: `cd ai-extension/extension && npm run test:e2e` (requires the server
   running — Docker or bare-Node — and the extension built, per above)
-- Server Docker image: `docker compose -f whatsap-qwen3.6-stt-tts-vision-compose.yml build ai-extension-server`
+- Server Docker image: `docker compose -f whatsap-llama-cpp-stt-tts-vision.yml build ai-extension-server`
