@@ -11,6 +11,8 @@ interface StepDef {
   id: string
   label: string
   pattern: RegExp
+  /** While this step is active, the last console line matching this (capture group 1) is shown as its detail, e.g. "900/1686 frames". */
+  detail?: RegExp
   // Hidden when this returns false for the chosen options
   when?: (o: RunOptions) => boolean
 }
@@ -85,7 +87,7 @@ export const TYPES: Record<PromptType, TypeDef> = {
       { id: 'script', label: 'Write video script', pattern: /^Writing video script/ },
       { id: 'narration', label: 'Generate narration', pattern: /^Generating narration/ },
       { id: 'storyboard', label: 'Build storyboard', pattern: /^Building storyboard/ },
-      { id: 'render', label: 'Render animation', pattern: /^Rendering animation/ },
+      { id: 'render', label: 'Render animation', pattern: /^Rendering animation/, detail: /^\[render\] (\d+\/\d+ frames)/ },
       { id: 'audio', label: 'Add music, sound and voice', pattern: /^Adding (music and sound|voice)/ },
       { id: 'social', label: 'Build social post', pattern: /^Building social post/ },
     ],
@@ -115,6 +117,33 @@ export interface StepView {
   id: string
   label: string
   state: StepState
+  /** Extra progress for the active step (e.g. rendered frames), when the script reports it. */
+  detail?: string
+}
+
+export interface ProgressSummary {
+  /** 1-based position of the active step among the visible steps (the last one once finished). */
+  index: number
+  total: number
+  /** Label of the active step, or null when nothing has started or the run is idle. */
+  label: string | null
+  detail?: string
+  /** Whole-run completion, 0-100, by finished steps. */
+  percent: number
+}
+
+export function summarizeProgress(steps: StepView[], status: RunStatus): ProgressSummary {
+  const total = steps.length
+  const done = steps.filter((s) => s.state === 'done').length
+  const active = steps.find((s) => s.state === 'active' || s.state === 'failed')
+  const index = status === 'succeeded' ? total : active ? steps.indexOf(active) + 1 : done
+  return {
+    index,
+    total,
+    label: active?.label ?? null,
+    detail: active?.detail,
+    percent: total ? Math.round((done / total) * 100) : 0,
+  }
 }
 
 /**
@@ -139,7 +168,12 @@ export function computeSteps(
     if (status === 'succeeded') state = 'done'
     else if (i < current) state = 'done'
     else if (i === current) state = status === 'failed' ? 'failed' : 'active'
-    return { id: s.id, label: s.label, state }
+    const view: StepView = { id: s.id, label: s.label, state }
+    if (state === 'active' && s.detail) {
+      const hit = [...lines].reverse().map((l) => s.detail!.exec(l.trim())).find(Boolean)
+      if (hit) view.detail = hit[1]
+    }
+    return view
   })
 }
 

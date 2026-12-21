@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeSteps, slugifyName } from '#shared/pipeline'
+import { computeSteps, slugifyName, summarizeProgress } from '#shared/pipeline'
 
 const states = (s: { id: string; state: string }[]) => Object.fromEntries(s.map((x) => [x.id, x.state]))
 
@@ -34,6 +34,23 @@ describe('computeSteps', () => {
     const ids = computeSteps('tip-image', { noPost: true }, [], 'running').map((s) => s.id)
     expect(ids).not.toContain('publish')
     expect(ids).not.toContain('upload')
+  })
+})
+
+describe('progress details and summary', () => {
+  const lines = ['Improving prompt...', 'Rendering animation...', '  [render] 300/1686 frames', '  [render] 900/1686 frames']
+  it('shows the latest render frame count on the active step only', () => {
+    const steps = computeSteps('post-animation', {}, lines, 'running')
+    expect(steps.find((s) => s.id === 'render')?.detail).toBe('900/1686 frames')
+    expect(steps.filter((s) => s.detail)).toHaveLength(1)
+  })
+  it('summarizes position, label, detail and percent', () => {
+    const steps = computeSteps('post-animation', {}, lines, 'running')
+    expect(summarizeProgress(steps, 'running')).toEqual({ index: 8, total: 10, label: 'Render animation', detail: '900/1686 frames', percent: 70 })
+  })
+  it('reports a finished run as complete and a fresh run as step 0', () => {
+    expect(summarizeProgress(computeSteps('post-image', {}, [], 'succeeded'), 'succeeded')).toMatchObject({ index: 9, total: 9, percent: 100, label: null })
+    expect(summarizeProgress(computeSteps('post-image', {}, [], 'running'), 'running')).toMatchObject({ index: 0, percent: 0, label: null })
   })
 })
 
