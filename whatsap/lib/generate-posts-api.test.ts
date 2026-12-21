@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { generatePost } from "./generate-posts-api.ts";
+import { createProgressReporter, generatePost } from "./generate-posts-api.ts";
 
 type Handler = (url: URL, init: RequestInit) => { status?: number; body?: unknown };
 let calls: { path: string; method: string; auth: string | null; body?: any }[];
@@ -90,5 +90,51 @@ describe("generatePost", () => {
     await expect(generatePost({ name: "!!!", prompt: "p", publish: true })).rejects.toThrow(/Invalid name/);
     delete process.env.GENERATE_POSTS_API_TOKEN;
     await expect(generatePost({ name: "t", prompt: "p", publish: true })).rejects.toThrow(/GENERATE_POSTS_API_TOKEN/);
+  });
+});
+
+describe("createProgressReporter", () => {
+  const p = (index: number, label: string | null, detail?: string) => ({ index, total: 10, label, detail, percent: 0 });
+
+  it("announces each new step once and ignores repeats and empty snapshots", () => {
+    const sent: string[] = [];
+    const report = createProgressReporter((t) => sent.push(t));
+    report(undefined);
+    report(p(0, null));
+    report(p(1, "Improve prompt"));
+    report(p(1, "Improve prompt"));
+    report(p(2, "Write post"));
+    expect(sent).toEqual(["Step 1/10: Improve prompt", "Step 2/10: Write post"]);
+  });
+
+  it("reports a long step's detail only when it passes another quarter", () => {
+    const sent: string[] = [];
+    const report = createProgressReporter((t) => sent.push(t));
+    report(p(8, "Render animation", "10/1000 frames"));
+    report(p(8, "Render animation", "200/1000 frames"));
+    report(p(8, "Render animation", "260/1000 frames"));
+    report(p(8, "Render animation", "520/1000 frames"));
+    report(p(8, "Render animation", "530/1000 frames"));
+    expect(sent).toEqual([
+      "Step 8/10: Render animation (10/1000 frames)",
+      "Step 8/10: Render animation (260/1000 frames)",
+      "Step 8/10: Render animation (520/1000 frames)",
+    ]);
+  });
+
+  it("generatePost feeds the poll snapshots to onProgress", async () => {
+    let polls = 0;
+    mockFetch((url) => {
+      if (url.pathname === "/api/v1/queue") return { body: { pending: [], interrupted: [] } };
+      if (url.pathname === "/api/v1/runs") return { body: run("running", { progress: p(1, "Improve prompt") }) };
+      if (url.pathname === "/api/v1/runs/current") {
+        return { body: ++polls < 2 ? run("running", { progress: p(3, "Humanize post") }) : run("succeeded", { progress: p(10, null) }) };
+      }
+      throw new Error(`unexpected ${url.pathname}`);
+    });
+    process.env.GENERATE_POSTS_URL = "http://gp:3000";
+    const seen: (number | undefined)[] = [];
+    await generatePost({ name: "t", prompt: "p", publish: false, pollMs: 1, onProgress: (x) => seen.push(x?.index) });
+    expect(seen).toEqual([1, 3, 10]);
   });
 });

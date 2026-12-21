@@ -8,12 +8,48 @@ const NAME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const TYPES = { image: "post-image", animation: "post-animation" } as const;
 const LOG_TAIL_CHARS = 3000;
 
+/** Server-computed progress of a run (see generate-posts ui/server/utils/run-request.ts). */
+export interface RunProgress {
+  /** 1-based position of the active step, among `total`. */
+  index: number;
+  total: number;
+  label: string | null;
+  /** e.g. "900/1686 frames" while rendering. */
+  detail?: string;
+  percent: number;
+}
+
 interface ApiRun {
   id: string;
   name: string;
   status: "running" | "succeeded" | "failed" | "idle";
   lines: string[];
   outputs: { dir: string; files: string[] }[];
+  progress?: RunProgress;
+}
+
+/**
+ * Turns the stream of progress snapshots into a few chat-friendly messages: one when a step starts, plus one
+ * each time a step's detail (e.g. rendered frames) passes another quarter, so a long render is not silent
+ * but also does not flood the chat.
+ */
+export function createProgressReporter(send: (text: string) => void) {
+  let lastStep = "";
+  let lastQuarter = -1;
+  return (p: RunProgress | undefined) => {
+    if (!p?.label) return;
+    const step = `${p.index}/${p.label}`;
+    const frames = p.detail?.match(/^(\d+)\/(\d+)/);
+    const quarter = frames ? Math.floor((Number(frames[1]) / Number(frames[2])) * 4) : -1;
+    if (step !== lastStep) {
+      lastStep = step;
+      lastQuarter = quarter;
+      send(`Step ${p.index}/${p.total}: ${p.label}${p.detail ? ` (${p.detail})` : ""}`);
+    } else if (quarter > lastQuarter) {
+      lastQuarter = quarter;
+      send(`Step ${p.index}/${p.total}: ${p.label} (${p.detail})`);
+    }
+  };
 }
 
 export interface GeneratePostResult {
@@ -61,6 +97,8 @@ export async function generatePost(opts: {
   publish: boolean;
   /** Generate a narrated animation (post-with-animation.js) instead of an image. It is never published. */
   animated?: boolean;
+  /** Called with each progress snapshot while polling (and once after the run starts). */
+  onProgress?: (progress: RunProgress | undefined) => void;
   pollMs?: number;
   timeoutMs?: number;
 }): Promise<GeneratePostResult> {
@@ -86,12 +124,14 @@ export async function generatePost(opts: {
 
   const deadline = Date.now() + (opts.timeoutMs ?? (Number(process.env.GENERATE_POSTS_TIMEOUT_MS) || 25 * 60_000));
   let run: ApiRun = started;
+  opts.onProgress?.(run.progress);
   while (run.status === "running") {
     if (Date.now() > deadline) throw new Error("Timed out waiting for generate-posts; the run may still be going on the server.");
     await sleep(opts.pollMs ?? 5000);
     const current = await api<ApiRun | null>("/api/v1/runs/current");
     if (!current || current.id !== started.id) throw new Error("The generate-posts run was replaced or lost (server restarted?).");
     run = current;
+    opts.onProgress?.(run.progress);
   }
 
   const { base } = config();
