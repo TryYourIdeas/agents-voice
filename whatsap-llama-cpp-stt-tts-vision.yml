@@ -44,10 +44,6 @@ services:
       # SQLite log of user messages, agent/sub-agent replies and tool results
       # (whatsap/lib/agent-logs.ts), kept on the host for later analysis.
       - ./logs:/data/logs
-      # Sibling generate-posts project (web/generate-posts): the post-writer agent
-      # queues prompts there and runs its post-with-image.js pipeline with the
-      # project's own .env and node_modules (install them on the host first).
-      - ../generate-posts:/data/generate-posts
     environment:
       AGENT_LOGS_DB: /data/logs/agent-logs.db
       # Model configurations managed in the UI (/models); read by id when a logged turn is replayed.
@@ -58,7 +54,9 @@ services:
       ANTHROPIC_API_KEY: ${QWEN_API_KEY:-not-needed}
       # Real name of the reasoning model, stored in each log row's "Reasoning Model" field.
       REASONING_MODEL_NAME: ${QWEN_MODEL:-qwen/qwen4-35b-a3b}
-      GENERATE_POSTS_DIR: /data/generate-posts
+      # post-writer agent -> generate-posts container (token-protected /api/v1, see generate-posts service).
+      GENERATE_POSTS_URL: http://generate-posts:3000
+      GENERATE_POSTS_API_TOKEN: ${GENERATE_POSTS_API_TOKEN:?set GENERATE_POSTS_API_TOKEN in .env}
       # Small local models can loop on web_search; fail fast instead of 100 steps.
       AGENT_RECURSION_LIMIT: "60"
       AGENT_TIMEZONE: ${AGENT_TIMEZONE:-America/Sao_Paulo}
@@ -83,6 +81,7 @@ services:
     depends_on:
       - lfm3-audio
       - kokoro-tts
+      - generate-posts
     # QR code login (first run) is printed to stdout and needs a TTY.
     stdin_open: true
     tty: true
@@ -152,6 +151,28 @@ services:
       - ./logs:/data/logs
     depends_on:
       - whatsap
+    restart: unless-stopped
+
+  # Post/image pipeline (sibling project ../generate-posts): Nuxt UI on :3100 plus the /api/v1 API the
+  # whatsap post-writer agent calls with GENERATE_POSTS_API_TOKEN. The pipeline reads the project's own
+  # .env (Alibaba keys, PUBLISH_POST_API_KEY, S3), which is mounted, never baked into the image.
+  generate-posts:
+    build:
+      context: ../generate-posts
+      dockerfile: Dockerfile
+    image: generate-posts:latest
+    ports:
+      # This computer only: the UI has no login; the whatsap bot reaches it by service name.
+      - "127.0.0.1:3100:3000"
+    environment:
+      NUXT_API_TOKEN: ${GENERATE_POSTS_API_TOKEN:?set GENERATE_POSTS_API_TOKEN in .env}
+      NUXT_ADD_DEBUG_LOGS: "${NUXT_ADD_DEBUG_LOGS:-false}"
+    volumes:
+      - ../generate-posts/.env:/app/.env:ro
+      # Prompt queues and results persist on the host (the same folders the CLI scripts use).
+      - ../generate-posts/prompts-post:/app/prompts-post
+      - ../generate-posts/prompts-tip:/app/prompts-tip
+      - ../generate-posts/prompts-video:/app/prompts-video
     restart: unless-stopped
 
   lfm3-audio:
