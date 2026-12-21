@@ -30,6 +30,20 @@ describe('PromptForm', () => {
     ])
   })
 
+  it('offers the animation type, saved under prompts-animation, with no options', async () => {
+    const user = userEvent.setup()
+    const { emitted } = render(PromptForm)
+    await user.click(screen.getByLabelText('Post (animation)'))
+    expect(screen.queryByLabelText(/Don't publish/)).toBeNull()
+    await user.type(screen.getByLabelText('Prompt name'), 'AI Video')
+    expect(screen.getByText('prompts-animation/pending/ai-video.md')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Prompt'), 'text')
+    await user.click(screen.getByRole('button', { name: 'Generate' }))
+    expect(emitted().submit[0]).toEqual([
+      { type: 'post-animation', name: 'ai-video', prompt: 'text', options: { noPost: false, imageOnly: false } },
+    ])
+  })
+
   it('hides options for the video type', async () => {
     const user = userEvent.setup()
     render(PromptForm)

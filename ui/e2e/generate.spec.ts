@@ -65,3 +65,23 @@ test('runs a queued prompt without adding a new one', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'Finished' })).toBeVisible({ timeout: 20_000 })
   expect(fs.existsSync(path.join(dir, 'queued-tip.md'))).toBe(false)
 })
+
+test('creates an animation prompt and shows its animation steps and video', async ({ page }) => {
+  const animationOutput = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'fixture/prompts-animation/output')
+  try {
+    const hydrated = page.waitForResponse('**/api/queue?type=post-image')
+    await page.goto('/')
+    await hydrated
+    await page.getByLabel('Post (animation)').check()
+    await page.getByLabel('Prompt name').fill('E2E Animation')
+    await page.getByLabel('Prompt', { exact: true }).fill('Explain testing')
+    await page.getByRole('button', { name: 'Generate' }).click()
+
+    await expect(page.getByRole('status').filter({ hasText: 'Finished' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Render animation').locator('..')).toHaveAttribute('data-state', 'done')
+    await expect(page.getByRole('link', { name: 'video-1.mp4' })).toBeVisible()
+    expect(fs.existsSync(path.join(animationOutput, 'e2e-animation.md', 'post.md'))).toBe(true)
+  } finally {
+    fs.rmSync(animationOutput, { recursive: true, force: true })
+  }
+})
