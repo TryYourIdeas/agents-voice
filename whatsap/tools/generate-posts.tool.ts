@@ -1,7 +1,8 @@
 import { tool } from "langchain";
 import { z } from "zod";
 import { queuePrompt, runPipeline } from "../lib/generate-posts.ts";
-import { generatePost } from "../lib/generate-posts-api.ts";
+import { createProgressReporter, generatePost } from "../lib/generate-posts-api.ts";
+import { sendChatNotice } from "../lib/chat-notice.ts";
 
 // Named-agent-only tools (registered in named-agents.ts, used by the `post-writer` agent).
 
@@ -54,9 +55,13 @@ export const postRunPipelineTool = tool(
 
 // API-backed variant: one call queues the prompt on the generate-posts server and waits for the run.
 export const postGenerateTool = tool(
-  async ({ name, prompt, publish, animated }) => {
+  async ({ name, prompt, publish, animated }, config) => {
     try {
-      const r = await generatePost({ name, prompt, publish: publish !== false, animated: animated === true });
+      // Progress goes straight to the chat while the run is going; the final answer still comes from the agent.
+      const threadId = config?.configurable?.thread_id as string | undefined;
+      const notify = process.env.GENERATE_POSTS_PROGRESS === "false" ? () => {} : (text: string) => void sendChatNotice(threadId, text);
+      notify(`Started generating the ${animated ? "animated " : ""}post "${name}". I'll post updates here as it goes${animated ? " (animations take 10+ minutes)" : ""}.`);
+      const r = await generatePost({ name, prompt, publish: publish !== false, animated: animated === true, onProgress: createProgressReporter((t) => notify(t)) });
       const lines = [
         r.ok ? "Pipeline finished." : "Pipeline FAILED.",
         r.title ? `Title: ${r.title}` : "",

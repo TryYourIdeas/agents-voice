@@ -24,7 +24,9 @@ Load the `post-prompt-writing` skill before writing the prompt.
    to true; pass `publish: false` only if the user said not to publish). It
    queues the prompt on the generate-posts server and waits for the run, which
    takes several minutes: tell the user it ran only in your final answer, do
-   not call it twice.
+   not call it twice. While it runs, the tool itself posts short progress
+   messages to the chat ("Step 3/9: Humanize post"); do not repeat or invent
+   progress yourself.
    If the user asks for an animation / animated video / narrated video, pass
    `animated: true`. That produces an mp4 (captions, music, voice) instead of
    an image, takes longer (often 10+ minutes) and is **never published**: say

@@ -16,6 +16,13 @@ Ask the bot to create a post with an image; it writes the prompt, runs the sibli
    `GET /api/v1/runs/current` until the run ends (post, humanize, metadata, image, draft publish; several minutes).
 3. The agent replies with the title, slug, publish status and the file URLs (`/api/v1/outputs/post-image/<name>/<file>`).
 
+## Progress
+- `post_generate` posts updates to the chat while the run goes: a start notice, then `Step n/N: <step>` each time a
+  step begins, plus a message every quarter of the animation render (`Step 8/10: Render animation (900/1686 frames)`).
+- Set `GENERATE_POSTS_PROGRESS=false` to turn these chat messages off. They are skipped for scheduled runs.
+- The same steps are in the API: `GET /api/v1/runs/current` returns `steps` and `progress` (`index`, `total`, `label`,
+  `detail`, `percent`). The generate-posts UI (:3100) shows the live step list, with the frame count while rendering.
+
 ## Setup
 - `whatsap-llama-cpp-stt-tts-vision.yml` builds and starts a `generate-posts` service (image from
   `../generate-posts/Dockerfile`; UI on `127.0.0.1:3100`). It mounts the project's `.env` (Alibaba keys,
