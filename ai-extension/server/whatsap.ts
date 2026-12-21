@@ -42,6 +42,24 @@ export async function callAgent(message: string, threadId: string, loggedMessage
     return data.reply;
 }
 
+/** A post the agent proposed (shown for the user to confirm) and the run a confirmation started. */
+export interface PostState {
+    proposal?: { id: string; name: string; prompt: string; animated: boolean; publish: boolean };
+    run?: {
+        name: string;
+        animated: boolean;
+        status: "running" | "succeeded" | "failed";
+        progress?: { index: number; total: number; label: string | null; detail?: string };
+        result?: { title?: string; slug?: string; published: boolean; files: { name: string; url: string }[]; error?: string };
+    };
+}
+
+export const getPostState = (threadId: string): Promise<PostState> => post("/api/browser/post/state", { threadId });
+/** The user pressed Confirm: the bot starts the pipeline. `publish: false` lets the user switch publishing off. */
+export const confirmPost = (threadId: string, proposalId: string, publish?: boolean): Promise<{ run: PostState["run"] }> =>
+    post("/api/browser/post/confirm", { threadId, proposalId, publish });
+export const discardPost = (threadId: string, proposalId: string): Promise<void> => post("/api/browser/post/discard", { threadId, proposalId });
+
 /** Writes one exchange to the agent log. A log that cannot be written must not fail what it records. */
 export async function recordExchange(threadId: string | undefined, userMessage: string, reply: string): Promise<void> {
     try {

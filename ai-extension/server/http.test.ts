@@ -6,10 +6,13 @@ vi.mock("./whatsap.ts", async (original) => ({
     callAgent: vi.fn(async (message: string) => `echo: ${message}`),
     logExchange: vi.fn(async (_thread: string | undefined, _message: string, run: () => Promise<string>) => run()),
     recordExchange: vi.fn(async () => {}),
+    getPostState: vi.fn(async () => ({ proposal: { id: "p1", name: "topic", prompt: "Write X", animated: false, publish: true } })),
+    confirmPost: vi.fn(async () => ({ run: { name: "topic", animated: false, status: "running" } })),
+    discardPost: vi.fn(async () => undefined),
 }));
 
 import { createApp } from "./http.ts";
-import { BotError, callAgent, logExchange, recordExchange } from "./whatsap.ts";
+import { BotError, callAgent, confirmPost, discardPost, getPostState, logExchange, recordExchange } from "./whatsap.ts";
 
 const EXTENSION_ORIGIN = "chrome-extension://test-extension-id";
 
@@ -185,5 +188,48 @@ describe("form endpoints", () => {
         expect(res.body).toEqual({ path: "email.md", description: "Email" });
         expect(knowledge.add).toHaveBeenCalledWith("a@b.c", "email", "Email");
         expect((await request(app()).post("/api/knowledge").send({ text: "  " })).status).toBe(400);
+    });
+});
+
+describe("post proposals", () => {
+    const app = () => createApp({ extensionId: "test-extension-id", maxContextChars: 1000 });
+    const post = (path: string, body: object) => request(app()).post(path).set("Origin", EXTENSION_ORIGIN).send(body);
+
+    it("shows the proposal the agent made", async () => {
+        const res = await post("/api/post/state", { threadId: "t1" });
+        expect(res.status).toBe(200);
+        expect(res.body.proposal).toMatchObject({ id: "p1", prompt: "Write X" });
+        expect(getPostState).toHaveBeenCalledWith("t1");
+    });
+
+    it("carries the user's Confirm to the bot, with the publish choice", async () => {
+        const res = await post("/api/post/confirm", { threadId: "t1", proposalId: "p1", publish: false });
+        expect(res.status).toBe(200);
+        expect(confirmPost).toHaveBeenCalledWith("t1", "p1", false);
+    });
+
+    it("keeps the bot's message when the proposal expired or another post is running", async () => {
+        vi.mocked(confirmPost).mockRejectedValueOnce(new BotError("That proposal expired or was replaced. Ask for the post again.", 404));
+        const res = await post("/api/post/confirm", { threadId: "t1", proposalId: "p1" });
+        expect(res.status).toBe(404);
+        expect(res.body.error).toContain("expired");
+    });
+
+    it("hides an unexpected failure behind a generic message", async () => {
+        vi.mocked(confirmPost).mockRejectedValueOnce(new Error("boom: secret detail"));
+        const res = await post("/api/post/confirm", { threadId: "t1", proposalId: "p1" });
+        expect(res.status).toBe(500);
+        expect(res.body.error).toBe("Could not start the post");
+    });
+
+    it("cancels a proposal", async () => {
+        expect((await post("/api/post/discard", { threadId: "t1", proposalId: "p1" })).status).toBe(204);
+        expect(discardPost).toHaveBeenCalledWith("t1", "p1");
+    });
+
+    it("rejects a malformed request and a foreign origin", async () => {
+        expect((await post("/api/post/confirm", { threadId: "t1" })).status).toBe(400);
+        const res = await request(app()).post("/api/post/state").set("Origin", "chrome-extension://other").send({ threadId: "t1" });
+        expect(res.status).toBe(403);
     });
 });

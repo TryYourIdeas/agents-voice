@@ -12,12 +12,18 @@ import { runTurn } from "./lib/compaction/runner.ts";
 import { loggedTurn, reasoningModelName } from "./lib/agent-logs.ts";
 import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION_LIMIT_REPLY } from "./util.ts";
 import type { AgentOverrides } from "./lib/agent-overrides.ts";
+import { postProposeTool } from "./tools/post-propose.tool.ts";
 
 const BROWSER_TOOL_NAMES = ["my_read_file", "list_directory", "check_directory_exists", "fetch_url", "web_search", "get_current_datetime"];
 const browserTools = sharedTools.filter((t) => BROWSER_TOOL_NAMES.includes(t.name));
 
-/** Specialists that only talk; mail, task-scheduler and post-writer act for the user, so they are not offered. */
-export const BROWSER_AGENTS = ["critical-thinking-analyst", "enem-essay-coach", "math-coach", "pitch-coach", "story-coach", "system-design-coach"];
+/**
+ * Specialists that only talk, plus post-writer, which here can only *propose* a post (post_propose): the user starts
+ * the run with Confirm in the panel (lib/pending-post.ts). Mail and task-scheduler act for the user, so not offered.
+ */
+export const BROWSER_AGENTS = ["critical-thinking-analyst", "enem-essay-coach", "math-coach", "pitch-coach", "post-writer", "story-coach", "system-design-coach"];
+
+const toolsOf = (agentName: string) => (agentName === "post-writer" ? [...browserTools, postProposeTool] : browserTools);
 
 const agentHeaders = () => listAgentHeaders().filter((h) => BROWSER_AGENTS.includes(h.name));
 
@@ -50,7 +56,7 @@ function callSpecialist(device: string, agentName: string, task: string, chatId:
     if (!BROWSER_AGENTS.includes(agentName)) throw new Error(`Agent '${agentName}' is not available from the browser.`);
     const threadId = `device:${device}:agent:${agentName}:${chatId}`;
     const getAgent = () =>
-        cached(`${device}:${agentName}`, () => buildNamedAgent(device, agentName, { browser: true, tools: browserTools }));
+        cached(`${device}:${agentName}`, () => buildNamedAgent(device, agentName, { browser: true, tools: toolsOf(agentName) }));
     return loggedTurn(
         { chatId: "side-panel", threadId, agent: agentName, model: process.env.ANTHROPIC_MODEL, reasoningModel: reasoningModelName(), userMessage: task },
         () => turn(threadId, getAgent, task),

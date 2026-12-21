@@ -3,7 +3,7 @@ import cors from "cors";
 import { z } from "zod";
 import { formatContext, type PageContext } from "./context.ts";
 import { addToKnowledge, analyzeForm, fieldSchema, type AskModel, type Question } from "./forms.ts";
-import { BotError, callAgent, logExchange, recordExchange } from "./whatsap.ts";
+import { BotError, callAgent, confirmPost, discardPost, getPostState, logExchange, recordExchange } from "./whatsap.ts";
 import { createKnowledgeBase, type KnowledgeBase } from "./knowledge.ts";
 import { askModel } from "./model.ts";
 
@@ -39,6 +39,10 @@ const chatLogRequestSchema = z.object({
     userMessage: z.string().min(1),
     reply: z.string(),
 });
+
+const postStateSchema = z.object({ threadId: z.string().min(1) });
+const postConfirmSchema = postStateSchema.extend({ proposalId: z.string().min(1), publish: z.boolean().optional() });
+const postDiscardSchema = postStateSchema.extend({ proposalId: z.string().min(1) });
 
 export interface AppConfig {
     extensionId: string;
@@ -165,6 +169,30 @@ export function createApp({
         await recordExchange(threadId, userMessage, reply);
         res.status(204).end();
     });
+
+    // A post the agent proposed (post-writer) starts only when the user presses Confirm in the panel; these routes
+    // carry that click to the bot, which matches it against the pending proposal.
+    const postRoute = <T extends z.ZodType>(path: string, schema: T, run: (body: z.infer<T>) => Promise<unknown>, failure: string) =>
+        app.post(path, async (req, res) => {
+            const parsed = schema.safeParse(req.body);
+            if (!parsed.success) {
+                res.status(400).json({ error: parsed.error.message });
+                return;
+            }
+            try {
+                const result = await run(parsed.data);
+                if (result === undefined) res.status(204).end();
+                else res.json(result);
+            } catch (error) {
+                console.error(`[ai-extension] ${path} failed:`, error);
+                // The bot's own message says what to do (expired proposal, another post running), so keep it.
+                const status = error instanceof BotError && error.status && error.status < 500 ? error.status : 500;
+                res.status(status).json({ error: status < 500 && error instanceof BotError ? error.message : failure });
+            }
+        });
+    postRoute("/api/post/state", postStateSchema, ({ threadId }) => getPostState(threadId), "Could not read the post state");
+    postRoute("/api/post/confirm", postConfirmSchema, ({ threadId, proposalId, publish }) => confirmPost(threadId, proposalId, publish), "Could not start the post");
+    postRoute("/api/post/discard", postDiscardSchema, ({ threadId, proposalId }) => discardPost(threadId, proposalId), "Could not cancel the post");
 
     app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
         if (err.message === "Not allowed by CORS") {
