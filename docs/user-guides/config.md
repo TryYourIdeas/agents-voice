@@ -1,7 +1,6 @@
 # Configuration Guide
 
-This guide covers configuring the four services in the stack: `text-to-speech`, `whisper-speech-to-text`,
-`qwen-speech-to-text`, and `ui`. All services are wired together in `docker-compose.yml` at the repo root.
+This guide covers configuring the services in the root `docker-compose.yml`: `text-to-speech`, `llama-server` and `ui`. All services are wired together in `docker-compose.yml` at the repo root.
 
 ## Running the stack
 
@@ -12,37 +11,14 @@ docker compose up --build
 | Service      | Container port | Host port | Requires GPU | Started by default |
 |--------------|-----------------|-----------|--------------|---------------------|
 | `tts`        | 8000            | 8000      | Yes (or CPU build) | Yes |
-| `qwen-stt`   | 8002            | 8002      | Yes (or CPU build) | Yes |
-| `stt`        | 8001            | 8001      | Yes (or CPU build) | No — opt-in (`whisper` profile) |
 | `ui`         | 3000            | 3000      | No | Yes |
 
 Each Python service's healthcheck has a 300s `start_period` because loading model weights on first
 boot (or on a cold Hugging Face cache) is slow.
 
-### GPU memory budget (`stt` is opt-in)
+### GPU memory
 
-On a 12GB-class GPU, `tts` + `stt` + `qwen-stt` running simultaneously **do not fit** — even with
-voice cloning disabled (see below), the combined model weights leave no room for inference activations
-and typically OOM at startup (`torch.OutOfMemoryError`). Observed footprints on an RTX 3060 (12GB):
-
-| Service | VRAM |
-|---|---|
-| `tts` (CustomVoice only, cloning disabled) | ~3.5 GB |
-| `qwen-stt` (Qwen3-ASR-1.7B) | ~4.6 GB |
-| `stt` (Whisper large-v3-turbo, fp16) | ~1.8 GB |
-
-Because of this, `stt` (Whisper) is defined with `profiles: ["whisper"]` in `docker-compose.yml` and is
-**not** started by `docker compose up` by default — the default pairing is `tts` + `qwen-stt` + `ui`,
-which fits comfortably. To use Whisper instead of/alongside Qwen3-ASR:
-
-```bash
-# Stop qwen-stt first to free its VRAM, then start stt explicitly:
-docker compose stop qwen-stt
-docker compose --profile whisper up -d stt
-```
-
-If your GPU has more VRAM (16GB+), you can likely run all three at once — just start `stt` with
-`--profile whisper` alongside the default services and watch `nvidia-smi` for headroom.
+`tts` with voice cloning disabled uses about 3.5 GB of VRAM on an RTX 3060 (12 GB). The Whisper (`stt`) and Qwen3-ASR (`qwen-stt`) services were removed on 2026-12-21; speech-to-text for the WhatsApp stack is `lfm3-audio` (see below).
 
 ### Voice-cloning stack (`docker-compose-clone.yml`)
 
@@ -65,7 +41,7 @@ are left at their unreachable defaults on purpose) — it's for synthesis and cl
 
 `whatsap/` (see `whatsap/CLAUDE.md`) is a separate, self-contained project — a WhatsApp bot bridging to
 a LangChain/Anthropic agent — unrelated to the four voice-AI services above. `docker-compose-whatsap.yml`
-runs it and its supporting services, without building or starting `tts`/`stt`/`qwen-stt`/`ui`:
+runs it and its supporting services, without building or starting `tts`/`ui`:
 
 ```bash
 docker compose -f docker-compose-whatsap.yml up --build
@@ -170,7 +146,7 @@ instead uses the CPU-only `llama-server/Dockerfile` (needs `llama/`).
 
 ## Persistent volumes
 
-- **`./models`** — bind-mounted into `tts`, `stt`, and `qwen-stt` at `/models` (`HF_HOME=/models` in each
+- **`./models`** — bind-mounted into `tts`, `lfm3-audio` and `kokoro-tts` at `/models` (`HF_HOME=/models` in each
   Dockerfile). Holds downloaded Hugging Face model weights so they aren't re-fetched on every container
   restart. Safe to delete to force a clean re-download; do **not** delete while a service is starting up.
 - **`./voices`** — bind-mounted into `tts` at `/voices`. Holds cloned-voice reference audio and metadata
@@ -204,8 +180,7 @@ Set them in the shell (`MODEL_WAIT_SECONDS=1800 ./start.sh`).
 
 | Compose file | Default model |
 |---|---|
-| `whatsap-qwen3.6-stt-tts-vision-compose.yml` | `qwen/qwen3.6-35b-a3b` |
-| `whatsap-qwen4-35b-stt-tts-vision-compose.yml` (used by `start.sh`/`stop.sh`) | `qwen/qwen4-35b-a3b` |
+| `whatsap-llama-cpp-stt-tts-vision.yml` (used by `start.sh`/`stop.sh`) | `qwen/qwen4-35b-a3b` |
 
 `QWEN_MODEL`, `QWEN_VISION_MODEL`, `QWEN_BASE_URL` and `QWEN_API_KEY` override the defaults in either file.
 Run only one stack at a time: they share host ports and the `whatsap/devices` sessions.
@@ -247,24 +222,6 @@ After updating llama.cpp, rebuild both targets and then the image
 | `QWEN_TTS_VOICES_DIR` | `/voices` | Where cloned-voice audio/metadata are persisted. |
 | `HUGGING_FACE_HUB_TOKEN` | unset | Needed only for gated/private models; set via `HF_TOKEN` in your shell and uncomment the line in `docker-compose.yml`. |
 
-## `whisper-speech-to-text` (Whisper large-v3-turbo)
-
-| Env var | Default | Purpose |
-|---|---|---|
-| `WHISPER_MODEL` | `openai/whisper-large-v3-turbo` | Any `transformers`-compatible seq2seq ASR checkpoint. |
-| `WHISPER_DEVICE` | `cuda:0` (or `cpu`) | Torch device. |
-| `WHISPER_ATTN` | `sdpa` | Attention implementation, e.g. `flash_attention_2` if installed. |
-| `WHISPER_CHUNK_LENGTH_S` | `30` | Chunking window (seconds) for long-form audio. |
-| `WHISPER_BATCH_SIZE` | `8` | Batch size used by the `transformers` ASR pipeline. |
-
-## `qwen-speech-to-text` (Qwen3-ASR)
-
-| Env var | Default | Purpose |
-|---|---|---|
-| `QWEN_ASR_MODEL` | `Qwen/Qwen3-ASR-1.7B` | Model id passed to `Qwen3ASRModel.from_pretrained`. |
-| `QWEN_ASR_DEVICE` | `cuda:0` (or `cpu`) | Torch `device_map`. |
-| `QWEN_ASR_DTYPE` | `bfloat16` | One of `bfloat16`, `float16`, `float32`. |
-
 ## `ui` (Nuxt 3)
 
 The UI never talks to the backend services directly from the browser; its Nitro server proxies
@@ -273,11 +230,8 @@ requests server-side. Configure the backend URLs it proxies to:
 | Env var (Docker / `NUXT_*`) | Env var (local `nuxt dev`) | Default | Points at |
 |---|---|---|---|
 | `NUXT_TTS_URL` | `TTS_URL` | `http://localhost:8000` | `text-to-speech` |
-| `NUXT_STT_URL` | `STT_URL` | `http://localhost:8001` | `whisper-speech-to-text` |
-| `NUXT_QWEN_STT_URL` | `QWEN_STT_URL` | `http://localhost:8002` | `qwen-speech-to-text` |
 
-In `docker-compose.yml` these are set to the service DNS names (`http://tts:8000`, `http://stt:8001`,
-`http://qwen-stt:8002`). For local development outside Docker, set `TTS_URL`/`STT_URL`/`QWEN_STT_URL`
+In `docker-compose.yml` these are set to the service DNS names (`http://tts:8000`). For local development outside Docker, set `TTS_URL`
 in your shell (or a `.env` file consumed by `nuxt dev`) if the backends aren't reachable on
 `localhost` at their default ports.
 
@@ -288,8 +242,6 @@ wheels instead of CUDA ones, for environments without an NVIDIA GPU:
 
 ```bash
 docker build --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu -t <tag> ./text-to-speech
-docker build --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu -t <tag> ./whisper-speech-to-text
-docker build --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu -t <tag> ./qwen-speech-to-text
 ```
 
 If you build CPU-only images, also remove or comment out the `deploy.resources.reservations.devices`
@@ -336,7 +288,7 @@ chat. Port 4100 is published on `127.0.0.1` only: whoever reaches it talks to an
 saved about you.
 
 ```bash
-docker compose -f whatsap-qwen3.6-stt-tts-vision-compose.yml up -d --build whatsap ai-extension-server
+docker compose -f whatsap-llama-cpp-stt-tts-vision.yml up -d --build whatsap ai-extension-server
 ```
 
 ### `ai-extension/extension`
@@ -358,16 +310,7 @@ DER public key, with each nibble mapped to a letter `a`–`p`).
 
 ## LFM3 stacks (Liquid AI)
 
-Three standalone Compose files run the WhatsApp bot on the
-[LFM3 collection](https://huggingface.co/collections/LiquidAI/lfm3):
-
-| File | LLM (`llama-server`) | Voice in | Voice out | Images / video |
-|---|---|---|---|---|
-| `whatsap-lfm3-docker-compose.yml` | LFM3-1.7B | Whisper `stt` | no | no |
-| `whatsap-lfm3-stt-docker-compose.yml` | LFM3-1.7B | `lfm3-audio` (LFM3-Audio-2B Q4) | no | no |
-| `whatsap-lfm3-stt-tts-docker-compose.yml` | LFM3-1.7B | `lfm3-audio` | yes | no |
-| `whatsap-lfm3-stt-tts-vision-docker-compose.yml` | LFM3-1.7B for text, LFM3-VL-2B for images (two servers, see below) | `lfm3-audio` | yes | yes |
-| `whatsap-lfm3-stt-tts-vision-kokoro-docker-compose.yml` | same as above | `lfm3-audio` (STT only) | yes, via `kokoro-tts` (Kokoro-82M v1.0) | yes |
+The LFM3 compose variants were removed on 2026-12-21; the active stack is `whatsap-llama-cpp-stt-tts-vision.yml`, which keeps the `lfm3-audio` (speech-to-text) and `kokoro-tts` (spoken replies) services described below.
 
 - `lfm3-audio` (port 8010; LFM3-Audio-2B Q4_K_M GGUF run through your local llama.cpp build, see "llama.cpp binaries for `lfm3-audio`", ~1.1GB weights; each request spawns `llama-mtmd-cli`/`llama-tts`, so expect a model-load delay per call) serves `/stt` (same contract as Whisper) and `/tts` (JSON `{text, voice}` -> 24 kHz WAV) from the one GGUF.
 - `kokoro-tts` (port 8020; `hexgrad/Kokoro-82M` v1.0, Apache-2.0, 82M params, 24 kHz mono; used only by `whatsap-lfm3-stt-tts-vision-kokoro-docker-compose.yml`): same `/tts` contract as `lfm3-audio` (`{text, voice: female|male, language}` -> `audio/wav`), so only whatsap's `TTS_URL` differs. `voice` may also be a Kokoro voice id (e.g. `af_heart`); unknown ids return 400. Env: `KOKORO_VOICE_FEMALE` (default `af_heart`) / `KOKORO_VOICE_MALE` (`am_michael`) for English `female|male`, `KOKORO_SPEED` (`1.0`), `KOKORO_DEVICE` (`cuda`/`cpu`, default auto), `KOKORO_TTS_MAX_CHARS` (`5000`; whatsap already chunks at `TTS_CHUNK_CHARS`). `language` maps `en en-gb es fr hi it ja pt zh` to Kokoro's language codes with a default female/male voice each; whatsap currently sends no `language`, so replies are read with the English voices — Portuguese or other-language text will be mispronounced until whatsap passes a language. GPU is optional: build with `--build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu` and set `KOKORO_DEVICE=cpu` to free VRAM. Weights are cached in `./models`.

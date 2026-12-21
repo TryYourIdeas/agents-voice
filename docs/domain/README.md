@@ -34,8 +34,7 @@ same agent also runs on a schedule and can draft e-mail that a human must confir
 | **Voice** (STT, TTS, voice cloning) | Generic | Solved problem wrapped around models | Adapter over the FastAPI services; do not model |
 | **LLM serving, WhatsApp Web protocol, Yahoo IMAP/SMTP, Tavily search** | Generic | External | Anti-corruption layer; vocabulary must not leak |
 
-**Where DDD is deliberately not applied:** the voice services (`text-to-speech`, `whisper-speech-to-text`,
-`qwen-speech-to-text`, `lfm3-audio`, `kokoro-tts`) and `llama-server` are infrastructure with request/response
+**Where DDD is deliberately not applied:** the voice services (`text-to-speech`, `lfm3-audio`, `kokoro-tts`) and `llama-server` are infrastructure with request/response
 APIs; the Nuxt `ui/` Nitro routes are thin proxies (and the root `CLAUDE.md` forbids business logic there). The
 device and log-viewer features are CRUD-like and stay CRUD.
 

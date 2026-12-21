@@ -10,8 +10,6 @@ agent also powers the `ai-extension` Chrome side panel.
 | Service | Port | What it does |
 |---|---|---|
 | `tts` | 8000 | FastAPI service wrapping Qwen3-TTS (`text-to-speech/`) |
-| `qwen-stt` | 8002 | FastAPI service wrapping Qwen3-ASR (`qwen-speech-to-text/`) |
-| `stt` | 8001 | FastAPI service wrapping Whisper large-v3-turbo (`whisper-speech-to-text/`) — opt-in, see below |
 | `ui` | 3000 | Nuxt 3 app — the browser frontend for all of the above (`ui/`) |
 | `llama-server` | 5050 | Local OpenAI/Ollama-compatible inference server, from a prebuilt `llama.cpp` binary |
 
@@ -29,6 +27,11 @@ reference).
 - Enough disk space for model weights — the LLM GGUF alone is several GB, and each Python service downloads its own Hugging Face model into `./models` on first run
 
 ## 1. Clone and build llama.cpp
+
+> **Note (2026-12-21):** the in-repo `llama/`, `llama.cpp/` and `llama-gpu/` directories were removed (about 2 GB of
+> build output, all gitignored). The stack in `whatsap-llama-cpp-stt-tts-vision.yml` doesn't use them: it talks to a
+> model server on the host, and `lfm3-audio` copies its binaries from `LLAMA_BIN_DIR`. Recreate them with the steps
+> below, or `scripts/build-llama-gpu.sh`, only to run the small local `llama-server` with `model-qwen3.5/`.
 
 `llama-server` doesn't build `llama.cpp` from source itself — its Dockerfile just copies a
 **prebuilt** `llama-server` binary out of a `llama/` (CPU) or `llama-gpu/` (GPU) directory at the
@@ -91,7 +94,7 @@ mkdir -p model-qwen3.5
 huggingface-cli download unsloth/Qwen3.5-4B-GGUF Qwen3.5-4B-UD-Q4_K_XL.gguf --local-dir model-qwen3.5
 ```
 
-The other services (`tts`, `stt`, `qwen-stt`) don't need a manual download step — they pull their
+The other services (`tts`) don't need a manual download step — they pull their
 own Hugging Face model on first run (`HF_HOME=/models`, bind-mounted to `./models`) and cache it
 there for subsequent runs.
 
@@ -101,9 +104,7 @@ there for subsequent runs.
 docker compose up --build
 ```
 
-Starts `tts`, `qwen-stt`, `llama-server`, and `ui`. `stt` (Whisper) is behind the `whisper`
-Compose profile and not started by default — see `docs/user-guides/config.md`'s GPU memory budget
-section for why, and how to switch to it.
+Starts `tts`, `llama-server`, and `ui`.
 
 Once up: UI at http://localhost:3000 (TTS/STT at /tts), TTS API at :8000, Qwen STT at :8002, Whisper STT (if
 started) at :8001, `llama-server` at :5050.
@@ -163,7 +164,6 @@ Each Python service can be built without CUDA:
 
 ```bash
 docker build --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu -t <tag> ./text-to-speech
-# or ./whisper-speech-to-text, ./qwen-speech-to-text
 ```
 
 There's no CPU/GPU switch for `llama-server` at the Compose level — it's determined entirely by

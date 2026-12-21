@@ -1,5 +1,21 @@
 # Changes
 
+## 2026-12-21 — Unused compose stacks and STT services removed
+
+- Deleted `whatsap-qwen3.6-stt-tts-vision-compose.yml`, `whatsap-lfm3-stt-tts-vision-kokoro-docker-compose.yml`,
+  `whatsap-llama-cpp-stt-tts-vision-plantuml.yml` (it differed only by wiring `plantuml-renderer`, still in the repo),
+  `start-qwen3.6.sh`, `whisper-speech-to-text/` and `qwen-speech-to-text/`.
+- `docker-compose.yml`: removed the `stt` and `qwen-stt` services and the UI's STT URLs and dependency.
+- The active stack is `whatsap-llama-cpp-stt-tts-vision.yml`; `stop.sh` and the docs now name it.
+- Known gap: the UI's `/api/stt` proxy and the transcribe form on `/tts` still target the removed backends.
+
+## 2026-12-21 — In-repo llama.cpp builds removed
+
+- Deleted `llama/`, `llama.cpp/` and `llama-gpu/` (about 2 GB, gitignored, unused by `whatsap-llama-cpp-stt-tts-vision.yml`).
+  Kept: `llama-server/Dockerfile*`, `scripts/build-llama-gpu.sh`, `start-llama-server*.sh`, `model-qwen3.5/` and the README
+  build steps, so the small Qwen3.5-4B local server can be rebuilt later. The `docker-compose.yml` `llama-server` service
+  and the `*-gpu` Dockerfiles need those directories recreated first.
+
 ## 2026-12-15 — Domain model documented in `docs/domain/`
 
 - New `docs/domain/` (README, glossary, context map, aggregates/invariants, open questions) written with the DDD

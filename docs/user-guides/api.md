@@ -1,7 +1,7 @@
 # API Reference
 
-This describes the HTTP APIs exposed by the three backend services, plus the Nuxt UI's proxy routes
-that front them. A machine-readable OpenAPI 3.0 description of the three backend services is in
+This describes the HTTP APIs exposed by the text-to-speech backend service, plus the Nuxt UI's proxy routes
+that front them. A machine-readable OpenAPI 3.0 description of the backend service is in
 [`api.yml`](./api.yml) (import it into Swagger UI, Postman, Insomnia, etc.).
 
 Default ports (see [`config.md`](./config.md) for how to change them):
@@ -9,8 +9,6 @@ Default ports (see [`config.md`](./config.md) for how to change them):
 | Service | Base URL (default) |
 |---|---|
 | `text-to-speech` | `http://localhost:8000` |
-| `whisper-speech-to-text` | `http://localhost:8001` |
-| `qwen-speech-to-text` | `http://localhost:8002` |
 | `ui` (Nuxt proxy) | `http://localhost:3000/api` |
 
 All request/response bodies are JSON unless noted otherwise (audio uploads are
@@ -105,87 +103,6 @@ Remove a cloned voice (and its persisted files).
 
 ---
 
-## `whisper-speech-to-text` service (port 8001)
-
-### `GET /health`
-
-```json
-{ "status": "ok", "model": "openai/whisper-large-v3-turbo", "device": "cuda:0" }
-```
-
-### `POST /stt`
-
-Transcribe or translate speech. `multipart/form-data`:
-
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `audio` | file | yes | Any `ffmpeg`-decodable format; needs ≥ ~250ms. |
-| `language` | string | no | Lowercase language name (e.g. `english`, `spanish`) or omitted/`auto` for auto-detect. |
-| `task` | string | no (default `transcribe`) | `transcribe` or `translate` (translate → English). |
-| `return_timestamps` | boolean | no (default `false`) | Include per-segment timestamps. |
-
-**Response `200`**
-```json
-{
-  "text": "Hello, how are you?",
-  "task": "transcribe",
-  "language": "english",
-  "chunks": [{ "text": "Hello, how are you?", "timestamp": [0.0, 1.8] }]
-}
-```
-`language` is only present if an explicit (non-auto) language was supplied. `chunks` is only present
-when `return_timestamps=true`.
-
-**Errors**
-- `400` — invalid `task`, empty upload, audio too short, or decode failure.
-- `503` — model not loaded.
-- `500` — transcription failed.
-
----
-
-## `qwen-speech-to-text` service (port 8002)
-
-### `GET /health`
-
-```json
-{ "status": "ok", "model": "Qwen/Qwen3-ASR-1.7B", "device": "cuda:0" }
-```
-
-### `POST /stt`
-
-Transcribe speech (no translation mode). Same field names as the Whisper service for
-drop-in compatibility, with two differences: `language` uses full language names (not lowercase
-codes), and `task` only accepts `transcribe`.
-
-`multipart/form-data`:
-
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `audio` | file | yes | Any `ffmpeg`-decodable format; needs ≥ ~250ms. |
-| `language` | string | no (default `Auto`) | Full language name, e.g. `English`, `Chinese`, `Cantonese`, ... (see `api.yml` for the full 30+ list), or `Auto` for automatic language ID. Case-insensitive — normalized to title case server-side. |
-| `task` | string | no (default `transcribe`) | Only `transcribe` is accepted. |
-| `return_timestamps` | boolean | no (default `false`) | Include per-segment timestamps. |
-
-**Response `200`**
-```json
-{
-  "text": "Hello, how are you?",
-  "task": "transcribe",
-  "language": "English",
-  "chunks": [{ "text": "Hello, how are you?", "timestamp": [0.0, 1.8] }]
-}
-```
-`language` always reflects what the model detected/used (unlike the Whisper service, it's always
-present). `chunks` is only present when `return_timestamps=true` and the model returned timestamps.
-
-**Errors**
-- `400` — `task` other than `transcribe`, unsupported `language`, empty upload, audio too short, or
-  decode failure.
-- `503` — model not loaded.
-- `500` — transcription failed.
-
----
-
 ## UI proxy routes (Nuxt server, port 3000)
 
 These are thin server-side proxies (`ui/server/api/*`) — same request/response shape as the backend
@@ -198,7 +115,7 @@ backend URLs directly.
 | `/api/voices` | `GET` | `text-to-speech` `GET /voices` |
 | `/api/voices/clone` | `POST` | `text-to-speech` `POST /voices/clone` |
 | `/api/voices/{id}` | `DELETE` | `text-to-speech` `DELETE /voices/{id}` |
-| `/api/stt` | `POST` | `whisper-speech-to-text` `POST /stt`, or `qwen-speech-to-text` `POST /stt` |
+| `/api/stt` | `POST` | **Unavailable**: its Whisper and Qwen3-ASR backends were removed (2026-12-21). Speech-to-text is served by `lfm3-audio` (`POST /stt`, port 8010). |
 
 ### `POST /api/stt` engine selection
 
