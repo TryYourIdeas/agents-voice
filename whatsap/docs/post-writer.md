@@ -7,6 +7,7 @@ Ask the bot to create a post with an image; it writes the prompt, runs the sibli
 - `@ai @agent post-writer write a post about the index.md hub pattern, with a funny image`
 - `@ai @agent post-writer generate a helpful post on https://example.com/article`
 - The default agent also delegates "write/publish a post ..." requests to `post-writer`.
+- Ask for "an animated post" / "animated video" to get a narrated mp4 instead of an image (`post_generate` with `animated: true`, type `post-animation`). It is never published and takes longer.
 - Tell it "don't publish" to generate the files only (`--no-post`).
 
 ## Flow

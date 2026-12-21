@@ -5,7 +5,7 @@ import { slugify } from "./generate-posts.ts";
 
 export const MAX_PROMPT_CHARS = 20_000;
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const TYPE = "post-image";
+const TYPES = { image: "post-image", animation: "post-animation" } as const;
 const LOG_TAIL_CHARS = 3000;
 
 interface ApiRun {
@@ -52,16 +52,19 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Starts a post-with-image run on the generate-posts server and waits for it to finish.
+ * Starts a post-with-image (or post-with-animation) run on the generate-posts server and waits for it to finish.
  * Refuses when anything else is queued or running (the pipeline would process it too).
  */
 export async function generatePost(opts: {
   name: string;
   prompt: string;
   publish: boolean;
+  /** Generate a narrated animation (post-with-animation.js) instead of an image. It is never published. */
+  animated?: boolean;
   pollMs?: number;
   timeoutMs?: number;
 }): Promise<GeneratePostResult> {
+  const TYPE = opts.animated ? TYPES.animation : TYPES.image;
   const name = slugify(opts.name);
   if (!NAME_RE.test(name)) throw new Error("Invalid name: use a few words, e.g. 'index-md-hub-pattern'.");
   const prompt = opts.prompt.trim();
@@ -112,7 +115,7 @@ export async function generatePost(opts: {
   const log = run.lines.join("\n");
   return {
     ok: run.status === "succeeded",
-    published: run.status === "succeeded" && opts.publish && /Published article \(draft\)/.test(log),
+    published: run.status === "succeeded" && !opts.animated && opts.publish && /Published article \(draft\)/.test(log),
     title,
     slug,
     files,

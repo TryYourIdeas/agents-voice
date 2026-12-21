@@ -50,6 +50,18 @@ describe("generatePost", () => {
     expect(calls.find((c) => c.method === "POST")!.body).toEqual({ type: "post-image", name: "my-topic", prompt: "write it", options: { noPost: false } });
   });
 
+  it("uses the post-animation type, reads its files and never reports a publish", async () => {
+    mockFetch((url) => {
+      if (url.pathname === "/api/v1/queue") return { body: { pending: [], interrupted: [] } };
+      if (url.pathname === "/api/v1/runs") return { body: run("succeeded", { lines: ["Published article (draft): x"], outputs: [{ dir: "topic", files: ["post.md", "video-1.mp4"] }] }) };
+      throw new Error(`unexpected ${url.pathname}`);
+    });
+    const r = await generatePost({ name: "topic", prompt: "p", publish: true, animated: true });
+    expect(calls.find((c) => c.method === "POST")!.body.type).toBe("post-animation");
+    expect(r.published).toBe(false);
+    expect(r.files.map((f) => f.url)).toContain("http://gp:3000/api/v1/outputs/post-animation/topic/video-1.mp4");
+  });
+
   it("sends noPost when not publishing and reports failure", async () => {
     mockFetch((url) => {
       if (url.pathname === "/api/v1/queue") return { body: { pending: [], interrupted: [] } };
