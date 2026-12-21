@@ -16,6 +16,12 @@ Ask the bot to create a post with an image; it writes the prompt, runs the sibli
    `GET /api/v1/runs/current` until the run ends (post, humanize, metadata, image, draft publish; several minutes).
 3. The agent replies with the title, slug, publish status and the file URLs (`/api/v1/outputs/post-image/<name>/<file>`).
 
+## From the Chrome side panel
+The panel's `post-writer` has `post_propose` instead of `post_generate`: it only records a **post proposal**, which the
+panel shows (full prompt, Confirm / Cancel, publish checkbox). The run starts only when the user presses Confirm
+(`POST /api/browser/post/confirm` with the proposal's id); the panel polls `/api/browser/post/state` for progress.
+Design: `docs/superpowers/specs/2026-12-21-browser-post-proposal-design.md`.
+
 ## Progress
 - `post_generate` posts updates to the chat while the run goes: a start notice, then `Step n/N: <step>` each time a
   step begins, plus a message every quarter of the animation render (`Step 8/10: Render animation (900/1686 frames)`).

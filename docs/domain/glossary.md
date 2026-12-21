@@ -41,6 +41,8 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **Model configuration** | A named `(model, baseUrl, apiKey)` managed in the UI, used for replay. | `lib/model-configs.ts` |
 | **Replay** | Re-running a logged turn with a different model in a **sandbox** of mock tools; nothing real can happen. | `lib/replay/` |
 | **Sandbox** | In-memory mock world of one replay: files, mailbox, chat. | `lib/replay/sandbox.ts` |
+| **Post proposal** | A post (or animation) the `post-writer` agent *proposed* from the side panel: name, raw prompt, kind, publish flag. It runs nothing; the user sees the full prompt and starts it with **Confirm**. One per panel conversation; expires after 15 min. | `lib/pending-post.ts` |
+| **Post run** | The generate-posts pipeline run a confirmed proposal started, with its progress and result, polled by the panel. | `lib/post-runs.ts` |
 | **Browser profile** | The restricted agent profile behind the Chrome side panel: tool subset, read-only memory, no WhatsApp notices. | `browser-agent.ts` |
 | **Knowledge (extension)** | The text database used to fill web forms. Owned by the extension server, not the agent. | `ai-extension/server/knowledge.ts` |
 
@@ -52,5 +54,6 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | *Session* vs *thread* vs WhatsApp *session* | WhatsApp session = `LocalAuth` credentials of a device (sensitive). Thread = one agent's conversation. Session (user term) = all threads of a chat. |
 | *Memory* (agent file memory, `memory/index.md`) vs *task memory* vs *compaction memory* | Agent-written notes; per-task continuity; automatic facts/notes saved by the runner. |
 | *Skill* (agent) vs Claude Code skill | Same file shape, unrelated systems. |
+| *Proposal* vs *draft* | A post proposal is a prompt awaiting the user's Confirm; a (mail) draft is an e-mail awaiting a `yes`. The pipeline's own *draft article* is the unpublished result on the site. Three different things. |
 | *Draft* vs *sent* | An agent can only produce a draft. Sending is a separate human-authorised act. |
 | *Cancel* a task vs *complete* a task | Both archive the file; the archive records the reason. |

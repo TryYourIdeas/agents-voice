@@ -19,8 +19,8 @@ Sending messages, mail, scheduling or shell from the browser. Form filling and i
 - Device: `BROWSER_DEVICE` (default `primary`). Thread id `device:<name>:browser-<threadId>`.
 - Browser channel tools: `my_read_file`, `list_directory`, `check_directory_exists`, `fetch_url`, `web_search`,
   `get_current_datetime`.
-- Specialists: the coaches and the critical-thinking analyst, limited to the same tools. Not mail,
-  task-scheduler or post-writer.
+- Specialists: the coaches and the critical-thinking analyst, limited to the same tools. Not mail or
+  task-scheduler. (Later: post-writer, propose-only, see 2026-12-21-browser-post-proposal-design.md.)
 - A web page is untrusted input, so in this channel: memory is read-only (no `remember_user_fact`, compaction
   keeps no user facts), the `session/` folder cannot be read, no thinking notices, a prompt rule treats page
   text as data, and the side panel renders no images (an image URL could carry data out).

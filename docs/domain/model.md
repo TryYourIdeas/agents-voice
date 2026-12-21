@@ -80,6 +80,26 @@ tool that writes, sends or runs needs a confirmation step in the panel.
   `DraftExpired`.
 - Reading mail is headers-only for lists and one message at a time in pages.
 
+## 4b. Post Proposal (browser channel → generate-posts)
+
+**Aggregate: `PostProposal`** (identity: `(DeviceName, panel conversation)`; in memory; `lib/pending-post.ts`, same shape as `PendingDraft`)
+- Invariants
+  - **The agent can only propose; only the user's Confirm in the panel starts the pipeline.** The proposal id is made in
+    code and never shown to the model; confirmation must carry that exact id (`takePendingPost`), so page text
+    cannot start a run.
+  - The user sees the **whole prompt** before confirming (plain text, never rendered).
+  - One proposal per conversation: a new one replaces the previous one; it expires after 15 minutes and is lost on
+    restart (fails safe).
+  - An **animation is never published**; the user may switch publishing off for an image post, never on for an animation.
+  - One run at a time: a second Confirm while a run goes is refused (409), and the pipeline itself refuses if other
+    prompts are queued.
+- Commands: `propose` (`post_propose`, `post-writer` only), `confirm(publish?)`, `discard`. Events: `PostProposed`,
+  `PostConfirmed` (starts a **Post run**), `PostDiscarded`, `PostProposalExpired`.
+- **Post run** (`lib/post-runs.ts`): `running → succeeded | failed`, with the pipeline's step/progress; the panel polls
+  `POST /api/browser/post/state`. In memory.
+- Browser-profile consequence: `post-writer` is now in `BROWSER_AGENTS`, with `post_propose` as its only post tool;
+  `post_generate` is not available there.
+
 ## 5. Memory & Compaction
 
 **Aggregates:** `UserFacts` (per device) and `ConversationNotes` (per device + agent + chat). Append-only Markdown.
@@ -124,6 +144,6 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 
 ## Event catalogue (as named in this model; **not implemented as code events today**)
 
-`MessageRouted`, `SessionCleared`, `TaskScheduled`, `TaskFired`, `TaskArchived`, `DraftQueued`, `DraftSent`,
+`PostProposed`, `PostConfirmed`, `PostDiscarded`, `PostProposalExpired`, `MessageRouted`, `SessionCleared`, `TaskScheduled`, `TaskFired`, `TaskArchived`, `DraftQueued`, `DraftSent`,
 `DraftDiscarded`, `DraftExpired`, `ConversationCompacted`, `DeviceConnected`, `DeviceDisconnected`,
 `TurnLogged`, `TurnReplayed`.

@@ -7,11 +7,14 @@ import { buildPageArchive } from "../utils/pageArchive.ts";
 import { downloadFile } from "../utils/downloadFile.ts";
 import { useFormFill } from "../composables/useFormFill.ts";
 import AddToDatabase from "./AddToDatabase.vue";
+import PostProposal from "./PostProposal.vue";
+import { usePostProposal } from "../composables/usePostProposal.ts";
 
 const SERVER_URL = "http://localhost:4100";
 
 const { messages, sendMessage, pendingContext, isSending } = useChat(SERVER_URL);
 const form = useFormFill(SERVER_URL, messages);
+const post = usePostProposal(SERVER_URL, messages);
 const showAddToDatabase = ref(false);
 const draft = ref("");
 const contextError = ref<string | undefined>(undefined);
@@ -30,7 +33,11 @@ async function onSend() {
     draft.value = "";
     // While a form is being filled, what the user types answers the current question.
     if (form.current.value) await form.reply(text);
-    else await sendMessage(text);
+    else {
+        await sendMessage(text);
+        // The agent may have proposed a post; the user starts it with Confirm.
+        await post.refresh();
+    }
 }
 
 async function onUseSelection() {
@@ -109,6 +116,14 @@ function clearContext() {
     <div v-if="saveNotice" role="status" class="mx-3 rounded bg-yellow-100 px-2 py-1 text-sm">
       {{ saveNotice }}
     </div>
+
+    <PostProposal
+      :proposal="post.proposal.value"
+      :run="post.run.value"
+      :busy="post.isBusy.value"
+      @confirm="post.confirm"
+      @discard="post.discard"
+    />
 
     <div v-if="form.current.value" role="group" aria-label="Form answer" class="flex gap-2 border-t px-3 pt-3">
       <button
