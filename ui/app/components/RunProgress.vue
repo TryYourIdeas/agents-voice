@@ -56,6 +56,7 @@ watch(
           >{{ marks[s.state] }}</span
         >
         <span :class="s.state === 'pending' ? 'text-slate-400' : ''">{{ s.label }}</span>
+        <span v-if="s.detail" class="text-xs text-slate-500">{{ s.detail }}</span>
         <span class="sr-only">({{ s.state }})</span>
       </li>
     </ol>

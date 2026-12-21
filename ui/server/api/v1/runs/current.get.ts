@@ -1,1 +1,1 @@
-export { default } from '../../runs/current.get'
+export default defineEventHandler(() => withProgress(getCurrentRun()))

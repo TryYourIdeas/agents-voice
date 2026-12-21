@@ -1,1 +1,1 @@
-export { default } from '../../runs/index.post'
+export default defineEventHandler(async (event) => withProgress(await handleStartRun(event)))
