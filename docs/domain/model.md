@@ -38,6 +38,11 @@ Image/voice/text attached or quoted is added to the request.
   - A coach never has the `consult_*` tool ⇒ no review loops.
 - Commands: `define`, `listHeaders`, `build(device, name)` (one instance per device per agent).
 
+**Prompt rules** (default agent and `post-writer`; instructions to the model, not enforced by code): content is in
+the language the user asked for, else the language of their request, never one inferred from timezone, location
+or name; an assumption that changes the result is confirmed with the user first (a scheduled run cannot ask, so it
+takes the most cautious choice and states it); a delegated task adds no requirement the user did not state.
+
 **Policy: `ReviewLoop`** (builder ↔ coach): ≤ 3 reviews; stop at score ≥ 8; save the best, not the last; never
 overwrite an existing saved file (`-2`, `-3`); never invent business facts (pitch). The story-builder saves with
 the named-only tool `save_built_story`, so code picks the file and the chat.
