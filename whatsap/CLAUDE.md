@@ -11,7 +11,7 @@ A WhatsApp bot (via `whatsapp-web.js`) that forwards `@ai`-prefixed messages to 
 - Install deps: `(cd ../lib/langchain-agent-kit && npm install && npm run build) && pnpm install` (pnpm workspace, pinned to `pnpm@10.30.0`; `onlyBuiltDependencies: [puppeteer]` in `pnpm-workspace.yaml` since `whatsapp-web.js` drives Puppeteer). The `langchain-agent-kit` build step is required — its `file:` dependency is packed by pnpm into `node_modules` as a real copy (not a symlink back to `lib/`), and Node's native TS type-stripping refuses to strip types for anything under `node_modules`, so the shared lib must already be compiled to `dist/*.js` before `pnpm install` packs it.
 - Run the actual bot (WhatsApp client + agent wiring): `node index.ts` — **not** `pnpm start`/`node coordinator.ts`; see "Standalone/experimental scripts" below.
 - First run requires scanning a QR code (printed to terminal via `qrcode-terminal`) to authenticate the WhatsApp Web session.
-- Requires `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` set (e.g. via `.env`, see `.env.example`) — `agent.ts` throws at import time if `ANTHROPIC_MODEL` is missing.
+- Requires `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` set (e.g. via `.env`, see `env.example`) — `agent.ts` throws at import time if `ANTHROPIC_MODEL` is missing.
 - Unit tests: `pnpm test` (`vitest run`) / `pnpm test:watch` (`vitest`, watch mode). `vitest.setup.ts` (registered via `vitest.config.ts`) defaults `ANTHROPIC_MODEL` to a placeholder so the suite doesn't require a real `.env` — needed because some pure-logic modules (e.g. `scheduler.ts`) transitively import `shared.ts`, which throws at import time if that var is unset. Tests live next to the code they cover, as `*.test.ts`.
 
 ## Development Conventions
@@ -20,9 +20,9 @@ A WhatsApp bot (via `whatsapp-web.js`) that forwards `@ai`-prefixed messages to 
 
 ## Architecture
 
-**Message flow:** `index.ts` is the real entrypoint. It imports the WhatsApp `client` and `start()`/`logToFile()` from `client.ts`, and `callAgent()` from `agent.ts`. It listens for `message`/`message_create` events, logs every raw event to `logs.txt`, replies `pong` to `!ping`, and for any message starting with `@ai` strips that prefix and dispatches on the remainder: `list channels` (case-insensitive) replies with the names of every chat the bot's `client.getChats()` currently returns (handled locally, no agent call), and anything else is passed to `callAgent()`, replying with everything the agent said during the run (`extractReplyText` in `util.ts`: the text of every step since the user's last message, not only the last one — a model may write its answer in the same step as a tool call).
+**Message flow:** `index.ts` is the entrypoint. It boots one bot per active device (`lib/devices.ts`, `devices/<name>/device.md`), starts the scheduler, the device-onboarding poller and the internal HTTP API (`internal-api.ts`, port 4001). `bot.ts` (`createDeviceBot`) owns the WhatsApp client of a device and handles `message_create`: mail confirmation, `!ping`, voice notes from allow-listed chats, and `@ai` messages. Built-in commands are matched in code; `@ai @agent <name>` goes to a named agent (`named-agents.ts`); other text goes to the default agent, or to the named agent that wrote the quoted message (`lib/message-owners.ts`). Replies are sent by `lib/send-agent-response.ts`. See `../docs/domain/model.md` for the routing order.
 
-**The agent (`agent.ts`):** built with `createAgent` (LangChain), using `ChatAnthropic` as the model, a `MemorySaver` checkpointer (conversation memory keyed by `thread_id`, currently hardcoded to `"user-session-123"` in `callAgent`'s default), and a system prompt loaded from `prompts/executer-system.md`. Tools wired in: read/write file, list/check/create directory, execute bash. Two middlewares are attached, both built from the shared `langchain-agent-kit` package (`lib/langchain-agent-kit/` — see its README):
+**The agent (`agent.ts`):** built with `createAgent` (LangChain) and `ChatAnthropic`, with one conversation thread per device and chat, and the system prompt `prompts/executer-system.md`. Its tools cover files and directories, shell, URL fetch, web search, date/time, memory, delegation and more (see `agent.ts`). Middleware includes agent logs, compaction, vision routing, the progress notice, the fetch-URL guard and the tool budget. Two of the middlewares come from the shared `langchain-agent-kit` package (`lib/langchain-agent-kit/`, see its README):
 - `createSkillMiddleware("./skills")` — a progressive-disclosure "skills" system for the *agent itself* (distinct from Claude Code's own Skill tool). At load time it scans every subdirectory of `./skills/` (plus any `extraDirs` a caller passes — `named-agents.ts` layers an agent-specific skills directory this way) for a `SKILL.md`, parses the `name`/`description` out of its frontmatter, and injects a `## Available Skills` list into the system prompt. It also exposes a `load_skill` tool the agent can call to pull a skill's full body into context on demand.
 - `createLogModelCallMiddleware({ prefix: "[Middleware]" })` — logs before/after every model call to the console.
 
@@ -35,7 +35,7 @@ Frontmatter parsing (`parseFrontmatter`/`parseMetadataField`/`parseMetadataListF
 **`tools/*.tool.ts`:** LangChain `tool()` wrappers with Zod schemas. File/directory tools resolve paths by joining the given `file_path` against `process.cwd()`. `execute-bash.tool.ts` shells out via `child_process.exec` with no sandboxing.
 
 **Standalone/experimental scripts not wired into `index.ts`:**
-- `client.ts` — the WhatsApp client setup (`Client`, `LocalAuth`, QR login, `logToFile`) that `index.ts` actually imports and uses.
+- `client.ts` — the old single-device client setup; `bot.ts` replaced it.
 - `coordinator.ts` — a self-contained duplicate of the raw WhatsApp client + message handlers (no agent wiring); this is what `pnpm start` currently runs, but it's not the file that integrates the AI agent.
 - `deep-researcher.ts` — a separate one-shot script using `deepagents`' `createDeepAgent` with a `webSearch` tool, driven by the instructions in `research-topic.md`, writing findings out to a `deep-agents.md` file. Still uses `ChatOllama` directly — not part of the Anthropic migration.
 - `example.js` — a large (~90KB) generated/bundled file; not meant to be hand-edited.
@@ -44,9 +44,9 @@ Frontmatter parsing (`parseFrontmatter`/`parseMetadataField`/`parseMetadataListF
 
 **Scheduled tasks (`tasks/`, `scheduler.ts`, `lib/tasks.ts`):** one-off or
 recurring tasks that run an agent on a schedule and deliver the result to a
-WhatsApp chat. Each active task is a file under `tasks/` (frontmatter +
+WhatsApp chat. Each active task is a file under `devices/<device>/tasks/` (frontmatter +
 body, same convention as `agent.md`/`SKILL.md`, parsed with
-`middleware/frontmatter.ts`); `tasks/index.md` and `tasks/archive/index.md`
+`langchain-agent-kit`); `tasks/index.md` and `tasks/archive/index.md`
 are regenerated display listings, not a second source of truth.
 `scheduler.ts` polls `tasks/` every `SCHEDULER_POLL_INTERVAL_MS` (default
 60s, started from `index.ts` once the WhatsApp client is ready) and fires
@@ -71,10 +71,10 @@ the full design. Reachable via `@ai schedule <text>`, `@ai list tasks`,
 
 **Agent logs (`lib/langchain-agent-kit/src/agent-logs*.ts`, re-exported by `lib/agent-logs.ts` and `middleware/agent-logs-middleware.ts`):** every agent run is recorded in a SQLite DB (`../logs/agent-logs.db`, `node:sqlite`): `turns` (user message → final reply, sub-agent turns linked by `parent_turn_id`) and `events` (model responses, tool calls/results). For later analysis of agent quality; contains private data, git-ignored. See `docs/agent-logs.md`.
 
-**`session/`** holds `whatsapp-web.js` `LocalAuth` session state (authenticated WhatsApp Web credentials) — treat as sensitive, do not print or transmit its contents.
+**`devices/<name>/session/`** holds `whatsapp-web.js` `LocalAuth` session state (authenticated WhatsApp Web credentials) — treat as sensitive, do not print or transmit its contents.
 
-**`logs.txt` / `logs.01.txt` / `logs.02.txt`** are append-only dumps of every raw WhatsApp event (via `logToFile`), including message bodies and sender metadata — treat as containing user data.
+**`devices/<name>/logs.txt`** (and the old `logs*.txt` in this folder) are append-only dumps of raw WhatsApp events, including message bodies and sender metadata — treat as containing user data.
 
 ## Known issues
 
-`tools/web-search.tool.ts` previously had a Tavily API key hardcoded in plaintext; it's now read from `TAVILY_API_KEY` in `.env` (see `.env.example`). The key value itself was exposed in the source for a period and should still be rotated in the Tavily dashboard.
+`tools/web-search.tool.ts` previously had a Tavily API key hardcoded in plaintext; it's now read from `TAVILY_API_KEY` in `.env` (see `env.example`). The key value itself was exposed in the source for a period and should still be rotated in the Tavily dashboard.

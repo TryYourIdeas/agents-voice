@@ -115,25 +115,36 @@ backend URLs directly.
 | `/api/voices` | `GET` | `text-to-speech` `GET /voices` |
 | `/api/voices/clone` | `POST` | `text-to-speech` `POST /voices/clone` |
 | `/api/voices/{id}` | `DELETE` | `text-to-speech` `DELETE /voices/{id}` |
-| `/api/stt` | `POST` | **Unavailable**: its Whisper and Qwen3-ASR backends were removed (2026-12-21). Speech-to-text is served by `lfm3-audio` (`POST /stt`, port 8010). |
+| `/api/stt` | `POST` | **Unavailable**: its Whisper and Qwen3-ASR backends were removed (2026-12-21). The bot uses `lfm3-audio` (`POST /stt`, port 8010) directly. |
 
-### `POST /api/stt` engine selection
+### Routes for the WhatsApp pages
 
-`/api/stt` additionally reads an `engine` query parameter to choose which STT backend handles the
-request — it does **not** read this from the form body, so the multipart stream is proxied through
-untouched:
+| UI route | Method | Function |
+|---|---|---|
+| `/api/devices` | `GET` | Lists the devices (from the bot) |
+| `/api/devices/{name}/qr.png` | `GET` | QR code of a device |
+| `/api/devices/{name}/reconnect` | `POST` | Connects a device again |
+| `/api/new-device` | `POST` | Writes `new-devices/<name>.md` |
+| `/api/logs/turns`, `/api/logs/turns/{id}`, `/api/logs/stats` | `GET` | Read-only agent log |
+| `/api/logs/turns/{id}/sandbox` | `GET` | Sandbox state of a replay |
+| `/api/model-configs` | `GET`, `POST` | Lists and adds model configurations |
+| `/api/model-configs/{id}` | `PUT`, `DELETE` | Changes and deletes a configuration |
+| `/api/replay` | `POST` | Starts a replay (to the bot) |
 
-```
-POST /api/stt?engine=qwen
-POST /api/stt?engine=whisper   # default if omitted
-```
+The web UI has no authentication. Do not expose port 3000 outside your machine or network.
 
-The rest of the request (the `multipart/form-data` body: `audio`, `language`, `task`,
-`return_timestamps`) is identical to calling the target service's `/stt` directly.
+## ai-extension server (`:4100`)
 
-## ai-extension server (`:4100`): forms and database
+The server accepts requests from the extension's origin only.
 
-Both accept requests from the extension's origin only.
+### `POST /api/chat`
+
+`{ "threadId": "...", "message": "...", "context": { "type": "selection" | "page", "text": "...", "url": "..." } }`
+→ `{ "reply": "..." }`. `context` is optional.
+
+### `POST /api/post/state`, `/api/post/confirm`, `/api/post/discard`
+
+All take `threadId`. `confirm` and `discard` also take `proposalId`, and `confirm` takes an optional `publish`.
 
 ### `POST /api/knowledge`
 
@@ -168,3 +179,4 @@ Reachable only inside the Docker network; `ai-extension-server` calls it.
 - `POST /api/browser/chat` `{ "threadId": "...", "message": "...", "loggedMessage": "..." }` → `{ "reply": "..." }`.
   `threadId` is letters, digits and `-`. `503` while the model is loading.
 - `POST /api/browser/log` `{ "threadId": "...", "userMessage": "...", "reply": "..." }` → `204`.
+- `POST /api/browser/post/{state,confirm,discard}`: the post proposal of one side-panel conversation.

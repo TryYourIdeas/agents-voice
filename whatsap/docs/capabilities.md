@@ -1,14 +1,14 @@
 # WhatsApp interface capabilities
 
 This documents what the WhatsApp side of this bot can do — both what the underlying
-`whatsapp-web.js` library (`v1.34.6`, pinned in `package.json`) exposes, and what this project
+`whatsapp-web.js` library (refer to `package.json` for the version) exposes, and what this project
 currently wires up out of that. Source: `node_modules/whatsapp-web.js/src/Client.js` and
 `src/structures/*.js` (read directly, since the library's own docs site isn't vendored here).
 
 ## How it works
 
 `whatsapp-web.js` doesn't talk to a WhatsApp API — it drives a real, headless WhatsApp Web session
-via Puppeteer/Chromium (see `client.ts`/`index.ts`, `docker-entrypoint.sh` for the container-specific
+via Puppeteer/Chromium (see `bot.ts`, `docker-entrypoint.sh` for the container-specific
 Chromium flags) and calls WhatsApp Web's own internal JS functions from inside the page. That's why:
 
 - It requires either scanning a QR code or requesting a pairing code to link the session, exactly
@@ -20,25 +20,19 @@ Chromium flags) and calls WhatsApp Web's own internal JS functions from inside t
 
 ## What this bot currently does
 
-`index.ts` is the real entrypoint (`client.ts`/`coordinator.ts` are unused duplicates — see
-`../CLAUDE.md`). It currently only uses a small slice of the library:
+`index.ts` starts one bot for each device, and `bot.ts` handles the messages. For the commands, refer to
+[the manual](../../docs/user-guides/manual.md#4-whatsapp-bot). The bot:
 
-| Trigger | Behavior |
-|---|---|
-| `!ping` (any chat) | Replies `pong` via both `client.sendMessage()` and `message.reply()` |
-| `@ai list channels` | Calls `client.getChats()`, replies with a plain-text list of chat names |
-| `@ai list groups` | Same chat-store read, filtered to group chats |
-| `@ai save <channel> members` | Writes the group's members to `devices/<device>/channels/<channel-name>/members.md` |
-| `@ai <anything else>` | Forwards the text to the LangChain/Anthropic agent (`agent.ts`) via `callAgent()`, replies with its response |
-| Every message | Logged verbatim (body + sender metadata) to `logs.txt` via `logToFile()` |
+- Receives text, images, video frames and voice notes, also from a quoted message.
+- Sends text and voice notes.
+- Reads chat and group names, and saves the member list of a group.
+- Links a device with a QR code, and keeps its session with `LocalAuth`.
 
-Listens on `message_create` (fires for the bot's own sent messages too, since `debug = true`) rather
-than `message` (received-only) — see `index.ts`. All replies are plain text; no media, groups, or
-rich message types are sent or received today.
+It listens on `message_create`, which also gets the messages that the linked account sends.
 
 ## Full capability surface (library-level)
 
-Everything below is available on the `Client` instance (`whatsap/client.ts` / `index.ts`) even though
+Everything below is available on the `Client` instance (`whatsap/bot.ts`) even though
 the bot doesn't use most of it yet. Grouped by area, with the relevant `Client` method(s) in
 backticks.
 
@@ -47,7 +41,7 @@ backticks.
 - **Link a device**: QR code (`qr` event, what this bot uses) or a numeric pairing code
   (`client.requestPairingCode(phoneNumber)`), including auto-refreshing the code on an interval.
 - **Auth persistence strategies** (`authStrategies/`): `LocalAuth` (used here — session written to
-  disk under `./session`), `NoAuth` (re-scan every restart), `RemoteAuth` (session synced to a
+  disk under `devices/<name>/session`), `NoAuth` (re-scan every restart), `RemoteAuth` (session synced to a
   remote store, e.g. for multi-instance/ephemeral deployments — not installed as a dependency here).
 - **Lifecycle**: `client.initialize()`, `client.destroy()`, `client.logout()`,
   `client.getState()` (`WAState`: `CONNECTED`, `OPENING`, `PAIRING`, `CONFLICT`, `TIMEOUT`,
@@ -60,7 +54,7 @@ backticks.
 `client.sendMessage(chatId, content, options)` / `chat.sendMessage(content, options)` — `content`
 can be:
 
-- Plain text (what this bot sends today), with `linkPreview`, `mentions` (user IDs),
+- Plain text (this bot sends it), with `linkPreview`, `mentions` (user IDs),
   `groupMentions`, `quotedMessageId` (reply-to) as options.
 - `MessageMedia` — images, audio, video, documents, sent as a normal attachment, as a sticker
   (`sendMediaAsSticker`, with `stickerName`/`stickerAuthor`/`stickerCategories`), as a document
@@ -148,16 +142,14 @@ upcoming/unimplemented in this library version.
 
 ## Practical implications for extending this bot
 
-- Anything under **Sending messages** / **Receiving / reacting** is directly usable from the
-  `client`/`message` objects already in scope in `index.ts`'s message handler — e.g. `message.react()`
+- Anything under **Sending messages** / **Receiving / reacting** is directly usable `client`/`message` objects already in scope in `bot.ts`'s message handler — e.g. `message.react()`
   for a lightweight ack instead of a text reply, or `client.sendMessage(chatId, MessageMedia.fromFilePath(...))`
-  to have the agent return generated audio (this repo's `text-to-speech` service, notably) as a voice
-  note (`sendAudioAsVoice: true`) instead of text.
+  to send a file. (Voice notes are already sent, see `lib/voice-reply.ts`.)
 - Group-management and channel-admin actions require the bot's linked account to actually hold admin
   rights in that group/channel — the API doesn't grant permissions, it just calls what a normal
   WhatsApp Web session logged in as that account could do by hand.
 - `RemoteAuth` (session persisted remotely instead of `./session` on disk) would matter if this bot
   ever needs to run as a replaceable/stateless container rather than the current bind-mounted,
-  single-instance setup — see `../CLAUDE.md`'s note on `session/` persistence and
-  `../../docs/user-guides/config.md`'s WhatsApp bot stack section for how `./session` is mounted
+  single-instance setup — see `../CLAUDE.md`'s note on session persistence and
+  `../../docs/user-guides/config.md`'s WhatsApp stack section for how the sessions are mounted
   today.

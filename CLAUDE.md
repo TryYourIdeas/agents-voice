@@ -2,39 +2,49 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Documentation index
+
+Start at `docs/index.md`.
+
 ## Architecture
 
-Five services composed via `docker-compose.yml`, GPU-backed voice AI stack:
+Two Compose stacks. Run only one at a time.
+
+- `docker-compose.yml` (speech): `tts`, `llama-server`, `ui`.
+- `whatsap-llama-cpp-stt-tts-vision.yml` (WhatsApp, used by `start.sh`/`stop.sh`): `whatsap`,
+  `ai-extension-server`, `ui`, `generate-posts`, `lfm3-audio`, `kokoro-tts`, with the model on a host server (:1235).
+
+Main parts:
 
 - **`text-to-speech/`** — FastAPI service (port 8000) wrapping `Qwen3TTSModel` (Qwen3-TTS-12Hz-1.7B). Loads a `CustomVoice` model for preset speakers (`Vivian`, `Serena`, `Uncle_Fu`, `Dylan`, `Eric`, `Ryan`, `Aiden`, `Ono_Anna`, `Sohee`) and, when `QWEN_TTS_ENABLE_CLONE=true`, a second `Base` model used only for voice cloning. Cloned voices are persisted to `/voices` (`<id>.audio` + `<id>.json` with `ref_text`) and replayed through `create_voice_clone_prompt` on every startup (`_restore_voices`). Voice IDs are validated against `_VOICE_ID_RE` and cannot collide with preset speaker names.
-- **`ui/`** — Nuxt 3 app (port 3000), SSR-enabled. `pages/index.vue` is a landing page linking to the three tools, `pages/tts.vue` is the TTS/STT client UI (single file; `app.vue` is just `<NuxtPage />` plus base styles) and `pages/connect/*` is the WhatsApp device connect UI (device list, Add Device, QR pairing, Reconnect; proxies to the `whatsap` bot's internal API via `server/api/devices*`, writes `new-devices/<name>.md` via `server/api/new-device.post.ts`; replaced the old `whatsap/devices-ui` app) and `pages/logs.vue` is a read-only viewer for the agent log SQLite DB (`server/api/logs/*` + `server/utils/agent-logs-db.ts`, opened read-only via `node:sqlite`, config `NUXT_AGENT_LOGS_DB`; tests with `npm test` in `ui/`). `server/api/*` are thin Nitro proxy handlers (`proxyRequest`) forwarding to the TTS/STT backends — the browser never talks to those services directly. Backend URLs come from `runtimeConfig.ttsUrl`/`sttUrl`/`qwenSttUrl`, overridable via `NUXT_TTS_URL`/`NUXT_STT_URL`/`NUXT_QWEN_STT_URL` env vars (mapped in `docker-compose.yml` for the `ui` service, or `TTS_URL`/`STT_URL`/`QWEN_STT_URL` for local `nuxt dev`). The transcribe form has an Engine selector (Whisper/Qwen, both backends removed 2026-12-21, so it is currently non-functional); the choice is sent as `?engine=qwen|whisper` on `POST /api/stt`, read via `getQuery` in `server/api/stt.post.ts` (query, not body, so it doesn't disturb the streamed multipart proxy) to pick which backend `proxyRequest` targets.
+- **`ui/`** — Nuxt 3 app (port 3000), SSR-enabled. `pages/index.vue` is a landing page linking to the tools, `pages/tts.vue` is the TTS/STT client UI (single file; `app.vue` is just `<NuxtPage />` plus base styles) and `pages/connect/*` is the WhatsApp device connect UI (device list, Add Device, QR pairing, Reconnect; proxies to the `whatsap` bot's internal API via `server/api/devices*`, writes `new-devices/<name>.md` via `server/api/new-device.post.ts`; replaced the old `whatsap/devices-ui` app) and `pages/logs.vue` is a read-only viewer for the agent log SQLite DB (`server/api/logs/*` + `server/utils/agent-logs-db.ts`, opened read-only via `node:sqlite`, config `NUXT_AGENT_LOGS_DB`; tests with `npm test` in `ui/`). `server/api/*` are thin Nitro proxy handlers (`proxyRequest`) forwarding to the TTS/STT backends — the browser never talks to those services directly. Backend URLs come from `runtimeConfig.ttsUrl`/`sttUrl`/`qwenSttUrl`, overridable via `NUXT_TTS_URL`/`NUXT_STT_URL`/`NUXT_QWEN_STT_URL` env vars (mapped in `docker-compose.yml` for the `ui` service, or `TTS_URL`/`STT_URL`/`QWEN_STT_URL` for local `nuxt dev`). `pages/models/*` and `pages/replay/*` manage model configurations and log replays. The transcribe form on `/tts` is non-functional: its Whisper and Qwen3-ASR backends were removed (2026-12-21); `server/api/stt.post.ts` and `runtimeConfig.sttUrl`/`qwenSttUrl` are leftovers.
 - **`llama-server/`** — thin Dockerfile (base image `debian:trixie-slim`, needed for its GLIBC 2.38/OpenSSL 3.3 build) around a prebuilt `llama.cpp` `llama-server` binary. Unlike the other services, its build context is the **repo root** (`context: .` in `docker-compose.yml`), because it packages three root-level artifacts that aren't inside `llama-server/` itself: the `llama/` directory (prebuilt `llama.cpp` binaries), `model-qwen3.5/` (the GGUF weights), and `start-llama-server.sh` (the CMD, run via `sh` since it has no shebang). Root `.dockerignore` excludes everything except those three paths so the ~17GB of unrelated repo content (`models/`, `llama.cpp/` source, `whatsap/`) isn't sent as build context. Serves an OpenAI/Ollama-compatible API on port 5050 (`/health`, `/v1/models`, etc.) — CPU-only inference, no GPU reservation needed.
 
-All three Python services share the same pattern: audio decode (arbitrary formats → mono float32 WAV via `ffmpeg` subprocess) → model inference in a `lifespan` context manager that populates a module-level `state` dict → `/health` reports readiness by checking `state`.
+The Python services share the same pattern: audio decode (arbitrary formats → mono float32 WAV via `ffmpeg` subprocess) → model inference in a `lifespan` context manager that populates a module-level `state` dict → `/health` reports readiness by checking `state`.
 
 `models/` and `voices/` at the repo root are bind-mounted into containers to persist HF model weights and cloned-voice reference audio across runs — do not assume these are ephemeral.
 
-**`whatsap/`** — a separate, self-contained project (own `.git`, `package.json`, README, and `CLAUDE.md`), unrelated to the voice AI stack above and not part of `docker-compose.yml`. It's a WhatsApp bot (`whatsapp-web.js`) whose real entrypoint (`index.ts`) forwards `@ai`-prefixed chat messages to a LangChain agent backed by Anthropic's Messages API (`@langchain/anthropic`'s `ChatAnthropic`), with file/directory/bash tools and a progressive-disclosure "skills" system of its own (`whatsap/skills/`, distinct from Claude Code skills). Runs directly via Node's native TypeScript support (Node v26, no build step); requires `ANTHROPIC_API_KEY`/`ANTHROPIC_MODEL`. See `whatsap/CLAUDE.md` and `whatsap/README.md` for full architecture and setup. Its web-search tool needs `TAVILY_API_KEY` set in `whatsap/.env` (see `whatsap/.env.example`) — the key was previously hardcoded in source and should be rotated in the Tavily dashboard.
+**`whatsap/`** — a project of its own (`package.json`, README, `CLAUDE.md`; depends on `lib/langchain-agent-kit`), part of the WhatsApp stack. It's a WhatsApp bot (`whatsapp-web.js`) whose real entrypoint (`index.ts`) forwards `@ai`-prefixed chat messages to a LangChain agent backed by Anthropic's Messages API (`@langchain/anthropic`'s `ChatAnthropic`), with file/directory/bash tools and a progressive-disclosure "skills" system of its own (`whatsap/skills/`, distinct from Claude Code skills). Runs directly via Node's native TypeScript support (Node v26, no build step); requires `ANTHROPIC_API_KEY`/`ANTHROPIC_MODEL`. **`ai-extension/`** — Chrome side panel and its server (`ai-extension/CLAUDE.md`). See `whatsap/CLAUDE.md` and `whatsap/README.md` for full architecture and setup. Its web-search tool needs `TAVILY_API_KEY` set in `whatsap/.env` (see `whatsap/env.example`) — the key was previously hardcoded in source and should be rotated in the Tavily dashboard.
 
 ## Commands
 
-**Full stack (Docker, requires NVIDIA GPU + nvidia-container-toolkit):**
+**Speech stack (Docker, requires NVIDIA GPU + nvidia-container-toolkit):**
 ```
 docker compose up --build
 ```
-Starts `tts` (:8000, cloning disabled), `llama-server` (:5050), and `ui` (:3000). The Whisper and
-Qwen3-ASR speech-to-text services were removed (2026-12-21); STT is `lfm3-audio`. Healthchecks have a 300s `start_period` since model loading is slow (`llama-server`'s is 60s,
-since it's a much smaller CPU-only load).
+Starts `tts` (:8000, cloning disabled), `llama-server` (:5050), and `ui` (:3000). `tts` has a 300s
+healthcheck `start_period` because model loading is slow (`llama-server`'s is 60s).
 
-**GPU memory is the binding constraint**: `tts` uses ~3.5GB with cloning off. For voice cloning use
-`docker compose -f docker-compose-clone.yml up --build` — a standalone stack (own Compose project
-`agents-voice-clone`) that runs only `tts` (`QWEN_TTS_ENABLE_CLONE=true`) + `ui`. See `docs/user-guides/config.md`.
+**WhatsApp stack:** `./start.sh` (start the host model server on :1235 first), `./stop.sh` (also stops that server).
+
+**GPU memory is the binding constraint**: `tts` uses ~3.5GB with cloning off. For voice cloning set
+`QWEN_TTS_ENABLE_CLONE: "true"` in `docker-compose.yml`. See `docs/user-guides/config.md`.
 
 **UI only, local dev:**
 ```
 cd ui
 npm install
-npm run dev        # nuxt dev, needs TTS_URL / STT_URL if backends aren't on localhost:8000/8001
+npm run dev        # nuxt dev, needs TTS_URL if tts is not on localhost:8000
 npm run build
 npm run preview
 ```
@@ -44,7 +54,8 @@ npm run preview
 docker build --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu -t <tag> ./text-to-speech
 ```
 
-There are no test suites, linters, or CI configured in this repo currently.
+**Tests:** `npm test` in `ui/` and `ai-extension/extension/`, `pnpm test` in `whatsap/` and `ai-extension/server/`.
+The Python services have no tests. There is no linter or CI.
 
 ## Documentation
 
@@ -120,6 +131,6 @@ functions, variables, events, files and tests from `glossary.md` and `model.md`:
 
 ## Key behaviors to preserve when editing
 
-- `/tts` and `/voices/clone` (text-to-speech) and `/stt` (both STT services) all decode uploaded audio through an `ffmpeg` subprocess before touching the model — any new audio-accepting endpoint should reuse that pattern rather than trusting/parsing raw uploads.
+- `/tts` and `/voices/clone` (text-to-speech) and `/stt` (`lfm3-audio`) all decode uploaded audio through an `ffmpeg` subprocess before touching the model — any new audio-accepting endpoint should reuse that pattern rather than trusting/parsing raw uploads.
 - Voice IDs must satisfy `_VOICE_ID_RE` (`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`) and cannot equal a preset speaker name — enforced both on clone and on `_restore_voices` startup replay.
 - Nuxt server routes under `ui/server/api/` are pure proxies (`proxyRequest`) — keep request/response streaming (multipart bodies, `audio/wav` content-type) intact rather than buffering, and don't add business logic there; it belongs in the FastAPI services.

@@ -17,49 +17,28 @@
 - **Toggleable cloning** — voice cloning (and the extra base model it requires) can be disabled entirely
   via `QWEN_TTS_ENABLE_CLONE=false` to save VRAM on deployments that only need preset speakers.
 
-## Speech-to-Text — two selectable engines
+## Speech to text
 
-The UI's "Transcribe speech" panel includes an **Engine** selector so you can choose which
-speech-to-text backend handles a given request:
-
-### Whisper (`whisper-large-v3-turbo`)
-
-- General-purpose ASR via `transformers`.
-- **Transcribe** or **Translate to English** modes.
-- Optional explicit source language (10 languages offered in the UI), or auto-detect.
-- Chunked long-form decoding (configurable chunk length/batch size) for audio longer than a few seconds.
-- Optional word/segment timestamps.
-
-### Qwen (Qwen3-ASR-1.7B)
-
-- Newer ASR model supporting a much broader language set (30+ languages/dialects, including multiple
-  Chinese dialects and Cantonese).
-- **Transcribe only** — no translation mode. Selecting the Qwen engine in the UI automatically disables
-  and resets the Task selector to "Transcribe".
-- Returns the detected/used language alongside the transcript.
-- Optional timestamps (returned as `chunks`, matching the shape Whisper returns, for UI compatibility).
-
-Both engines accept the same kinds of audio uploads (any format `ffmpeg` can decode — e.g. WAV, MP3,
-WebM, OGG) and are normalized to mono audio before inference, so switching engines requires no change
-to how you record or upload audio.
+The bot of the WhatsApp stack transcribes voice notes with the `lfm3-audio` service. The **Transcribe speech**
+section of the web UI does not operate, because its two speech-to-text services were removed.
 
 ## Web UI (Nuxt 3)
 
-- **Single-page app** (`ui/app.vue`) covering synthesis, transcription, and voice cloning in one form.
-- **Synthesize** — enter text, pick a speaker (presets + any cloned voices) and language, optionally add
-  a style instruction, and play the result inline via an `<audio>` element.
-- **Transcribe speech** (collapsible section) — record audio directly from the browser microphone or
-  upload a file, pick the STT engine (Whisper/Qwen), language, and task, then view/edit the transcript
-  and optionally send it straight into the synthesis text field ("Use as synthesis input").
-- **Clone a new voice** (collapsible section) — record or upload reference audio, provide its transcript
-  and an optional custom voice id, and the new voice becomes selectable immediately after cloning
-  succeeds.
-- **In-browser recording** for both transcription and cloning via `MediaRecorder`/`getUserMedia` — no
-  separate recording tool needed.
-- **Live voice list** — the speaker/voice dropdowns are refreshed from the TTS service on page load, so
-  newly cloned or deleted voices are reflected without a rebuild.
-- All backend calls are proxied server-side by Nuxt's Nitro server, so API keys/service URLs never reach
-  the browser and CORS is not a concern.
+The home page (`/`) has links to these pages:
+
+| Page | Function |
+|---|---|
+| `/tts` | Text to speech and voice clone |
+| `/connect` | Connect WhatsApp devices |
+| `/logs` | Read the agent logs |
+| `/models` and `/replay/<turn id>` | Model configurations and replays |
+
+On `/tts` you can type text, select a preset or cloned voice and a language, add a style instruction and play the
+audio. To clone a voice, record or upload reference audio and give its transcript. The page reads the voice list
+from the TTS service when it loads.
+
+The server of the web UI sends all calls to the other services. Thus, the browser does not get their addresses or
+keys.
 
 ## Operational features
 
@@ -118,6 +97,7 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
   - `@ai save the last graded story [as <name>]` — keep the story the story coach just graded.
   - `@ai save this story as <name>: <story>` — keep your own story without a review.
   - `@ai save the last graded pitch [as <name>]` / `@ai save this pitch as <name>: <pitch>` — the same for pitches.
+  - `@ai mail <request>` — read Yahoo mail or prepare a draft (sent only after you answer `yes`).
   - `@ai list pitches` / `@ai read the pitch <name or number>` / `@ai delete pitch <name or number>` — manage this
     chat's saved pitches.
   - `@ai list stories` / `@ai read the story <name or number>` / `@ai delete story <name or number>` —
@@ -126,7 +106,7 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
   - Any `@ai` message can include an attached or quoted image, or a voice note — the agent sees
     the image or hears the transcribed audio.
 - **Auto-transcribed voice notes** — voice notes sent to allow-listed chats (`STT_ALLOWED_CHATS`)
-  are transcribed (Whisper) and forwarded to the default agent automatically, no `@ai` prefix needed.
+  are transcribed (`lfm3-audio`) and forwarded to the default agent automatically, no `@ai` prefix needed.
 - **Named agents** (`@ai @agent <name> ...`) — specialized personas with their own system prompt,
   tools, and skills:
   - `math-coach` — Socratic math tutor (guides toward the answer instead of stating it).
@@ -144,11 +124,13 @@ agent backed by Anthropic's Messages API (or the local `llama-server`, see `conf
     `pitch-coach` review it (up to three reviews, stopping at a score of 8), revises it, and saves the final pitch in
     the chat's saved pitches (`@ai list pitches`). It never invents business facts: missing ones become
     marked placeholders. Reach it with `@ai @agent pitch-builder <theme or description>`.
-  - `system-design-coach` — plays interviewer for system design practice, with diagrams
-    (via `plantuml-renderer`) and structured feedback.
+  - `system-design-coach` — plays interviewer for system design practice and gives structured feedback. Its
+    diagrams need `plantuml-renderer`, which no stack starts at this time.
   - `critical-thinking-analyst` — fact-checks claims, evaluates argument structure, flags
     logical fallacies and rhetorical strategies in a piece of text.
   - `task-scheduler` — creates/lists/cancels scheduled tasks (what `@ai schedule` delegates to).
+  - `mail` — reads Yahoo mail and prepares drafts (`@ai mail`).
+  - `post-writer` — makes posts with an image, or animated posts.
 - **Skills** — a progressive-disclosure system (distinct from Claude Code's own skills) that
   injects a list of available skills into an agent's system prompt and lets it load a skill's
   full instructions on demand: `git-tasks`, `topic-research`, `effective-prompt-writing`,
@@ -206,19 +188,18 @@ needing a terminal:
 - **Reconnect button** — on a disconnected device, one click either reconnects silently (if its
   session is still valid) or shows a fresh QR code to re-scan.
 
-## Local LLM server (`llama-server`)
+## Local model server (`llama-server`)
 
-A local, OpenAI/Ollama-compatible inference server (`llama.cpp`, serving a Qwen3.5-4B GGUF) that
-`whatsap` and `ai-extension/server` can point at instead of the real Anthropic API — useful for
-running the WhatsApp bot or the browser extension entirely offline/free, at the cost of a smaller,
-weaker model. Not wired into the main voice-AI `ui`.
+The speech stack has a small OpenAI/Ollama-compatible server (llama.cpp, Qwen3.5-4B GGUF). The web UI does not
+use it. You can point the bot or `ai-extension/server` at it, but the WhatsApp stack uses a model server on the
+host.
 
 ## Diagram rendering (`plantuml-renderer`)
 
 A small internal HTTP service that renders PlantUML diagram source to SVG/PNG, used by the
 `system-design-coach` named agent's `render_diagram` tool so it can produce architecture/sequence
 diagrams as part of its feedback. Runs with a read-only filesystem, dropped capabilities, and no
-shell invocation (see `plantuml-renderer/README.md`).
+shell invocation (see `plantuml-renderer/README.md`). No stack starts it at this time.
 
 
 ## Model configurations and log replay
