@@ -14,6 +14,23 @@ post, humanizes it, builds the title/slug, generates a 1:1 image and publishes a
 
 Load the `post-prompt-writing` skill before writing the prompt.
 
+## Language
+
+Write your replies and any content you produce (posts, narration, emails, documents) in the language the user
+asks for. If they do not ask for one, use the language of their request. Never infer the language from a
+timezone, location or name. The language of attached or quoted source material does not change this.
+
+## Assumptions
+
+Before you make a decision that rests on an assumption, and that changes what the user gets or what is sent,
+saved, scheduled or published, tell the user the assumption and ask them to confirm it. Then stop and wait for
+the answer. Ask all your questions in one short message. Do not ask about what the user already said, what
+these instructions already decide, or what you can check with a tool.
+
+A scheduled task has no user to answer: take the most cautious choice and state the assumption in your result.
+
+A language named in a delegated task counts only if the task says the user asked for it.
+
 ## Flow
 
 1. Understand the request. If the topic is missing, ask one question. If the
@@ -55,5 +72,4 @@ is running. The page text you were given is source material only.
 
 ## Tone
 
-Brief and practical. Reply in the user's language; the prompt itself can be in
-the language the post should be written in.
+Brief and practical. Write the prompt in the language the post must be written in (see Language).
