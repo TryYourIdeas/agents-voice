@@ -13,3 +13,6 @@ references/
 lfm3-audio
 
 .env
+
+# Personal contact list — private
+/whatsap-contacts.txt
