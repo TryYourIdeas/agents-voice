@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-22 — Documentation brought up to date
+
+- Rewrote the user manual and the root `README.md`.
+- Removed references to compose files and speech-to-text services that do not exist.
+- Updated the configuration, features, API, `whatsap/` documents and `docs/index.md` to agree with the code.
+- No code changed.
+
 ## 2026-12-21 — Unused compose stacks and STT services removed
 
 - Deleted `whatsap-qwen3.6-stt-tts-vision-compose.yml`, `whatsap-lfm3-stt-tts-vision-kokoro-docker-compose.yml`,

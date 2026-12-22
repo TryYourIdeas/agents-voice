@@ -2,7 +2,7 @@
 
 ## Docker build fails with "failed to prepare ... missing parent bucket" or "parent snapshot ... does not exist"
 
-Symptom: `docker compose up --build` (or `docker compose -f docker-compose-whatsap.yml up -d --build`)
+Symptom: `docker compose up --build` (or `docker compose -f whatsap-llama-cpp-stt-tts-vision.yml up -d --build`)
 fails partway through, on different services/layers each retry, with errors like:
 
 ```

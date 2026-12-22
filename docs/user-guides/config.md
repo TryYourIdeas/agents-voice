@@ -1,114 +1,97 @@
-# Configuration Guide
+# Configuration guide
 
-This guide covers configuring the services in the root `docker-compose.yml`: `text-to-speech`, `llama-server` and `ui`. All services are wired together in `docker-compose.yml` at the repo root.
+This guide gives the configuration of the two Docker Compose stacks.
 
-## Running the stack
+| Stack | Compose file | Start | Stop |
+|---|---|---|---|
+| Speech | `docker-compose.yml` | `docker compose up --build` | `docker compose down` |
+| WhatsApp | `whatsap-llama-cpp-stt-tts-vision.yml` | `./start.sh` | `./stop.sh` |
 
-```bash
-docker compose up --build
-```
+Run only one stack at a time, because they use the same ports.
 
-| Service      | Container port | Host port | Requires GPU | Started by default |
-|--------------|-----------------|-----------|--------------|---------------------|
-| `tts`        | 8000            | 8000      | Yes (or CPU build) | Yes |
-| `ui`         | 3000            | 3000      | No | Yes |
+## Speech stack
 
-Each Python service's healthcheck has a 300s `start_period` because loading model weights on first
-boot (or on a cold Hugging Face cache) is slow.
+| Service | Host port | GPU | What it does |
+|---|---|---|---|
+| `tts` | 8000 | Yes (or a CPU build) | Text to speech |
+| `ui` | 3000 | No | Web UI |
+| `llama-server` | 5050 | No | Local model server |
+
+The healthcheck of `tts` has a `start_period` of 300 s, because the first load of the model is slow.
 
 ### GPU memory
 
-`tts` with voice cloning disabled uses about 3.5 GB of VRAM on an RTX 3060 (12 GB). The Whisper (`stt`) and Qwen3-ASR (`qwen-stt`) services were removed on 2026-12-21; speech-to-text for the WhatsApp stack is `lfm3-audio` (see below).
+With voice clone off, `tts` uses approximately 3.5 GB of VRAM on an RTX 3060 (12 GB).
 
-### Voice-cloning stack (`docker-compose-clone.yml`)
+### Voice clone
 
-Voice cloning (`QWEN_TTS_ENABLE_CLONE=true`) needs `tts` to load a second ~1.7B model, which on a
-12GB-class GPU leaves no room for any STT service. `docker-compose-clone.yml` is an alternative,
-standalone compose file for this case: it runs **only `tts` (cloning enabled) and `ui`** — both STT
-services are omitted entirely.
+`docker-compose.yml` sets `QWEN_TTS_ENABLE_CLONE: "false"`. To clone voices, `tts` must load a second model of
+1.7B parameters.
 
-```bash
-docker compose -f docker-compose-clone.yml up --build
-```
+1. Set `QWEN_TTS_ENABLE_CLONE` to `"true"` in `docker-compose.yml`.
+2. Make sure that the GPU has sufficient free memory.
+3. Run `docker compose up -d tts`.
 
-It declares its own Compose project (`name: agents-voice-clone`), so it won't collide with containers
-from the default `docker-compose.yml` — but on a single GPU you still can't run both stacks at the same
-time; stop one (`docker compose down` / `docker compose -f docker-compose-clone.yml down`) before
-starting the other. In this stack the transcribe form in the UI has nothing to talk to (both STT URLs
-are left at their unreachable defaults on purpose) — it's for synthesis and cloning only.
+## WhatsApp stack
 
-### WhatsApp bot stack (`docker-compose-whatsap.yml`)
+The bot (`whatsap/`, refer to `whatsap/CLAUDE.md`) and its services. The Compose project name is
+`agents-voice-whatsap-qwen4-35b-stt-kokoro-vision`.
 
-`whatsap/` (see `whatsap/CLAUDE.md`) is a separate, self-contained project — a WhatsApp bot bridging to
-a LangChain/Anthropic agent — unrelated to the four voice-AI services above. `docker-compose-whatsap.yml`
-runs it and its supporting services, without building or starting `tts`/`ui`:
+| Service | Host port | GPU | What it does |
+|---|---|---|---|
+| `whatsap` | none | No | The bot. Its internal API (4001) is only on the Docker network |
+| `ai-extension-server` | 4100 (`127.0.0.1` only) | No | Server of the Chrome extension |
+| `ui` | 3000 | No | `/connect`, `/logs`, `/models` and `/replay` |
+| `generate-posts` | 3100 (`127.0.0.1` only) | No | Post pipeline, built from `../generate-posts` |
+| `lfm3-audio` | 8010 | Yes | Speech to text for voice notes |
+| `kokoro-tts` | 8020 | Yes | Spoken replies |
 
-```bash
-docker compose -f docker-compose-whatsap.yml up --build
-```
+The reasoning and vision model is not a container. It is a server on the host, on port 1235.
 
-It declares its own Compose project (`name: agents-voice-whatsap`), so it won't collide with containers
-from the default `docker-compose.yml`.
+### Before the first start
 
-| Service | Container port | Host port | Requires GPU | What it does |
-|---|---|---|---|---|
-| `whatsap` | — | — | No | The bot itself — no HTTP port, connects out to WhatsApp Web |
-| `ai-extension-server` | 4100 | 4100 | No | Backend for the `ai-extension` Chrome extension (see below) |
-| `ui` (whatsap stacks) | 3000 | 3000 | No | Web UI: `/connect` adds WhatsApp devices and scans QR codes, `/logs` reviews the agent log database |
-| `llama-server` | 5050 | 5050 | Yes (GPU build) | Local OpenAI/Ollama-compatible inference, used as a free Anthropic-API stand-in |
-| `stt` | 8001 | 8001 | Yes | Whisper STT — transcribes voice notes sent to allow-listed chats |
-| `plantuml-renderer` | 3000 | 3001 | No | Renders PlantUML diagrams for the `system-design-coach` agent's `render_diagram` tool |
+- Make a file `.env.whatsap-llama` in the repository root. It holds secrets such as `TAVILY_API_KEY`,
+  `YAHOO_EMAIL` and `YAHOO_APP_PASSWORD`. Do not commit it.
+- Set `GENERATE_POSTS_API_TOKEN` and, if necessary, `LLAMA_BIN_DIR` in `.env` (refer to `.env.example`).
+- Put the `generate-posts` project in the folder adjacent to this repository.
+- Start the model server on `0.0.0.0:1235`. `start.sh` does not start it.
 
-**Environment:** the `whatsap`, `ai-extension-server`, and `llama-server` services load
-`.env.whatsap-llama` (repo root, next to the compose file) via `env_file` — set `ANTHROPIC_API_KEY`,
-`ANTHROPIC_MODEL`, `ANTHROPIC_BASE_URL`, `MAX_TOKENS`, and `TAVILY_API_KEY` there (see the `whatsap`
-and `ai-extension` env var tables below for what each does). It's `.gitignore`-worthy (contains
-secrets) and not committed; create it yourself before first run.
+`stop.sh` stops the containers and then a `llama-server` process that uses port `MODEL_PORT` (default `1235`).
 
-**First run needs a way to scan each device's WhatsApp Web QR code** — either watch the foreground
-logs (QR printed via `qrcode-terminal`, prefixed with the device name) or use the `ui` web UI's `/connect` page
-at `http://localhost:3003` (see [`manual.md`](./manual.md#managing-whatsapp-devices) for the full
-walkthrough):
+### Model on the host
 
-```bash
-docker compose -f docker-compose-whatsap.yml up --build
-# watch the foreground logs for each device's QR code, or open
-# http://localhost:3003 and scan it there
-```
+The Compose file sets `ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL` and `ANTHROPIC_API_KEY`. These values have priority
+over `.env.whatsap-llama`. To change them, set these variables:
 
-Once authenticated, each device's session persists in `./whatsap/devices/<name>/session`
-(bind-mounted into the container via the shared `./whatsap/devices` volume) — subsequent `up` runs
-don't need a re-scan. `./whatsap/devices/<name>/logs.txt` likewise accumulates every raw WhatsApp
-event; both contain sensitive data (session credentials, message bodies) — treat them accordingly,
-and don't commit them.
+| Variable | Default |
+|---|---|
+| `QWEN_BASE_URL` | `http://host.docker.internal:1235` |
+| `QWEN_MODEL` | `qwen/qwen4-35b-a3b` |
+| `QWEN_VISION_MODEL` | `qwen/qwen4-35b-a3b` |
+| `QWEN_API_KEY` | `not-needed` |
 
-To run only `whatsap` without rebuilding/restarting the other services:
+### Devices and private data
 
-```bash
-docker compose -f docker-compose-whatsap.yml up --build whatsap
-```
+To connect a device, open `http://localhost:3000/connect` or read the QR code in the log of the bot (refer to
+[`manual.md`](./manual.md#31-add-a-device)). The session stays in `./whatsap/devices/<name>/session`.
 
-To stop the stack:
-
-```bash
-docker compose -f docker-compose-whatsap.yml down
-```
+The session folder and `./whatsap/devices/<name>/logs.txt` contain private data. Do not commit them.
 
 #### `whatsap` env vars
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | — (required) | Anthropic API key, or a placeholder when `ANTHROPIC_BASE_URL` points at `llama-server` |
-| `ANTHROPIC_MODEL` | — (required) | Model id, e.g. `claude-sonnet-5`, or a placeholder when using `llama-server` |
-| `ANTHROPIC_BASE_URL` | unset (real Anthropic API) | Set to `http://llama-server:5050` (Docker) / `http://localhost:5050` (bare Node) to use the local model instead |
+| `ANTHROPIC_API_KEY` | — (required) | API key, or a placeholder for a local model server |
+| `ANTHROPIC_MODEL` | — (required) | Model id, for example `claude-sonnet-5` |
+| `ANTHROPIC_BASE_URL` | unset (real Anthropic API) | Address of a local model server |
 | `MAX_TOKENS` | unset (SDK default) | Caps every agent's response length (shared model instance) |
 | `TAVILY_API_KEY` | — (required for `web_search`) | Backs the `web_search` tool used by several skills/agents |
-| `STT_URL` | `http://localhost:8001` (`http://stt:8001` in Docker) | Whisper STT backend used to transcribe voice notes |
+| `STT_URL` | `http://localhost:8001` (the Compose file sets `http://lfm3-audio:8010`) | Speech-to-text service for voice notes |
 | `STT_ALLOWED_CHATS` | `@jlabrada71` | Comma-separated chat display names (as shown by `@ai list channels`) whose voice notes are auto-transcribed and forwarded to the default agent |
-| `PLANTUML_URL` | `http://localhost:3000` (`http://plantuml-renderer:3000` in Docker) | Backend for the `render_diagram` tool |
+| `PLANTUML_URL` | `http://localhost:3000` | Renderer for the `render_diagram` tool. The WhatsApp stack does not set it |
 | `SCHEDULER_POLL_INTERVAL_MS` | `60000` | How often the scheduler checks for due scheduled tasks |
 | `DEVICE_ONBOARDING_POLL_INTERVAL_MS` | `5000` | How often the onboarding poller checks `new-devices/` for pending device requests |
-| `INTERNAL_API_PORT` | `4001` | Port for `whatsap`'s internal API, used by the `ui` (`/connect`) to list/create devices |
+| `INTERNAL_API_PORT` | `4001` | Port for `whatsap`'s internal API, used by the `ui` (`/connect`) and by `ai-extension-server` |
 
 #### `ui` env vars for `/connect` and `/logs`
 
@@ -121,6 +104,8 @@ docker compose -f docker-compose-whatsap.yml down
 
 #### `plantuml-renderer` env vars
 
+No stack starts this service at this time. Thus, `render_diagram` does not operate in the WhatsApp stack.
+
 | Env var | Default | Purpose |
 |---|---|---|
 | `PORT` | `3000` | HTTP port the service listens on |
@@ -131,18 +116,16 @@ docker compose -f docker-compose-whatsap.yml down
 See `plantuml-renderer/README.md` for the full API reference and its security model (read-only
 filesystem, dropped capabilities, no shell invocation).
 
-#### `llama-server` env vars
+#### `llama-server` (speech stack)
+
+`llama-server/Dockerfile` needs `llama/` and `model-qwen3.5/Qwen3.5-4B-UD-Q4_K_XL.gguf` (refer to the
+[`README.md`](../../README.md#speech-stack)). The script `start-llama-server.sh` reads these variables.
+`docker-compose.yml` does not set them, so the defaults apply.
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `CONTEXT_SIZE` | `40000` (hardcoded fallback in the start scripts) | `llama-server`'s `-c`/`--ctx-size` — total context window (prompt + output combined); raise with care, KV cache size scales with it |
-| `MAX_TOKENS` | unset | Passed through as `-n` (max tokens generated per response) — shared with `whatsap`'s own `MAX_TOKENS` via the same `.env.whatsap-llama` |
-
-Serves a Qwen3.5-4B GGUF at `model-qwen3.5/Qwen3.5-4B-UD-Q4_K_XL.gguf` (see the repo root
-`README.md` for how to obtain it and build the matching `llama-server` binary) on port `5050`, an
-OpenAI/Ollama-compatible API. `docker-compose-whatsap.yml` builds it from
-`llama-server/Dockerfile.gpu` (needs the GPU `llama-gpu/` binary); the root `docker-compose.yml`
-instead uses the CPU-only `llama-server/Dockerfile` (needs `llama/`).
+| `CONTEXT_SIZE` | `40000` | Context window (prompt and output) |
+| `MAX_TOKENS` | `-1` (no limit) | Maximum tokens for each reply |
 
 ## Persistent volumes
 
@@ -152,7 +135,7 @@ instead uses the CPU-only `llama-server/Dockerfile` (needs `llama/`).
 - **`./voices`** — bind-mounted into `tts` at `/voices`. Holds cloned-voice reference audio and metadata
   (`<voice_id>.audio` + `<voice_id>.json`). These are replayed automatically through the clone model on
   every `tts` startup — deleting a pair here permanently removes that cloned voice.
-- **`./whatsap/devices`** — bind-mounted into `whatsap` at `/app/devices` (`docker-compose-whatsap.yml`).
+- **`./whatsap/devices`** — bind-mounted into `whatsap` at `/app/devices`.
   Holds every device's WhatsApp session (`<name>/session`), scheduled tasks (`<name>/tasks`), memory,
   and raw event log (`<name>/logs.txt`) — deleting a device's `session/` forces a QR re-scan; deleting
   the whole directory removes the device (and its scheduled tasks) entirely. Treat as sensitive.
@@ -161,29 +144,6 @@ instead uses the CPU-only `llama-server/Dockerfile` (needs `llama/`).
   up by `whatsap`'s onboarding poller and turned into a running bot without a restart — see
   `whatsap/device-onboarding.ts`. Normally empty in steady state (pending files are deleted once
   onboarded).
-
-### WhatsApp stacks on a host model server (Qwen 3.6 / Qwen4)
-
-These run reasoning and vision on a model server on the host, port 1235, with `lfm3-audio` for speech-to-text
-and `kokoro-tts` for spoken replies. `start.sh` runs `/mnt/data/llms/start-server.sh` (llama.cpp `llama-server`,
-outside this repository) in the background, waits until its `/health` answers 200 and then starts the stack; if a
-server already answers on the port it is reused. `stop.sh` stops the containers and then that server.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `MODEL_PORT` | `1235` | Port to wait on and to stop. It does not change the port the server script or the containers use. |
-| `MODEL_START_SCRIPT` | `/mnt/data/llms/start-server.sh` | Script that runs `llama-server`. |
-| `MODEL_LOG` | `logs/llama-server.log` | Server output; overwritten on each start. |
-| `MODEL_WAIT_SECONDS` | `900` | How long to wait for the model to load. |
-
-Set them in the shell (`MODEL_WAIT_SECONDS=1800 ./start.sh`).
-
-| Compose file | Default model |
-|---|---|
-| `whatsap-llama-cpp-stt-tts-vision.yml` (used by `start.sh`/`stop.sh`) | `qwen/qwen4-35b-a3b` |
-
-`QWEN_MODEL`, `QWEN_VISION_MODEL`, `QWEN_BASE_URL` and `QWEN_API_KEY` override the defaults in either file.
-Run only one stack at a time: they share host ports and the `whatsap/devices` sessions.
 
 ### llama.cpp binaries for `lfm3-audio`
 
@@ -218,7 +178,7 @@ After updating llama.cpp, rebuild both targets and then the image
 | `QWEN_TTS_DEVICE` | `cuda:0` (or `cpu` if no GPU) | Torch device for both models. |
 | `QWEN_TTS_DTYPE` | `bfloat16` | One of `bfloat16`, `float16`, `float32`. |
 | `QWEN_TTS_ATTN` | `sdpa` | Attention implementation, e.g. `flash_attention_2` if installed. |
-| `QWEN_TTS_ENABLE_CLONE` | `true` (`false` in `docker-compose.yml`) | Set to `false` to skip loading the base/clone model entirely (saves ~half of `tts`'s VRAM). Disabled by default in this repo's `docker-compose.yml` to make room for `qwen-stt` — see the GPU memory budget above. |
+| `QWEN_TTS_ENABLE_CLONE` | `true` (`false` in `docker-compose.yml`) | Set to `false` to skip loading the base/clone model entirely (saves ~half of `tts`'s VRAM). Refer to [Voice clone](#voice-clone). |
 | `QWEN_TTS_VOICES_DIR` | `/voices` | Where cloned-voice audio/metadata are persisted. |
 | `HUGGING_FACE_HUB_TOKEN` | unset | Needed only for gated/private models; set via `HF_TOKEN` in your shell and uncomment the line in `docker-compose.yml`. |
 
@@ -231,9 +191,9 @@ requests server-side. Configure the backend URLs it proxies to:
 |---|---|---|---|
 | `NUXT_TTS_URL` | `TTS_URL` | `http://localhost:8000` | `text-to-speech` |
 
-In `docker-compose.yml` these are set to the service DNS names (`http://tts:8000`). For local development outside Docker, set `TTS_URL`
-in your shell (or a `.env` file consumed by `nuxt dev`) if the backends aren't reachable on
-`localhost` at their default ports.
+`docker-compose.yml` sets it to `http://tts:8000`. For local development outside Docker, set `TTS_URL`
+in your shell (or a `.env` file consumed by `nuxt dev`) if `tts` is not at
+`localhost:8000`.
 
 ## CPU-only builds
 
@@ -283,7 +243,7 @@ runs as uid 1000; if your user has another uid, give that uid write access to th
 
 ### Running `ai-extension/server` in Docker
 
-The `ai-extension-server` service in the `whatsap-*` compose files starts with `whatsap`, which answers its
+The `ai-extension-server` service of the WhatsApp stack starts with `whatsap`, which answers its
 chat. Port 4100 is published on `127.0.0.1` only: whoever reaches it talks to an agent that knows what the bot
 saved about you.
 
@@ -308,32 +268,41 @@ Paste the output into `manifest.config.ts`'s `key` field, then update `EXTENSION
 `ai-extension/server/.env` to match (the ID is the first 16 bytes of the SHA-256 hash of the
 DER public key, with each nibble mapped to a letter `a`–`p`).
 
-## LFM3 stacks (Liquid AI)
+## WhatsApp stack: audio, video and limits
 
-The LFM3 compose variants were removed on 2026-12-21; the active stack is `whatsap-llama-cpp-stt-tts-vision.yml`, which keeps the `lfm3-audio` (speech-to-text) and `kokoro-tts` (spoken replies) services described below.
-
-- `lfm3-audio` (port 8010; LFM3-Audio-2B Q4_K_M GGUF run through your local llama.cpp build, see "llama.cpp binaries for `lfm3-audio`", ~1.1GB weights; each request spawns `llama-mtmd-cli`/`llama-tts`, so expect a model-load delay per call) serves `/stt` (same contract as Whisper) and `/tts` (JSON `{text, voice}` -> 24 kHz WAV) from the one GGUF.
-- `kokoro-tts` (port 8020; `hexgrad/Kokoro-82M` v1.0, Apache-2.0, 82M params, 24 kHz mono; used only by `whatsap-lfm3-stt-tts-vision-kokoro-docker-compose.yml`): same `/tts` contract as `lfm3-audio` (`{text, voice: female|male, language}` -> `audio/wav`), so only whatsap's `TTS_URL` differs. `voice` may also be a Kokoro voice id (e.g. `af_heart`); unknown ids return 400. Env: `KOKORO_VOICE_FEMALE` (default `af_heart`) / `KOKORO_VOICE_MALE` (`am_michael`) for English `female|male`, `KOKORO_SPEED` (`1.0`), `KOKORO_DEVICE` (`cuda`/`cpu`, default auto), `KOKORO_TTS_MAX_CHARS` (`5000`; whatsap already chunks at `TTS_CHUNK_CHARS`). `language` maps `en en-gb es fr hi it ja pt zh` to Kokoro's language codes with a default female/male voice each; whatsap currently sends no `language`, so replies are read with the English voices — Portuguese or other-language text will be mispronounced until whatsap passes a language. GPU is optional: build with `--build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu` and set `KOKORO_DEVICE=cpu` to free VRAM. Weights are cached in `./models`.
-- `LFM3_HF_MODEL` (llama-server): `<repo>:<quant>`, downloaded to `./models/llama-cache` on first start.
-- `VOICE_REPLY=true` + `TTS_URL` (whatsap): reply to voice notes with a voice note; `TTS_VOICE` = `female|male`.
-  Long replies are split at sentence boundaries into pieces of `TTS_CHUNK_CHARS` (default `1200`, must stay under lfm3-audio's `LFM3_TTS_MAX_CHARS`, default 1500), synthesized one by one and joined into a single voice note. Replies over `TTS_MAX_TOTAL_CHARS` (default `6000`) are sent as text instead.
-- `TTS_URL` alone (whatsap) enables the agent's on-demand `send_audio` tool: when asked ("read that summary to me", "make an audio of the story") it voices text from the conversation and sends it to the same chat as a voice note. Audio is never generated unless requested; `VOICE_REPLY` is only for automatically answering voice notes with voice. Without `TTS_URL` the tool tells the agent audio is unavailable.
-- `VIDEO_FRAMES=<n>` (whatsap, max 16): video messages are sampled into n JPEG frames sent as images; unset/0 ignores videos.
-- **Text and vision models** (`whatsap-lfm3-stt-tts-vision-docker-compose.yml`): llama-server serves one model per process, so there are two. `llama-server` (:5050, `LFM3-1.7B-GGUF:Q8_0`) handles all text, tool calls and the ai-extension; `llama-server-vision` (:5051 on the host, `LFM3-VL-2B-GGUF:Q8_0`, `CONTEXT_SIZE=16384`) is used only for turns whose latest user message carries images (photos, quoted images, video frames). `VISION_BASE_URL` (whatsap) points at it; unset, whatsap uses a single model for everything. `VISION_MODEL` optionally sets the vision model name (defaults to `ANTHROPIC_MODEL`). On the next text-only turn the agent returns to the text model and older images in the history are replaced with `[image omitted]`. Both servers share `./models/llama-cache`; budget extra GPU memory for the second model (the vision server's context is capped at 16384 for that reason).
+- `lfm3-audio` (port 8010): LFM3-Audio-2B Q4_K_M, run through your llama.cpp build (refer to "llama.cpp binaries
+  for `lfm3-audio`"). It serves `/stt` and `/tts` (JSON `{text, voice}` to 24 kHz WAV). Each request starts a new
+  process, so each call has a model-load delay.
+- `kokoro-tts` (port 8020): `hexgrad/Kokoro-82M` v1.0. It has the same `/tts` contract, and the stack uses it for
+  spoken replies. `voice` is `female`, `male` or a Kokoro voice id. An unknown id gives status 400. Variables:
+  `KOKORO_VOICE_FEMALE` (`af_heart`), `KOKORO_VOICE_MALE` (`am_michael`), `KOKORO_SPEED` (`1.0`), `KOKORO_DEVICE`
+  (`cuda` or `cpu`, default automatic) and `KOKORO_TTS_MAX_CHARS` (`5000`). The bot does not send `language` at
+  this time, so English voices read all replies.
+- `VOICE_REPLY=true` with `TTS_URL`: the bot answers a voice note with a voice note. `TTS_VOICE` is `female` or
+  `male`. The bot divides a long reply into parts of `TTS_CHUNK_CHARS` (default `1200`). It sends a reply of more
+  than `TTS_MAX_TOTAL_CHARS` (default `6000`) as text.
+- `TTS_URL` also gives the agent the `send_audio` tool, which makes audio only when you ask for it.
+- `VIDEO_FRAMES=<n>` (maximum 16): the bot takes n frames from a video. If it is unset or 0, the bot ignores videos.
+- `VISION_BASE_URL` and `VISION_MODEL`: turns with images use this model. If `VISION_BASE_URL` is unset, one model
+  does all turns.
 - `devices/<device>/message-owners.json` (whatsap, automatic, last 500 entries): which named agent wrote each message the bot sent, used to route replies back to that agent. Safe to delete; replies to older messages then go to the default agent.
 - File tools and `execute_bash` share one root, the device folder `devices/<device>/`: use `tasks/x.md`; the full `devices/<device>/tasks/x.md` form is accepted too.
 - `AGENT_RECURSION_LIMIT=60` (whatsap): max LangGraph steps per request (default 100). One tool call costs ~6 steps (tools node, model, plus a before/after node per logging middleware), so 60 allows about 10 tool calls; on hitting it the agent replies with a fallback message instead of looping.
 - `AGENT_TIMEZONE=America/Sao_Paulo` (whatsap, optional): IANA timezone the agent reports as "now" (system prompt stamp and `get_current_datetime`). Falls back to `TZ`, then the system zone, then UTC. The tool also accepts a timezone argument for other zones.
 - `SCHEDULED_RECURSION_LIMIT` (whatsap, optional): step limit for scheduled task runs; defaults to twice `AGENT_RECURSION_LIMIT` since they are batch jobs with no user waiting.
-- Scheduled tasks that hit the recursion limit are retried once after 10 minutes (the retry prompt says to check what is already saved and finish only the rest), then the chat is told and the task waits for its next scheduled time. The lfm3 compose files set `AGENT_TIMEZONE` (default `America/Sao_Paulo`).
+- Scheduled tasks that hit the recursion limit are retried once after 10 minutes (the retry prompt says to check what is already saved and finish only the rest), then the chat is told and the task waits for its next scheduled time. The Compose file sets `AGENT_TIMEZONE` (default `America/Sao_Paulo`).
 - The agent's `fetch_url` tool converts HTML pages to readable text (headings, list items, link targets; scripts/styles dropped) before applying its 50,000-character cap, so small local models can read news-style pages.
 
 ## Post writer (`post-writer` agent)
 
+The agent calls the API of the `generate-posts` service. For more data, refer to `whatsap/docs/post-writer.md`.
+
 | Variable | Default | Description |
 |---|---|---|
-| `GENERATE_POSTS_DIR` | `../generate-posts` (Docker: `/data/generate-posts`, mounted from `../generate-posts`) | Location of the `web/generate-posts` project. It needs its own `npm install` and `.env` (see its README). |
-| `GENERATE_POSTS_TIMEOUT_MS` | `1500000` | Max time for one pipeline run |
+| `GENERATE_POSTS_URL` | The Compose file sets `http://generate-posts:3000` | Address of the service |
+| `GENERATE_POSTS_API_TOKEN` | — (required by the Compose file) | Bearer token for the bot and the service |
+| `GENERATE_POSTS_TIMEOUT_MS` | `1500000` | Maximum time for one run |
+| `GENERATE_POSTS_PROGRESS` | on | `false` stops the progress messages in the chat |
 
 ## Fetch URL guard
 

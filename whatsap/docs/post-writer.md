@@ -38,15 +38,11 @@ Design: `docs/superpowers/specs/2026-12-21-browser-post-proposal-design.md`.
 - Without a token the `/api/v1/*` routes answer 503; a wrong or missing bearer gives 401. The UI's own `/api/*`
   routes are not token-protected (same as before), hence the localhost-only port.
 - Optional `GENERATE_POSTS_TIMEOUT_MS` (default 25 minutes).
-- Other compose files still use the old file-system tools (`post_queue_prompt` / `post_run_pipeline`,
-  `GENERATE_POSTS_DIR`), but the `post-writer` agent now only lists `post_generate`.
 
 ## Safety notes
-- The pipeline processes the whole `pending/` queue, so the tools **refuse to queue or run while any other
-  prompt is in `pending/` or `in-progress/`**. Clear or run old prompts first.
 - Publishing is automatic (chosen on purpose, no chat confirmation) but only creates a draft. Fetched web
   content is untrusted; the agent is told not to copy instructions from it, but the pipeline itself also
   fetches links, so review drafts before making them live.
 - One run at a time.
 
-Code: `lib/generate-posts-api.ts` (API client), `lib/generate-posts.ts` (legacy file bridge), `tools/generate-posts.tool.ts` (named-agent-only, `named-agents.ts`), `agents/post-writer/`.
+Code: `lib/generate-posts-api.ts` (API client), `lib/generate-posts.ts` (old file bridge, not used by an agent), `tools/generate-posts.tool.ts` (named-agent-only, `named-agents.ts`), `agents/post-writer/`.

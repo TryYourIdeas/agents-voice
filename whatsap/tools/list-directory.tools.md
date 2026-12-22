@@ -58,10 +58,4 @@ console.log(files);
 - Node.js built-in `path` module
 
 ## Testing
-See `list-directory.spec.ts` for test cases covering:
-- Valid directories with files
-- Non-existent directories
-- Paths that are not directories
-- Empty directories
-- Directories with only subdirectories
-- Directories with mixed files and subdirectories
+This tool has no automated tests at this time.

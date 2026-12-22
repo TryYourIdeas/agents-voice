@@ -1,400 +1,327 @@
-# User Manual
+# User manual
 
-This is a walkthrough of using every user-facing part of this repo: the voice-AI web UI at
-`http://localhost:3000`, the `ai-extension` Chrome extension, and the WhatsApp bot (`whatsap`,
-plus its `ui` device-management and log pages). For raw API usage against the backend services
-directly, see [`api.md`](./api.md). For environment/configuration options, see
-[`config.md`](./config.md).
+This manual tells you how to use the web UI, the WhatsApp bot and the `ai-extension` Chrome extension. For the
+API, refer to [`api.md`](./api.md). For the configuration, refer to [`config.md`](./config.md).
 
-## 0. Running the project
+- [1. Start and stop the system](#1-start-and-stop-the-system)
+- [2. Speech in the web UI](#2-speech-in-the-web-ui)
+- [3. WhatsApp devices, logs and replays](#3-whatsapp-devices-logs-and-replays)
+- [4. WhatsApp bot](#4-whatsapp-bot)
+- [5. Chrome extension](#5-chrome-extension)
 
-The easiest way to run everything is Docker Compose, from the repo root:
+## 1. Start and stop the system
 
-```bash
-docker compose up --build
-```
+There are two Docker Compose stacks. Run only one stack at a time, because they use the same ports.
 
-This builds and starts three services by default (`stt` — the Whisper engine — is opt-in; see below):
-
-| Service | URL | Purpose |
+| Stack | Compose file | Use it for |
 |---|---|---|
-| `ui` | http://localhost:3000 | The web app: a home page linking to `/tts` (described below), `/connect` and `/logs` |
-| `tts` | http://localhost:8000 | Text-to-speech backend (Qwen3-TTS) |
+| Speech | `docker-compose.yml` | Text to speech and cloned voices |
+| WhatsApp | `whatsap-llama-cpp-stt-tts-vision.yml` | The WhatsApp bot, device connection, replays and the Chrome extension |
 
-Once the containers are up, open **http://localhost:3000/tts** in your browser (the home page at `/` links to it, to `/connect` and to `/logs`) and continue with
-[§1 below](#1-synthesizing-speech). The transcribe form's STT backends (Whisper, Qwen3-ASR) were removed on 2026-12-21, so it no longer works.
+The home page at `http://localhost:3000` shows links to all the pages. A page operates only with the correct stack:
 
-Notes:
+| Page | Speech stack | WhatsApp stack |
+|---|---|---|
+| `/tts` | Yes | No |
+| `/connect` | No | Yes |
+| `/logs` | Yes (read only) | Yes |
+| `/models` and `/replay` | No | Yes |
 
-- The backend services require an NVIDIA GPU with `nvidia-container-toolkit` installed (their
-  `docker-compose.yml` entries request `nvidia` GPU devices). For CPU-only machines, see the CPU build
-  instructions in [`config.md`](./config.md).
-- First startup is slow — model weights are downloaded and loaded into GPU memory, which can take a few
-  minutes. Each backend's healthcheck has a 300s grace period for this; check progress with
-  `docker compose ps` or `docker compose logs -f tts`. The UI form will show connection
-  errors until the backend(s) it needs are ready.
-- Model weights and cloned voices persist across restarts in the `models/` and `voices/` folders at the
-  repo root (bind-mounted into the containers) — you don't need to re-download or re-clone after a
-  `docker compose down`/`up`.
-- To stop everything: `docker compose down` (add `-v` only if you also want to discard anonymous
-  volumes; the bind-mounted `models/`/`voices/` folders are unaffected either way since they live on
-  the host).
+### 1.1 Start the speech stack
 
-### Running the UI only, without Docker
+An NVIDIA GPU and `nvidia-container-toolkit` are necessary for the `tts` service. For a computer without a GPU,
+refer to the [CPU-only builds](./config.md#cpu-only-builds).
 
-Useful if the backend services are already running elsewhere (another machine, already-running
-containers, etc.) and you just want to iterate on the UI:
+1. In the repository root, run this command:
+
+   ```bash
+   docker compose up --build
+   ```
+
+2. Wait until the services are ready. To see their status, run `docker compose ps`.
+3. Open `http://localhost:3000/tts`.
+
+The stack has three services:
+
+| Service | Address | Function |
+|---|---|---|
+| `ui` | http://localhost:3000 | Web UI |
+| `tts` | http://localhost:8000 | Text to speech (Qwen3-TTS) |
+| `llama-server` | http://localhost:5050 | Local language model on the CPU |
+
+The first start can take some minutes, because the system downloads and loads the models. The web UI shows
+connection errors until `tts` is ready. The `models/` and `voices/` folders keep the models and the cloned voices
+between starts.
+
+To stop the stack, run `docker compose down`.
+
+### 1.2 Start the WhatsApp stack
+
+Before the first start, make sure that you have these items:
+
+- A file `.env.whatsap-llama` in the repository root, with the settings of the bot
+- A value for `GENERATE_POSTS_API_TOKEN` in the `.env` file
+- The `generate-posts` project in the folder adjacent to this repository
+- A model server on the host that listens on `0.0.0.0:1235`
+- A llama.cpp build for the [speech-to-text service](./config.md#llamacpp-binaries-for-lfm3-audio)
+
+Do these steps:
+
+1. Start the model server. The `start.sh` script does not start it.
+2. In the repository root, run `./start.sh`.
+3. Open `http://localhost:3000/connect` and [connect a device](#31-add-a-device).
+
+> **CAUTION:** THE `stop.sh` SCRIPT ALSO STOPS THE MODEL SERVER ON PORT 1235. IF OTHER PROGRAMS USE THAT SERVER,
+> THEY LOSE THE CONNECTION.
+
+To stop the stack, run `./stop.sh`.
+
+### 1.3 Run only the web UI without Docker
+
+1. Run these commands:
+
+   ```bash
+   cd ui
+   npm install
+   npm run dev
+   ```
+
+2. If `tts` is not at `localhost:8000`, set its address in the command:
+
+   ```bash
+   TTS_URL=http://my-host:8000 npm run dev
+   ```
+
+For the other settings, refer to [`ui` (Nuxt 3)](./config.md#ui-nuxt-3).
+
+## 2. Speech in the web UI
+
+Use the page `http://localhost:3000/tts` with the speech stack.
+
+### 2.1 Make speech from text
+
+1. Type your text in the **Text** box. The maximum is 4000 characters.
+2. Select a **Speaker**. The list shows nine preset voices and your cloned voices.
+3. Select a **Language**, or keep `Auto`.
+4. If you use a preset voice, you can type an **Instruction**, for example `Speak slowly and calmly.`
+5. Click **Synthesize**.
+
+The audio starts automatically. You can play it again or download it from the player. If an error occurs, a
+message below the form gives the cause.
+
+Cloned voices ignore the **Instruction** field.
+
+### 2.2 Clone a voice
+
+The speech stack has voice clone off, because it uses more GPU memory.
+
+To set it on:
+
+1. In `docker-compose.yml`, set `QWEN_TTS_ENABLE_CLONE` to `"true"`.
+2. Make sure that the GPU has sufficient free memory for a second model of 1.7B parameters.
+3. Run `docker compose up -d tts`.
+
+To clone a voice:
+
+1. Click **Clone a new voice**.
+2. Select an audio file, or click **Record**, speak and click **Stop**. Use 3 to 10 seconds of clear speech.
+3. In **Reference transcript**, type the exact words of the audio.
+4. If you want a specified name, type it in **Voice ID**.
+5. Click **Clone voice**.
+
+A Voice ID can have letters, digits, `_` and `-`, with a maximum of 64 characters. It cannot be the name of a
+preset voice. If you keep the field empty, the system makes an ID.
+
+The page then selects the new voice. The system keeps cloned voices between starts. The web UI cannot delete a
+voice. To delete one, use `DELETE /voices/{voice_id}` ([`api.md`](./api.md)).
+
+The browser gives access to the microphone only on HTTPS or `localhost`.
+
+### 2.3 Transcription
+
+The **Transcribe speech** section of this page does not operate. Its two speech-to-text services were removed.
+To transcribe speech, send a [voice note to the WhatsApp bot](#43-voice-notes-and-images).
+
+## 3. WhatsApp devices, logs and replays
+
+These pages operate with the WhatsApp stack. A device is one WhatsApp account that is linked to the bot. You can
+link more than one device.
+
+### 3.1 Add a device
+
+1. Open `http://localhost:3000/connect`.
+2. In **Name**, type a name with lowercase letters, digits and dashes.
+3. In **Label**, type a name that is easy to read.
+4. Click **Add Device**. The page of the device shows a QR code.
+5. On the phone, open **WhatsApp → Settings → Linked Devices → Link a Device**.
+6. Scan the QR code.
+
+The page shows **Connected** after the scan. The QR code expires after approximately one minute. If the scan is
+unsuccessful, click **Refresh QR code**. If you do not scan in time, the page shows **Disconnected**.
+
+The QR code is also in the log of the bot:
 
 ```bash
-cd ui
-npm install
-npm run dev
+docker compose -f whatsap-llama-cpp-stt-tts-vision.yml logs -f whatsap
 ```
 
-By default this expects the backends on `localhost:8000`/`8001`/`8002`. If they're elsewhere, set
-`TTS_URL`, `STT_URL`, and `QWEN_STT_URL` before running `npm run dev` (see
-[`config.md`](./config.md#ui-nuxt-3) for details), for example:
+The system keeps the session of the device in `whatsap/devices/<name>/session`.
 
-```bash
-TTS_URL=http://localhost:8000 STT_URL=http://localhost:8001 QWEN_STT_URL=http://localhost:8002 npm run dev
-```
+### 3.2 Connect a device again
 
-## 1. Synthesizing speech
+A device shows **Disconnected** when its session stops. To connect it again:
 
-1. Open the app. The main form is shown at the top of the page.
-2. Type the text you want spoken into the **Text** box (up to 4000 characters).
-3. Choose a **Speaker** — the dropdown lists the nine preset voices under "Presets", plus any voices
-   you've cloned under "Cloned" (see [§3](#3-cloning-a-voice)).
-4. Choose a **Language**, or leave it as `Auto` to let the model infer it from the text.
-5. Optionally, add a short **Instruction** (e.g. `Very happy.`, `Speak slowly and calmly.`) to steer the
-   delivery style. This only applies to preset speakers.
-6. Click **Synthesize**. While generating, the button shows "Synthesizing…" and is disabled.
-7. When done, an audio player appears below the form and playback starts automatically. You can replay,
-   pause, or download it from the player controls.
-8. If synthesis fails (e.g. unknown speaker, backend unavailable), an error message appears below the
-   form describing what went wrong.
+1. Open the page of the device.
+2. Click **Reconnect**.
+3. If a QR code shows, scan it.
 
-## 2. Transcribing speech
+No QR code is necessary if the session is still valid.
 
-1. Click **Transcribe speech** to expand that section.
-2. Provide audio one of two ways:
-   - **Upload**: click the file picker and choose an audio file.
-   - **Record**: click **Record**, allow microphone access when prompted, speak, then click **Stop**.
-     The recorded clip's size and format are shown once captured.
-3. Choose the **Engine**:
-   - **Whisper** — supports both transcription and translation to English.
-   - **Qwen** — transcription only (the Task selector is automatically locked to "Transcribe").
-4. Choose a **Language** (or leave "Auto-detect") and, for Whisper, a **Task**
-   (Transcribe / Translate to English).
-5. Click **Transcribe**. The button reads "Transcribing…" while in progress.
-6. The resulting transcript appears in an editable text box — you can correct it by hand if needed.
-7. Click **Use as synthesis input** to copy the transcript into the main **Text** field above, so you can
-   immediately re-synthesize it (e.g. in a different voice or language).
-8. Errors (empty/too-short audio, decode failures, backend unavailable) are shown below the form.
+### 3.3 Read the agent logs
 
-## 3. Cloning a voice
+1. Open `http://localhost:3000/logs`.
+2. To see only some entries, set the filters and click **Apply**.
+3. To see the details of an entry, click its number.
 
-1. Click **Clone a new voice** to expand that section.
-2. Provide ~3–10 seconds of **clean** reference speech, either by uploading a file or recording via the
-   **Record** button (same flow as transcription above).
-3. Type the **exact transcript** of what is said in the reference audio into the **Reference transcript**
-   field — accuracy here directly affects clone quality.
-4. Optionally set a custom **Voice ID** (letters, digits, `_`, `-`; up to 64 characters). Leave blank to
-   get an auto-generated id like `clone-a1b2c3d4`. You cannot reuse a preset speaker's name.
-5. Click **Clone voice**. The button reads "Cloning…" while processing (this involves a model inference
-   call and may take a few seconds).
-6. On success, a confirmation message shows the assigned voice id, the voice list refreshes, and the new
-   voice is automatically selected as the active **Speaker** in the synthesis form above — ready to use
-   right away.
-7. On failure (e.g. audio too short, invalid id, cloning disabled on the server), an error message
-   explains why.
+Each row shows one message and its reply, with the agent, the model, the tools and the token count.
 
-Cloned voices persist across server restarts — you don't need to re-clone them each session. To remove
-one, use the API directly (`DELETE /voices/{voice_id}` on the TTS service — see [`api.md`](./api.md)); the
-UI does not currently expose a delete button.
+### 3.4 Replay a message with a different model
 
-## Tips
+A replay runs a logged message again in a test area. It does not send or write real data.
 
-- Recording requires the browser tab to be served over HTTPS or `localhost` — microphone access will be
-  blocked otherwise.
-- If a request fails immediately with a connection error, confirm the relevant backend container is
-  healthy (`docker compose ps`) — model loading can take a few minutes on first startup.
-- Switching the STT **Engine** to Qwen mid-session automatically resets **Task** to "Transcribe"; switch
-  back to Whisper if you need translation.
+1. Open `http://localhost:3000/models`.
+2. Click **Add**.
+3. Type the **Name**, **Model name** and **Base URL**. For the model server on the host, the URL is
+   `http://host.docker.internal:1235`.
+4. If the server needs a key, type the **API key**.
+5. Click **Save**.
+6. Open `/logs` and click **Replay** in the row of the message.
+7. Select a model configuration.
+8. Click **Run replay**.
+9. When the run is complete, read the results in **Messages**, **Files** and **Mail**.
 
-## Using ai-extension
+To change a configuration, click **Edit**. To keep the current key, do not type in **API key**.
 
-1. Click the "AI Page Assistant" toolbar icon to open the side panel.
-2. Optionally click **Use selection** (after highlighting text on the page) or **Use
-   page** to attach context — it appears as a chip above the input. Neither button talks
-   to the server by itself; they only grab text locally.
-3. Type a message (e.g. "critically review this") and press **Send** — this is the only
-   step that sends anything to `ai-extension/server`, which passes it to the WhatsApp bot's agent (the bot
-   must be running). It knows what the bot saved about you and can use the coaches; it can read and search,
-   but not send, schedule or save.
-4. The attached context is cleared after each send; attach again for the next message if
-   needed.
-5. Replies render as Markdown (headings, lists, code blocks, links).
-
-If **Use selection**/**Use page** shows a red error instead of a chip, it'll say why. The
-extension requests broad `http(s)://*/*` host permissions (see
-[`config.md`](./config.md)) specifically so these buttons work reliably on any page —
-`activeTab` alone isn't sufficient once the click happens inside the side panel rather
-than directly on the toolbar icon.
-
-### Saving a page as Markdown
-
-1. Open the page you want to keep and open the side panel.
-2. Click **Save as Markdown**. The browser downloads `<page-title>.zip`, containing
-   `<page-title>.md` and an `images/` folder that the file links to.
-
-Only the main content is kept: menus, sidebars, ads and footers are left out (Mozilla
-Readability, the library behind Firefox's Reader View). If it finds no article, the whole page
-is converted. It can occasionally drop something you wanted.
-
-An image that can't be downloaded stays linked to its web address, and the panel says how many
-failed. Inline SVG drawings, canvases, videos and CSS background images are not captured. Chrome's
-own pages (`chrome://…`) and the Web Store can't be read, and show a red error.
-
-```mermaid
-sequenceDiagram
-    participant U as You
-    participant P as Side panel
-    participant T as Active tab
-    participant H as Image hosts
-    U->>P: Save as Markdown
-    P->>T: read rendered HTML
-    P->>H: download the article's images
-    P->>U: <page-title>.zip
-```
-
-### Filling a form from your notes
-
-**1. Add what you know.** Click **Add to database**, paste Markdown (contact details, work history,
-anything forms ask for) and press **Save**. The panel shows the new file name, for example
-`Saved as contact-details.md`. Files are in `ai-extension/server/knowledge/`; you can read, edit or
-delete them there (remove a deleted file's line from `index.md` too).
-
-**2. Open the form and click Fill form.** The page is sent to the agent, which finds the questions.
-
-**3. Answer in the chat, one question at a time.**
-
-| The panel says | You can |
-|---|---|
-| `Proposed answer: …` | press **Fill in** (or type `ok`), type a different answer, or **Skip** |
-| `I couldn't find an answer` | type the answer, or **Skip** |
-
-A typed answer is filled in and saved to the database, so it is proposed next time. **Stop** ends the
-session. For questions with options, type one of them (several, separated by commas, for checkboxes).
-
-**4. Review the form and submit it yourself.** The extension never submits.
-
-Fields that already have a value, and hidden, password and file fields, are left alone. Forms inside
-iframes and custom drop-down widgets are not supported. After reloading the page or going to the next
-step of a form, click **Fill form** again.
-
-```mermaid
-sequenceDiagram
-    participant U as You
-    participant P as Side panel
-    participant T as Active tab
-    participant S as ai-extension/server
-    participant D as knowledge/
-    U->>P: Fill form
-    P->>T: tag fields, read trimmed HTML
-    P->>S: POST /api/forms/analyze
-    S->>D: read index.md and the files it points to
-    S-->>P: questions and proposed answers
-    loop each question
-        P-->>U: question (and proposed answer)
-        U->>P: confirm, type an answer, or skip
-        P->>T: fill the field
-        opt typed answer
-            P->>S: POST /api/knowledge
-            S->>D: new file + line in index.md
-        end
-    end
-```
-
-### Reviewing what was said
-
-Open `http://localhost:3000/logs` and pick `ai-extension` in the agent filter. Each row is one exchange: a
-chat message, **Fill form**, a form answer (**Fill in**, **Skip**, **Stop** or typed text) or **Add to
-database**. Chat rows have the model and tool calls; form and database rows show only what was said. Chat rows include the page text you attached, and form
-rows your answers. **Save as Markdown** is not logged, since nothing reaches the server. Extension turns
-cannot be replayed.
-
-## Using the WhatsApp bot
-
-Requires the `docker-compose-whatsap.yml` stack running (`docker compose -f
-docker-compose-whatsap.yml up --build` — see [`config.md`](./config.md) for the full service
-breakdown and required env vars). Every interaction happens inside WhatsApp itself, once a
-device is linked.
-
-### Managing WhatsApp devices
-
-A "device" is one WhatsApp account/phone linked to the bot; you can link more than one at a time.
-
-1. Open **http://localhost:3000/connect** (the `ui` service).
-2. The device list shows every linked device with its name, label, and status
-   (`pending` / `connected` / `disconnected`).
-3. To add one: fill in **Name** (lowercase letters, numbers, dashes — used as the folder name
-   under `whatsap/devices/`) and **Label** (a friendly display name), then click **Add Device**.
-4. You're taken to that device's page, showing a QR code. On the phone you want to link, open
-   **WhatsApp → Settings → Linked Devices → Link a Device** and scan it.
-   - The QR expires after about a minute — click **Refresh QR code** if scanning fails.
-   - The page polls status every 2 seconds and switches to "✅ Connected" automatically once
-     scanning succeeds — no manual refresh needed.
-   - **If you don't scan within about a minute, the device gives up and flips to
-     "❌ Disconnected"** rather than sitting on a stale QR forever — see below for getting it
-     back.
-5. Alternatively, skip the UI and watch the `whatsap` container's logs
-   (`docker compose -f docker-compose-whatsap.yml logs -f whatsap`) — each device's QR is also
-   printed to the terminal, prefixed with its device name.
-
-Once connected, a device's session persists across restarts (`whatsap/devices/<name>/session`) —
-you only need to re-scan if that session is explicitly removed or WhatsApp invalidates it.
-
-### Reconnecting a disconnected device
-
-A device shows "❌ Disconnected" on its page when its WhatsApp Web session drops — the
-one-minute unscanned-QR timeout above, an unlinked/logged-out phone, or a lost connection. Click
-**Reconnect** to bring it back:
-
-- If the on-disk session is still valid (e.g. a transient network blip), it reconnects straight
-  to "✅ Connected" with no QR needed.
-- Otherwise, a fresh QR appears — scan it the same way as when the device was first added.
-
-### Chatting with the bot
-
-Send messages to/from a linked device's WhatsApp account, prefixed with `@ai`:
-
-1. `@ai help` — see the full command list at any time.
-2. `@ai <message>` — talk to the default agent, e.g. `@ai what's a good weeknight dinner using
-   chicken and rice?`.
-3. Attach or quote an image, or send a voice note, along with (or instead of) text — the agent
-   sees the image or hears the transcribed audio.
-4. `@ai clear session` — forget the conversation so far in this chat and start fresh.
-5. `@ai list channels` — list every chat the bot can see, by display name (useful for setting
-   `STT_ALLOWED_CHATS`, see [`config.md`](./config.md)).
-6. `@ai list groups` — list only the chats that are groups.
-7. `@ai save Family Group members` — save that group's member list to
-   `devices/<device>/channels/family-group/members.md` (name lowercased, spaces/symbols become `-`;
-   re-running overwrites). The name must match a chat from `@ai list channels` (case-insensitive);
-   non-groups, unknown names, and names shared by several chats are rejected with a message.
-
-Voice notes sent to an allow-listed chat (`STT_ALLOWED_CHATS`, default `@jlabrada71`) are
-transcribed and forwarded to the default agent automatically — no `@ai` prefix needed.
-
-### Talking to a named agent
-
-Named agents are specialized personas (a math tutor, an interview coach, etc.) with their own
-system prompt and tools — see [`features.md`](./features.md#whatsapp-bot-whatsap) for the full
-list.
-
-1. `@ai list agents` — see which named agents are configured.
-2. `@ai @agent <agent name> [message]` — start or continue a conversation with that agent, e.g.
-   `@ai @agent math-coach I want to practice fractions`.
-3. Each named agent keeps its own conversation memory per chat, separate from the default agent
-   and from other named agents — `@ai clear session` resets all of them together for that chat.
-
-### Knowing the bot is still working
-
-While it handles your request, the bot sends `thinking...` each time it calls the model (including calls by named
-agents), so a long request produces several of them. Scheduled tasks don't send it.
-
-### Reading your email
-
-- `@ai show my 10 latest emails` lists sender, subject and date, read or unread.
-- `@ai find the email 'Subject words' and summarize it` finds it by subject and reads it.
-- Nothing is marked as read unless you ask. Setup and sending: `whatsap/docs/yahoo-mail.md`.
-
-### Scheduling tasks
-
-1. `@ai schedule <describe the task and when it should run>` — e.g. `@ai schedule every Monday
-   at 9am, remind me to submit my timesheet`. This is handled by the `task-scheduler` named
-   agent, which figures out the cron/one-off timing and confirms what it scheduled.
-2. `@ai list tasks` — see every active scheduled task for this device.
-3. `@ai cancel task <name>` — cancel one (the name comes from the confirmation message or
-   `@ai list tasks`'s listing).
-
-When a task fires, its result is delivered back to the WhatsApp chat it was scheduled from,
-without you needing to be present.
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant P as Side Panel
-    participant T as Active Tab
-    participant S as ai-extension/server
-    participant B as whatsap bot
-
-    U->>P: Click "Use selection"
-    P->>T: chrome.scripting.executeScript
-    T-->>P: selected text
-    U->>P: Type message, click Send
-    P->>S: POST /api/chat {message, context, threadId}
-    S->>B: POST /api/browser/chat
-    B-->>S: {reply}
-    S-->>P: {reply}
-    P-->>U: Render reply
-```
-
-
-## Saved stories
-
-1. Tell the story coach a story (`@ai @agent story-coach <your story>`, or reply to its practice prompt).
-2. Once it has scored it, send `@ai save the last graded story` (add `as <name>` to name it).
-3. `@ai list stories` — numbered list of this chat's saved stories, oldest first.
-4. `@ai read the story <name or number>` — shows the story and the feedback.
-5. `@ai delete story <name or number>` — removes it at once; later numbers move down.
-
-To keep a story without a review, send `@ai save this story as <name>: <story>`. The text may follow `:`,
-`this is the story:` or a new line.
-
-Stories written by `story-builder` appear in the list without a save.
-
-## Saved pitches
-
-The same commands work for pitches, with the pitch coach (`@ai @agent pitch-coach <your pitch>`):
-`@ai save the last graded pitch [as <name>]`, `@ai save this pitch as <name>: <pitch>`, `@ai list pitches`,
-`@ai read the pitch <name or number>` and `@ai delete pitch <name or number>`. Pitches written by `pitch-builder`
-appear in the list without a save. Each version you save is a separate entry.
-
-## Replaying a logged turn with another model
-
-1. Open **http://localhost:3000/models**, click **Add**, fill in *Name*, *Model name*, *Base URL* (for a llama-server container: `http://llama-server:5050`) and, if the server needs one, *API key*. Save. Use **Edit** to change a configuration later (leave *API key* blank to keep it).
-2. Open **/logs**. Every row has a **Reasoning model** column and a **Replay** link.
-3. Click **Replay** on the turn you want to re-run. The replay page shows the original message.
-4. Choose a model configuration and click **Run replay**. The page updates by itself while the status is `running`.
-5. When it finishes, read the answer in **Messages**; click a file in **Files** to see its contents; click an email in **Inbox** or **Sent** to read it. Nothing in this sandbox exists outside the replay.
-6. The replay appears in `/logs` as a new turn with **Replay of #N** pointing at the original, so you can compare the two answers.
+The replay shows in `/logs` with the label **Replay of #N**. Thus, you can compare the two replies.
 
 ```mermaid
 sequenceDiagram
     participant U as /replay page
     participant N as ui (Nitro)
     participant B as whatsap bot
-    participant M as chosen model
+    participant M as selected model
     participant D as logs DB
     U->>N: POST /api/replay {turnId, modelConfigId}
     N->>B: proxy POST /api/replay
-    B->>D: read original turn + tool events, create replay turn
+    B->>D: read original turn and tool events, create replay turn
     B-->>U: 202 {replayTurnId}
-    B->>M: run agent with mock tools (sandbox seeded from the log)
+    B->>M: run agent with mock tools (sandbox made from the log)
     M-->>B: answer
-    B->>D: finish turn, store sandbox chat/files/emails
-    loop every 1.5 s until status != running
+    B->>D: complete the turn, keep sandbox chat, files and emails
+    loop every 1.5 s until status is not running
         U->>N: GET /api/logs/turns/:id and /sandbox
         N->>D: read-only queries
     end
 ```
 
-## Conversation memory
+## 4. WhatsApp bot
 
-Nothing to do: long conversations are turned into saved notes on their own. To correct something the agents know about
-you, edit `devices/<device>/memory/user-facts.md` or just tell an agent ("my name is …"). `clear session` deletes that
-chat's notes and keeps the facts about you.
+Send these commands from a linked WhatsApp account. Each command starts with `@ai`.
+
+### 4.1 Basic commands
+
+| Command | Result |
+|---|---|
+| `@ai help` | Shows the list of commands |
+| `@ai <message>` | Sends your message to the default agent |
+| `@ai clear session` | Erases the conversation and the notes of this chat for all agents |
+| `@ai list channels` | Shows the names of all chats |
+| `@ai list groups` | Shows only the groups |
+| `@ai save <group name> members` | Saves the member list of a group |
+
+The member list goes to `devices/<device>/channels/<group-name>/members.md`. The group name must match a name
+from `@ai list channels`. The bot refuses a name that two chats use.
+
+While the bot operates on your request, it sends `thinking...` for each model call. Thus, one long request can
+give some of these messages. Scheduled tasks do not send them.
+
+### 4.2 Named agents
+
+A named agent has a specified function, for example a math coach. For the full list of agents, refer to
+[`features.md`](./features.md#whatsapp-bot-whatsap).
+
+| Command | Result |
+|---|---|
+| `@ai list agents` | Shows the available agents |
+| `@ai @agent <agent name> [message]` | Sends a message to that agent |
+
+Example: `@ai @agent math-coach I want to practice fractions`
+
+To continue with the same agent, reply to one of its messages and start your text with `@ai`. A reply with an
+image goes to the default agent.
+
+Each named agent has its own conversation memory in each chat.
+
+### 4.3 Voice notes and images
+
+- To show an image to the bot, attach it or quote it in an `@ai` message.
+- To send speech with a command, quote a voice note in an `@ai` message.
+
+In some chats, a voice note goes to the agent without `@ai`. The `STT_ALLOWED_CHATS` setting in the Compose file
+gives the names of these chats. In the WhatsApp stack, the bot also replies to these voice notes with speech.
+
+### 4.4 Email
+
+| Command | Result |
+|---|---|
+| `@ai mail check my new email` | Shows your new messages |
+| `@ai mail <request>` | Reads a message, or writes a draft for a new message or a reply |
+
+The bot shows each draft before it sends it. Answer `yes` to send the draft, or `no` to delete it. The bot does
+not set a message as read unless you tell it to. For the setup, refer to `whatsap/docs/yahoo-mail.md`.
+
+### 4.5 Scheduled tasks
+
+| Command | Result |
+|---|---|
+| `@ai schedule <task and time>` | Makes a task for one time or for regular times |
+| `@ai list tasks` | Shows the active tasks of this device |
+| `@ai cancel task <name>` | Cancels a task |
+
+Example: `@ai schedule every Monday at 9am, remind me to send my timesheet`
+
+The bot confirms the schedule. It sends the result of the task to the chat where you made it.
+
+### 4.6 Saved stories and pitches
+
+The story coach and the pitch coach give a score to your text. You can keep your stories and pitches in a list
+for each chat.
+
+1. Send your story to the coach: `@ai @agent story-coach <your story>`.
+2. Read the score.
+3. Send `@ai save the last graded story`. To give it a name, add `as <name>`.
+
+| Command | Result |
+|---|---|
+| `@ai save this story as <name>: <story>` | Saves a story without a review |
+| `@ai list stories` | Shows the stories with numbers, oldest first |
+| `@ai read the story <name or number>` | Shows a story and its feedback |
+| `@ai delete story <name or number>` | Deletes a story |
+
+> **CAUTION:** THE BOT DELETES A STORY IMMEDIATELY, WITHOUT A CONFIRMATION. AFTER THE DELETION, THE NEXT STORIES
+> GET NEW NUMBERS. READ THE LIST AGAIN BEFORE YOU DELETE ANOTHER STORY.
+
+For pitches, use the agent `pitch-coach` and the word `pitch` in these commands.
+
+The list also shows the texts that `story-builder` and `pitch-builder` write. Each version that you save is a
+different entry.
+
+### 4.7 Conversation memory
+
+The bot automatically changes long conversations into notes. It also keeps facts about you.
+
+To correct a fact, tell an agent the correct fact. You can also edit `devices/<device>/memory/user-facts.md`.
+The `@ai clear session` command erases the notes of the chat, but it keeps the facts about you.
 
 ```mermaid
 sequenceDiagram
@@ -408,3 +335,154 @@ sequenceDiagram
     A->>M: save facts and notes from the oldest messages
     A->>A: remove those messages
 ```
+
+## 5. Chrome extension
+
+The extension shows a side panel where you chat with the agent about a web page. The agent is the same agent as
+in WhatsApp. It knows the facts that the bot saved about you, and it can use the coaches.
+
+From the side panel, the agent can read and search. It cannot send messages, use email, schedule tasks or save
+memory. It can prepare a post, which starts only after you [confirm it](#53-make-a-post).
+
+### 5.1 Install the extension
+
+The [WhatsApp stack](#12-start-the-whatsapp-stack) must run, because it has the server of the extension.
+
+1. Run these commands:
+
+   ```bash
+   cd ai-extension/extension
+   npm install
+   npm run build
+   ```
+
+2. In Chrome, open `chrome://extensions`.
+3. Set **Developer mode** to on.
+4. Click **Load unpacked** and select the folder `ai-extension/extension/dist`.
+5. Click the **AI Page Assistant** icon in the toolbar.
+
+The extension asks for access to all `http` and `https` pages. This access is necessary to read a page from the
+side panel. For the settings, refer to [`ai-extension`](./config.md#ai-extension).
+
+### 5.2 Chat about a page
+
+1. If you want to discuss a part of the page, select the text and click **Use selection**.
+2. If you want to discuss the full page, click **Use page**.
+3. Type your message and click **Send**.
+
+The attached text shows above the input box. These two buttons do not send data to the server. The panel erases
+the attached text after each message. If the panel cannot read the page, a red message gives the cause.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant P as Side panel
+    participant T as Active tab
+    participant S as ai-extension/server
+    participant B as whatsap bot
+
+    U->>P: Click "Use selection"
+    P->>T: chrome.scripting.executeScript
+    T-->>P: selected text
+    U->>P: Type message, click Send
+    P->>S: POST /api/chat {message, context, threadId}
+    S->>B: POST /api/browser/chat
+    B-->>S: {reply}
+    S-->>P: {reply}
+    P-->>U: Show reply
+```
+
+### 5.3 Make a post
+
+The `generate-posts` service makes posts with an image, or animated posts.
+
+1. Ask for a post, for example `make a post about solar energy`. For an animation, ask for an animated post.
+2. Read the prompt that the panel shows.
+3. If you want a draft article for an image post, select **Publish as a draft article**.
+4. Click **Confirm** to start, or **Cancel** to stop.
+
+Nothing starts before you click **Confirm**. A proposal expires after 15 minutes. The panel then shows the
+progress and the result. An animation can take more than 10 minutes, and the system does not publish it.
+
+### 5.4 Save a page as Markdown
+
+1. Open the page and the side panel.
+2. Click **Save as Markdown**.
+
+The browser downloads `<page-title>.zip`. The file contains the Markdown text and an `images/` folder.
+
+The file contains only the main content, without menus, advertisements and footers. If the extension finds no
+article, it converts the full page. Some content can be missing.
+
+If the download of an image is unsuccessful, the Markdown keeps its web address. The file does not contain inline
+SVG drawings, canvases, videos or background images. The extension cannot read `chrome://` pages or the Chrome
+Web Store.
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant P as Side panel
+    participant T as Active tab
+    participant H as Image hosts
+    U->>P: Save as Markdown
+    P->>T: read the page HTML
+    P->>H: download the images of the article
+    P->>U: <page-title>.zip
+```
+
+### 5.5 Fill a form from your notes
+
+First, add your data:
+
+1. Click **Add to database**.
+2. Paste Markdown text, for example your contact details.
+3. Click **Save**. The panel shows the name of the new file.
+
+The files are in `ai-extension/server/knowledge/`. You can read, edit or delete them. If you delete a file, also
+remove its line from `index.md`.
+
+Then fill the form:
+
+1. Open the page with the form.
+2. Click **Fill form**.
+3. For each question, do one of these actions:
+   - To accept the proposed answer, click **Fill in** or type `ok`.
+   - To give a different answer, type it.
+   - To ignore the question, click **Skip**.
+4. Examine the form, then submit it.
+
+The extension does not submit the form. To end the procedure before the last question, click **Stop**. If a
+question has options, type one of them. For checkboxes, you can type more than one, with commas between them.
+
+The extension saves each answer that you type, and proposes it the subsequent time. It does not change fields
+that have a value, or hidden, password and file fields. It cannot fill forms in iframes or custom lists. After a
+page load or a new step of a form, click **Fill form** again.
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant P as Side panel
+    participant T as Active tab
+    participant S as ai-extension/server
+    participant D as knowledge/
+    U->>P: Fill form
+    P->>T: mark the fields, read the reduced HTML
+    P->>S: POST /api/forms/analyze
+    S->>D: read index.md and its files
+    S-->>P: questions and proposed answers
+    loop each question
+        P-->>U: question and proposed answer
+        U->>P: confirm, type an answer, or skip
+        P->>T: fill the field
+        opt typed answer
+            P->>S: POST /api/knowledge
+            S->>D: new file and line in index.md
+        end
+    end
+```
+
+### 5.6 Find the log of the side panel
+
+Open `http://localhost:3000/logs` and select `ai-extension` in the **Agent** filter. The log has your chat
+messages, form answers and database entries. It includes the page text that you attached. **Save as Markdown**
+does not make a log entry.

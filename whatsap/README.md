@@ -4,51 +4,36 @@ A WhatsApp bot (`whatsapp-web.js`) that forwards `@ai`-prefixed messages to a La
 
 ## Prerequisites
 
-- Node v26 (this repo runs TypeScript files directly via Node's native TS support — no build step)
-- [pnpm](https://pnpm.io/) `10.30.0` (pinned via `packageManager` in `package.json`)
-- An Anthropic API key
+- Node v26. Node runs the TypeScript files directly, so there is no build step for the bot.
+- [pnpm](https://pnpm.io/) `10.30.0`
+- An API key for the Anthropic API, or a local Anthropic-compatible model server
 
-## Setup
+## Run with Docker
 
-1. Install dependencies:
+Usually the bot runs in the WhatsApp stack: `./start.sh` in the repository root. Refer to
+[the manual](../docs/user-guides/manual.md#12-start-the-whatsapp-stack).
+
+## Run without Docker
+
+1. Build the shared library and install the dependencies:
 
    ```sh
+   (cd ../lib/langchain-agent-kit && npm install && npm run build)
    pnpm install
    ```
 
-2. Configure environment variables. Copy `.env.example` to `.env` and fill in:
+2. Copy `env.example` to `.env` and set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`. For the other variables, refer
+   to [`config.md`](../docs/user-guides/config.md#whatsap-env-vars).
+3. Start the bot with `node index.ts`. Do not use `pnpm start`, which runs `coordinator.ts` without the agent.
 
-   ```sh
-   cp .env.example .env
-   ```
+## Use
 
-   | Variable              | Required | Description                                                        |
-   | ---------------------- | -------- | ------------------------------------------------------------------- |
-   | `ANTHROPIC_API_KEY`    | yes      | Your Anthropic API key                                              |
-   | `ANTHROPIC_MODEL`      | yes      | Model id to use (e.g. `claude-sonnet-5`) — `agent.ts` throws at import time if this is unset |
-   | `ANTHROPIC_BASE_URL`   | no       | Override the Anthropic API endpoint (e.g. for a proxy); defaults to `https://api.anthropic.com` |
+The bot has one folder for each device in `devices/<name>/`, with the session, the memory, the tasks and
+`logs.txt`. To connect a device, use `/connect` in the web UI or scan the QR code in the terminal. These folders
+contain private data.
 
-## Running the bot
+For the chat commands, refer to [the manual](../docs/user-guides/manual.md#4-whatsapp-bot) or send `@ai help`.
 
-The real entrypoint is `index.ts` — **not** `pnpm start` (that runs `coordinator.ts`, a standalone duplicate without agent wiring):
+## Tests
 
-```sh
-node index.ts
-```
-
-On first run, a QR code is printed to the terminal (via `qrcode-terminal`) — scan it with WhatsApp on your phone (Linked Devices) to authenticate. The session is then persisted under `session/` for subsequent runs.
-
-Once connected, in any chat the bot is part of:
-
-- `!ping` → replies `pong` (health check)
-- `@ai list channels` → replies with the names of every chat (group and individual) the bot is currently part of, handled directly without going through the agent
-- `@ai list groups` → same, but only chats that are groups
-- `@ai save <channel> members` → saves that group's members to `devices/<device>/channels/<channel-name>/members.md`
-- `@ai <message>` → forwards `<message>` to the LangChain/Anthropic agent and replies with its response
-
-Every raw WhatsApp event is logged to `logs.txt` in the project root.
-
-## Notes
-
-- There is no working test runner configured yet; `pnpm test` is a stub.
-- `client.ts`, `coordinator.ts`, and `deep-researcher.ts` are standalone/experimental scripts not wired into `index.ts` — see `CLAUDE.md` for details on the full project layout.
+Run `pnpm test`.
