@@ -105,6 +105,12 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 - Browser-profile consequence: `post-writer` is now in `BROWSER_AGENTS`, with `post_propose` as its only post tool;
   `post_generate` is not available there.
 
+**File storage and the pipeline** `PLANNED (spec: 2026-12-22-file-storage-design.md)`
+- A storage scope cannot be left: a path that goes above it is an error. A device's file tools use the device scope
+  in each mount. This does not bind `execute_bash`.
+- Only one runner processes a prompt queue at a time. The **run lock** expires 10 minutes after its last update.
+- A runner that loses its run lock does not publish.
+
 ## 5. Memory & Compaction
 
 **Aggregates:** `UserFacts` (per device) and `ConversationNotes` (per device + agent + chat). Append-only Markdown.
@@ -137,6 +143,8 @@ tool that writes, sends or runs needs a confirmation step in the panel.
   - Commands, per kind: `recordGrade`, `savePiece`, `listPieces`, `readPiece`, `deletePiece`
     (`save the last graded story|pitch`, `list stories|pitches`, `read the story|pitch`, `delete story|pitch`).
     `save this story|pitch [as <name>]: <text>` is the one command that may span several lines.
+
+- `PLANNED (spec: 2026-12-22-file-storage-design.md)` Practice Library files can be in `/s3`. The Practice Library rules do not change.
 
 - **Device Management.** `DeviceConfig {name, label, status}`; connection state machine
   `pending → connected → disconnected`; QR pending timeout destroys the client and sets `disconnected`; the status

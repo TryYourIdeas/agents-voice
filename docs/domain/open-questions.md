@@ -21,6 +21,8 @@ Status: **UNVALIDATED**. Nothing here has been confirmed with the owner of the p
     may still finish). Is that acceptable, or should the panel recover from the generate-posts API? (`ASSUMED` yes.)
 12. Result links are not shown in the panel because the generate-posts URL is internal to Docker. Should the bot
     expose the files through the extension server?
+13. `PLANNED (spec: 2026-12-22-file-storage-design.md)` `ASSUMED`: a run lock that is 10 minutes old belongs to a runner that stopped.
+14. `PLANNED (spec: 2026-12-22-file-storage-design.md)` `ASSUMED`: one knowledge server writes the knowledge notes at a time.
 
 ## B. Where the code does not yet express the model (candidates for a later `ddd-deeper-insight` pass)
 
