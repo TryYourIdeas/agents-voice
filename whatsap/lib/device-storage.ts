@@ -5,7 +5,7 @@
 // docs/superpowers/specs/2026-12-22-file-storage-design.md.
 
 import path from "node:path";
-import { OutsideScope, storageFromEnv, type Storage } from "storage";
+import { OutsideScope, storageFromEnv, type Stat, type Storage } from "storage";
 import { resolveDeviceDir } from "./device-scoped-path.ts";
 
 export interface DevicePath {
@@ -34,4 +34,10 @@ export function deviceStorage(config: any, inputPath: string): DevicePath {
 export function placeNote(inputPath: string, onS3: boolean): string {
     if (onS3) return " (Amazon S3)";
     return inputPath.startsWith("s3/") ? " (local disk; use /s3/... for Amazon S3)" : "";
+}
+
+/** `stat` for the tools. A device's S3 root always exists: S3 has no empty directory to find there. */
+export async function statDevicePath({ storage, path: target, onS3 }: DevicePath): Promise<Stat | undefined> {
+    const stats = await storage.stat(target);
+    return stats ?? (onS3 && target === "/s3/." ? { type: "directory", size: 0, version: "" } : undefined);
 }
