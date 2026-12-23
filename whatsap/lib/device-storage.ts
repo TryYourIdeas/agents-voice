@@ -5,7 +5,7 @@
 // docs/superpowers/specs/2026-12-22-file-storage-design.md.
 
 import path from "node:path";
-import { OutsideScope, storageFromEnv, type Stat, type Storage } from "storage";
+import { OutsideScope, storageFromEnv, type Stat, type Storage } from "@jlabrada/storage";
 import { resolveDeviceDir } from "./device-scoped-path.ts";
 
 export interface DevicePath {

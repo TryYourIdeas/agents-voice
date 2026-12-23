@@ -50,9 +50,6 @@ COPY lib/langchain-agent-kit /lib/langchain-agent-kit
 # which would otherwise make npm skip the "typescript" devDependency this
 # build needs.
 RUN npm --prefix /lib/langchain-agent-kit install --include=dev && npm --prefix /lib/langchain-agent-kit run build
-# The second shared package, `storage` (local disk and Amazon S3), is built the same way for the same reason.
-COPY lib/storage /lib/storage
-RUN npm --prefix /lib/storage install --include=dev && npm --prefix /lib/storage run build
 COPY whatsap/package.json whatsap/pnpm-lock.yaml whatsap/pnpm-workspace.yaml ./
 # whatsapp-web.js is a git-hosted dependency (the jlabrada fork, see
 # docs/learnings/whatsapp-web-js.md): pnpm builds it with a nested `npm install`
