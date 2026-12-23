@@ -1,6 +1,7 @@
 import type { PageSnapshot } from "../utils/pageArchive.ts";
 import { scanForm, type FormSnapshot } from "../utils/formScan.ts";
 import { fillFields, type FieldFill } from "../utils/formFill.ts";
+import { cancelPick, pickField } from "../utils/fieldPick.ts";
 
 export interface PageContext {
     type: "selection" | "page";
@@ -64,9 +65,7 @@ export interface TabForm extends FormSnapshot {
     title: string;
 }
 
-/** The form fields and trimmed HTML of the active tab. */
-export async function scanActiveForm(): Promise<TabForm> {
-    const tab = await getActiveTab();
+async function scanTab(tab: chrome.tabs.Tab): Promise<TabForm> {
     const [{ result }] = await chrome.scripting.executeScript({
         target: { tabId: tab.id! },
         func: scanForm,
@@ -74,6 +73,30 @@ export async function scanActiveForm(): Promise<TabForm> {
     });
     if (!result) throw new Error("Could not read the page");
     return { ...result, tabId: tab.id!, url: tab.url ?? "", title: tab.title ?? "" };
+}
+
+/** The form fields and trimmed HTML of the active tab. */
+export async function scanActiveForm(): Promise<TabForm> {
+    return scanTab(await getActiveTab());
+}
+
+/** The same for the tab a field was picked on, even if another one is active now. */
+export async function scanPickedField(tabId: number): Promise<TabForm> {
+    return scanTab(await chrome.tabs.get(tabId));
+}
+
+export async function activeTabId(): Promise<number> {
+    return (await getActiveTab()).id!;
+}
+
+/** Waits for the user to click a field on the page; false when they give up. */
+export async function pickTabField(tabId: number): Promise<boolean> {
+    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: pickField });
+    return result ?? false;
+}
+
+export async function cancelTabPick(tabId: number): Promise<void> {
+    await chrome.scripting.executeScript({ target: { tabId }, func: cancelPick });
 }
 
 /** Fills the tab that was scanned, even if another one is active now. */

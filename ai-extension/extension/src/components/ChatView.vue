@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { onMounted, onUnmounted, ref, watch } from "vue";
 import { useChat } from "../composables/useChat.ts";
 import { grabSelection, grabPageText, grabPageHtml } from "../composables/usePageContext.ts";
 import { renderMarkdown } from "../utils/renderMarkdown.ts";
 import { buildPageArchive } from "../utils/pageArchive.ts";
 import { downloadFile } from "../utils/downloadFile.ts";
 import { useFormFill } from "../composables/useFormFill.ts";
+import { useFieldDraft } from "../composables/useFieldDraft.ts";
 import AddToDatabase from "./AddToDatabase.vue";
 import PostProposal from "./PostProposal.vue";
 import { usePostProposal } from "../composables/usePostProposal.ts";
@@ -15,6 +16,14 @@ const SERVER_URL = `http://localhost:${import.meta.env.AI_EXTENSION_PORT || 3200
 const { messages, sendMessage, pendingContext, isSending } = useChat(SERVER_URL);
 const form = useFormFill(SERVER_URL, messages);
 const post = usePostProposal(SERVER_URL, messages);
+const field = useFieldDraft(SERVER_URL, messages, pendingContext);
+
+// While picking, the focus is here in the panel, so the page does not get the Esc.
+function onEscape(event: KeyboardEvent) {
+    if (event.key === "Escape" && field.isPicking.value) void field.cancel();
+}
+onMounted(() => window.addEventListener("keydown", onEscape));
+onUnmounted(() => window.removeEventListener("keydown", onEscape));
 const showAddToDatabase = ref(false);
 const draft = ref("");
 const contextError = ref<string | undefined>(undefined);
@@ -29,10 +38,13 @@ watch(
 
 async function onSend() {
     if (!draft.value.trim() || isSending.value || form.isBusy.value) return;
+    if (field.isPicking.value || field.isBusy.value) return;
     const text = draft.value;
     draft.value = "";
     // While a form is being filled, what the user types answers the current question.
     if (form.current.value) await form.reply(text);
+    // With a field draft open, it is an instruction about the draft.
+    else if (field.draft.value) await field.reply(text);
     else {
         await sendMessage(text);
         // The agent may have proposed a post; the user starts it with Confirm.
@@ -137,6 +149,22 @@ function clearContext() {
       <button type="button" class="btn btn-secondary" :disabled="form.isBusy.value" @click="form.stop">Stop</button>
     </div>
 
+    <div v-if="field.isPicking.value" role="status" class="flex items-center justify-between gap-2 border-t px-3 pt-3 text-sm">
+      <span>Click a field on the page, or press Esc.</span>
+      <button type="button" class="btn btn-secondary" @click="field.cancel">Cancel</button>
+    </div>
+
+    <div v-if="field.draft.value" role="group" aria-label="Field draft" class="flex gap-2 border-t px-3 pt-3">
+      <button
+        v-if="field.canFill.value"
+        type="button"
+        class="btn btn-primary"
+        :disabled="field.isBusy.value"
+        @click="field.fill"
+      >Fill in</button>
+      <button type="button" class="btn btn-secondary" :disabled="field.isBusy.value" @click="field.cancel">Cancel</button>
+    </div>
+
     <div class="flex flex-wrap gap-2 border-t px-3 pt-3">
       <button type="button" aria-label="Use selection" class="btn btn-secondary" @click="onUseSelection">Use selection</button>
       <button type="button" aria-label="Use page" class="btn btn-secondary" @click="onUsePage">Use page</button>
@@ -152,9 +180,15 @@ function clearContext() {
       <button
         type="button"
         class="btn btn-secondary"
-        :disabled="form.isBusy.value || !!form.current.value"
+        :disabled="form.isBusy.value || !!form.current.value || field.isActive.value"
         @click="form.start"
       >Fill form</button>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        :disabled="form.isBusy.value || !!form.current.value || field.isActive.value"
+        @click="field.start"
+      >Help with a field</button>
       <button
         type="button"
         class="btn btn-secondary"
@@ -176,10 +210,12 @@ function clearContext() {
         v-model="draft"
         type="text"
         aria-label="Message"
-        :placeholder="form.current.value ? 'Type an answer, or skip / stop' : 'Type a message'"
+        :placeholder="
+          form.current.value ? 'Type an answer, or skip / stop' : field.draft.value ? 'Tell me what to change' : 'Type a message'
+        "
         class="h-8 min-w-0 flex-1 rounded-md border border-slate-300 px-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
       />
-      <button type="submit" aria-label="Send" class="btn btn-primary" :disabled="isSending || form.isBusy.value">Send</button>
+      <button type="submit" aria-label="Send" class="btn btn-primary" :disabled="isSending || form.isBusy.value || field.isPicking.value || field.isBusy.value">Send</button>
     </form>
   </div>
 </template>
