@@ -38,6 +38,7 @@ function children(sb: Sandbox, dir: string): string[] {
     const prefix = dirPrefix(dir);
     const out = new Set<string>();
     for (const p of sb.files.keys()) if (p.startsWith(prefix)) out.add(p.slice(prefix.length).split("/")[0]);
+    out.delete(""); // at the local root, the empty first part of `/s3/...` keys
     for (const d of sb.dirs) if (d.startsWith(prefix) && d !== dir) out.add(d.slice(prefix.length).split("/")[0]);
     return [...out].sort();
 }

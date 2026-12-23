@@ -1,6 +1,6 @@
 // Path rules: which mount a storage path selects, and what a scope may reach.
 import path from "node:path";
-import { NotConfigured, OutsideScope } from "./errors.ts";
+import { NotConfigured, OutsideScope, PathConflict } from "./errors.ts";
 import type { Driver, Storage } from "./types.ts";
 
 type Mount = "local" | "s3";
@@ -31,6 +31,9 @@ export function createStorage(mounts: { local: Driver; s3?: Driver }, prefix = "
     return {
         save: async (p, data, options) => {
             const { driver, key } = at(p);
+            // "reports/", a mount and a scope root name directories: a file there would hide them.
+            const own = parse(p).key;
+            if (!own || p.endsWith("/") || p.endsWith("/.")) throw new PathConflict(`Path '${p}' names a directory, not a file.`);
             return driver.save(key, data, options);
         },
         load: async (p, options) => {

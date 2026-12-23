@@ -1,7 +1,7 @@
 import type { BigIntStats } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { AlreadyExists, NotFound, VersionMismatch } from "./errors.ts";
+import { AlreadyExists, NotFound, PathConflict, VersionMismatch } from "./errors.ts";
 import type { Driver, Entry } from "./types.ts";
 
 const code = (error: unknown) => (error as NodeJS.ErrnoException).code;
@@ -30,11 +30,17 @@ export function createLocalDriver(rootDir: string): Driver {
                 const current = await statOf(key);
                 if (!current || versionOf(current) !== options.ifVersion) throw new VersionMismatch(`File changed: ${key}`);
             }
-            await fs.mkdir(path.dirname(file), { recursive: true });
+            try {
+                await fs.mkdir(path.dirname(file), { recursive: true });
+            } catch (error) {
+                if (code(error) === "EEXIST" || code(error) === "ENOTDIR") throw new PathConflict(`A file is in the way of: ${key}`);
+                throw error;
+            }
             try {
                 await fs.writeFile(file, data, { flag: options.ifAbsent ? "wx" : "w" });
             } catch (error) {
                 if (code(error) === "EEXIST") throw new AlreadyExists(`File already exists: ${key}`);
+                if (code(error) === "EISDIR") throw new PathConflict(`A directory has this name: ${key}`);
                 throw error;
             }
             return { version: versionOf(await fs.stat(file, { bigint: true })) };

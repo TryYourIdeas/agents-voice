@@ -187,8 +187,22 @@ Set these variables in `.env.whatsap-llama` for the Compose stack, or in `whatsa
 Prepare the bucket:
 
 1. Make a bucket that is private. Block all public access. Do not use the bucket that serves public images.
-2. Give the credentials only `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:ListBucket`, on this bucket
-   and prefix only.
+2. Give the credentials only the permissions in this policy. Replace `BUCKET` and `PREFIX`. Without a prefix, use
+   `arn:aws:s3:::BUCKET/*` and remove the `Condition`.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::BUCKET/PREFIX/*" },
+    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::BUCKET",
+      "Condition": { "StringLike": { "s3:prefix": "PREFIX/*" } } }
+  ]
+}
+```
+
+To test a real bucket, run `STORAGE_TEST_BUCKET=BUCKET pnpm test` in `lib/storage/`, with the variables above. The
+test writes below `storage-test/`, so the policy for the test must also permit that prefix.
 
 **Limit:** the shell of `execute_bash` does not get the `STORAGE_S3_*` and `AWS_*` variables. This is not a full
 barrier, because the shell runs as the same user as the bot. The IAM policy in step 2 limits the damage.

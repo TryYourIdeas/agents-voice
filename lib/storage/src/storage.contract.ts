@@ -1,6 +1,6 @@
 // The behaviour every mount must have. local.test.ts and s3.test.ts run it.
 import { describe, expect, it } from "vitest";
-import { AlreadyExists, NotFound, OutsideScope, VersionMismatch } from "./errors.ts";
+import { AlreadyExists, NotFound, OutsideScope, PathConflict, VersionMismatch } from "./errors.ts";
 import type { Storage } from "./types.ts";
 
 const text = (bytes: Uint8Array) => Buffer.from(bytes).toString("utf-8");
@@ -79,6 +79,23 @@ export function contract(label: string, make: () => Promise<Storage>, mount: "/l
             await storage.remove(p("x"));
             await storage.remove(p("x"));
             expect(await storage.stat(p("x"))).toBeUndefined();
+        });
+
+        it("refuses to save to a directory-like path", async () => {
+            const storage = (await make()).scope("devices/a");
+            for (const target of [mount, `${mount}/`, `${mount}/.`, p("reports/")]) {
+                await expect(storage.save(target, "x")).rejects.toThrow(PathConflict);
+            }
+            expect(await storage.ls(mount)).toEqual([]);
+        });
+
+        it("never has a file and a directory of the same name", async () => {
+            const storage = await make();
+            await storage.save(p("d/a"), "file");
+            await expect(storage.save(p("d/a/b"), "x")).rejects.toThrow(PathConflict);
+            await expect(storage.save(p("d"), "x")).rejects.toThrow(PathConflict);
+            expect(await storage.ls(p("d"))).toEqual([{ name: "a", type: "file" }]);
+            await storage.save(p("d/a"), "again");
         });
 
         it("cannot leave a scope", async () => {

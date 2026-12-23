@@ -28,8 +28,11 @@ function parse(s: string | null): any {
 
 /** Sandbox-relative form of a tool path (also accepts the `devices/<device>/...` form); undefined if unsafe. */
 function rel(p: unknown, device: string): string | undefined {
-    if (typeof p !== "string" || !p.trim() || p.startsWith("/") || /^[A-Za-z]:/.test(p)) return undefined;
-    let n = path.posix.normalize(p.replace(/\\/g, "/"));
+    if (typeof p !== "string" || !p.trim()) return undefined;
+    // `/s3/...` files are not on disk (and replay never reads real S3): only the log can seed them.
+    const local = p.replace(/^\/local\/+/, "");
+    if (local.startsWith("/") || /^[A-Za-z]:/.test(local)) return undefined;
+    let n = path.posix.normalize(local.replace(/\\/g, "/"));
     const prefix = `devices/${device}`;
     if (n === prefix) n = ".";
     else if (n.startsWith(prefix + "/")) n = n.slice(prefix.length + 1);

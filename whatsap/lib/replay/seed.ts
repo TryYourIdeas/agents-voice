@@ -23,8 +23,10 @@ function parse(s: string | null): any {
 }
 
 function safeRelative(p: unknown): string | undefined {
-    if (typeof p !== "string" || !p.trim() || p.startsWith("/") || p.split(/[\\/]/).includes("..")) return undefined;
-    return p.replace(/\\/g, "/").replace(/^\.\//, "");
+    if (typeof p !== "string" || !p.trim() || p.split(/[\\/]/).includes("..")) return undefined;
+    const local = p.replace(/^\/local\/+/, "");
+    if (local.startsWith("/") && !local.startsWith("/s3/")) return undefined;
+    return local.replace(/\\/g, "/").replace(/^\.\//, "");
 }
 
 /** Adds a logged email once; returns the inbox entry, or undefined if the value is not an email. */

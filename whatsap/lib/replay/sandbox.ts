@@ -32,8 +32,17 @@ export class Sandbox {
     sent: SandboxEmail[] = [];
     messages: SandboxMessage[] = [];
 
-    /** Canonical relative form of a tool-supplied path; throws if it is absolute or escapes the sandbox root. */
+    /**
+     * Canonical form of a tool-supplied path: relative for local files, `/s3/...` for storage in S3. Throws for any
+     * other absolute path and for a path that escapes its root.
+     */
     normalizePath(p: string): string {
+        const mounted = typeof p === "string" ? /^\/(local|s3)(?:\/+(.*))?$/s.exec(p) : null;
+        if (mounted) {
+            const inside = this.normalizePath(mounted[2] || ".");
+            if (mounted[1] === "local") return inside;
+            return inside ? `/s3/${inside}` : "/s3";
+        }
         if (typeof p !== "string" || !p.trim()) throw new Error("Path cannot be empty");
         if (p.startsWith("/") || p.startsWith("\\") || /^[A-Za-z]:/.test(p)) throw new Error(`Path must be relative: ${p}`);
         const n = path.posix.normalize(p.replace(/\\/g, "/"));

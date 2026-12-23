@@ -1,12 +1,11 @@
 import {
     DeleteObjectCommand,
     GetObjectCommand,
-    HeadObjectCommand,
     ListObjectsV2Command,
     PutObjectCommand,
     type S3Client,
 } from "@aws-sdk/client-s3";
-import { AlreadyExists, NotFound, VersionMismatch } from "./errors.ts";
+import { AlreadyExists, NotFound, PathConflict, VersionMismatch } from "./errors.ts";
 import type { Driver, Entry } from "./types.ts";
 
 export interface S3DriverOptions {
@@ -27,8 +26,29 @@ export function createS3Driver({ bucket: Bucket, prefix = "", client }: S3Driver
         return full ? `${full}/` : "";
     };
 
+    // Found by listing, not HeadObject: with ListBucket limited by prefix, S3 answers AccessDenied for a missing key.
+    // The object itself sorts before every other key that starts with its name.
+    const fileAt = async (fullKey: string) => {
+        const page = await client.send(new ListObjectsV2Command({ Bucket, Prefix: fullKey, MaxKeys: 1 }));
+        const first = page.Contents?.[0];
+        return first?.Key === fullKey ? first : undefined;
+    };
+    const hasBelow = async (key: string) => {
+        const page = await client.send(new ListObjectsV2Command({ Bucket, Prefix: directoryKey(key), MaxKeys: 1 }));
+        return Boolean(page.KeyCount);
+    };
+    // S3 would accept both "a" and "a/b"; a disk does not, and the shadowed one cannot be reached.
+    const refuseConflict = async (key: string) => {
+        if (await hasBelow(key)) throw new PathConflict(`A directory has this name: ${key}`);
+        const parts = key.split("/");
+        for (let end = 1; end < parts.length; end++) {
+            if (await fileAt(objectKey(parts.slice(0, end).join("/")))) throw new PathConflict(`A file is in the way of: ${key}`);
+        }
+    };
+
     return {
         async save(key, data, options = {}) {
+            await refuseConflict(key);
             try {
                 const result = await client.send(
                     new PutObjectCommand({
@@ -63,21 +83,17 @@ export function createS3Driver({ bucket: Bucket, prefix = "", client }: S3Driver
                 return await result.Body!.transformToByteArray();
             } catch (error) {
                 if (nameOf(error) === "InvalidRange") return new Uint8Array();
-                if (isMissing(error)) throw new NotFound(`File does not exist: ${key}`);
+                const absent = isMissing(error) || (nameOf(error) === "AccessDenied" && !(await fileAt(objectKey(key))));
+                if (absent) throw new NotFound(`File does not exist: ${key}`);
                 throw error;
             }
         },
 
         async stat(key) {
             if (key) {
-                try {
-                    const head = await client.send(new HeadObjectCommand({ Bucket, Key: objectKey(key) }));
-                    return { type: "file", size: head.ContentLength ?? 0, version: head.ETag! };
-                } catch (error) {
-                    if (!isMissing(error)) throw error;
-                }
-                const below = await client.send(new ListObjectsV2Command({ Bucket, Prefix: directoryKey(key), MaxKeys: 1 }));
-                if (!below.KeyCount) return undefined;
+                const file = await fileAt(objectKey(key));
+                if (file) return { type: "file", size: file.Size ?? 0, version: file.ETag! };
+                if (!(await hasBelow(key))) return undefined;
             }
             return { type: "directory", size: 0, version: "" };
         },

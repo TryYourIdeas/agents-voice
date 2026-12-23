@@ -3,7 +3,8 @@ export class FakeS3 {
     objects = new Map<string, { body: Uint8Array; etag: string }>();
     private revision = 0;
 
-    constructor(private readonly pageSize = 1000) {}
+    /** `denyMissing`: an IAM policy that limits ListBucket by prefix makes Head/Get of a missing key AccessDenied. */
+    constructor(private readonly pageSize = 1000, private readonly denyMissing = false) {}
 
     async send(command: { constructor: { name: string }; input: any }): Promise<any> {
         const input = command.input;
@@ -19,7 +20,7 @@ export class FakeS3 {
                 return { ETag: etag };
             }
             case "GetObjectCommand": {
-                if (!found) throw fail("NoSuchKey");
+                if (!found) throw fail(this.denyMissing ? "AccessDenied" : "NoSuchKey");
                 let body = found.body;
                 if (input.Range) {
                     const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(input.Range)!;
@@ -29,7 +30,7 @@ export class FakeS3 {
                 return { Body: { transformToByteArray: async () => body } };
             }
             case "HeadObjectCommand": {
-                if (!found) throw fail("NotFound");
+                if (!found) throw fail(this.denyMissing ? "AccessDenied" : "NotFound");
                 return { ContentLength: found.body.length, ETag: found.etag };
             }
             case "DeleteObjectCommand": {
@@ -51,7 +52,7 @@ export class FakeS3 {
                 const truncated = start + size < all.size;
                 return {
                     KeyCount: page.length,
-                    Contents: page.filter(([, kind]) => kind === "object").map(([Key]) => ({ Key })),
+                    Contents: page.filter(([, kind]) => kind === "object").map(([Key]) => ({ Key, Size: this.objects.get(Key)!.body.length, ETag: this.objects.get(Key)!.etag })),
                     CommonPrefixes: page.filter(([, kind]) => kind === "prefix").map(([Prefix]) => ({ Prefix })),
                     IsTruncated: truncated,
                     NextContinuationToken: truncated ? String(start + size) : undefined,

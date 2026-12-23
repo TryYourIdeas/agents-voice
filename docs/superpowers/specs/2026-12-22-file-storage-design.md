@@ -84,7 +84,8 @@ Rules:
   driver uses an exclusive create, and it compares the modification time and size. The local comparison is not
   atomic between processes.
 - Errors are the same for the two drivers: `NotFound`, `AlreadyExists`, `VersionMismatch`, `OutsideScope`,
-  `NotConfigured`.
+  `NotConfigured`, `PathConflict`.
+- A write never gives a file and a directory the same name. A path that names a directory is `PathConflict`.
 
 There is no `move`. A caller that must move a file saves it and then removes the source.
 

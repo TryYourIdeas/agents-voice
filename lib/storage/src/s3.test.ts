@@ -19,6 +19,8 @@ const make = async (client: any = new FakeS3(), prefix = "p") => {
 contract("s3 (fake)", () => make(), "/s3");
 contract("s3 (fake, no prefix)", () => make(new FakeS3(), ""), "/s3");
 
+contract("s3 (fake, restricted IAM policy)", () => make(new FakeS3(1000, true)), "/s3");
+
 describe("s3 driver", () => {
     it("lists all entries across result pages", async () => {
         const storage = await make();

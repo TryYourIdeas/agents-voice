@@ -48,3 +48,11 @@ describe("seedFromEvents", () => {
         expect(seedFromEvents([])).toEqual({ files: new Map(), inbox: [] });
     });
 });
+
+describe("seedFromEvents and storage mounts", () => {
+    it("seeds files read through /s3 and /local paths", () => {
+        const read = (file_path: string) => ({ kind: "tool", name: "my_read_file", status: "ok", input: JSON.stringify({ file_path }), content: file_path });
+        const { files } = seedFromEvents([read("/s3/r/a.md"), read("/local/b.md"), read("/etc/passwd")] as any);
+        expect([...files.keys()]).toEqual(["/s3/r/a.md", "b.md"]);
+    });
+});
