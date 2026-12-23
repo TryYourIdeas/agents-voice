@@ -1,6 +1,6 @@
 # Field draft: help with one form field
 
-Status: ready for review.
+Status: built.
 
 ## Intent
 
@@ -132,4 +132,4 @@ Change these if necessary.
 - The new buttons use the current button style. No Stitch design.
 - A draft is not saved to the database automatically, because it applies to one job. Facts that you type in an
   instruction are not saved. Use **Add to database**.
-- The user guide, `api.md` and `api.yml` change with the code.
+- The user guide and `api.md` change with the code.

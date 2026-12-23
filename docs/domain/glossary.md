@@ -45,7 +45,7 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **Post run** | The generate-posts pipeline run a confirmed proposal started, with its progress and result, polled by the panel. | `lib/post-runs.ts` |
 | **Browser profile** | The restricted agent profile behind the Chrome side panel: tool subset, read-only memory, no WhatsApp notices. | `browser-agent.ts` |
 | **Knowledge (extension)** | The text database used to fill web forms. Owned by the extension server, not the agent. | `ai-extension/server/knowledge.ts` |
-| **Field draft** | A proposed answer for one form field that the user selected in the side panel. Instructions change it. The page changes only on **Fill in**. `PLANNED (spec: 2026-12-23-field-draft-design.md)` | `ai-extension` |
+| **Field draft** | A proposed answer for one form field that the user selected in the side panel. Instructions change it. The page changes only on **Fill in**. | `ai-extension` |
 | **Storage** | The one interface that saves and reads files on local disk or in Amazon S3. | `lib/storage` |
 | **Mount** | A top-level name in a storage path, `/local` or `/s3`, that selects where the file is. | `lib/storage` |
 | **Storage path** | A mount and a path below it, for example `/s3/reports/a.md`. A relative path means `/local`. | `lib/storage` |
@@ -61,6 +61,6 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | *Memory* (agent file memory, `memory/index.md`) vs *task memory* vs *compaction memory* | Agent-written notes; per-task continuity; automatic facts/notes saved by the runner. |
 | *Skill* (agent) vs Claude Code skill | Same file shape, unrelated systems. |
 | *Proposal* vs *draft* | A post proposal is a prompt awaiting the user's Confirm; a (mail) draft is an e-mail awaiting a `yes`. The pipeline's own *draft article* is the unpublished result on the site. Three different things. |
-| *Field draft* vs *draft* (mail) | A field draft is text for a web form, written on **Fill in**. It is never sent. `PLANNED (spec: 2026-12-23-field-draft-design.md)` |
+| *Field draft* vs *draft* (mail) | A field draft is text for a web form, written on **Fill in**. It is never sent. |
 | *Draft* vs *sent* | An agent can only produce a draft. Sending is a separate human-authorised act. |
 | *Cancel* a task vs *complete* a task | Both archive the file; the archive records the reason. |
