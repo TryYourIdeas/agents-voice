@@ -47,9 +47,9 @@ ENV NODE_ENV=production \
     PORT=3000 \
     PLANTUML_JAR=/opt/plantuml/plantuml.jar
 
-EXPOSE 3000
+EXPOSE ${PORT}
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:3000/health || exit 1
+    CMD curl -f http://localhost:${PORT}/health || exit 1
 
 CMD ["node", "dist/server.js"]

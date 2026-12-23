@@ -14,12 +14,12 @@ beforeEach(() => {
 
 describe("useChat", () => {
     it("starts with an empty message list", () => {
-        const { messages } = useChat("http://localhost:4100");
+        const { messages } = useChat("http://localhost:3200");
         expect(messages.value).toEqual([]);
     });
 
     it("appends the user message and the agent reply after sending", async () => {
-        const { messages, sendMessage } = useChat("http://localhost:4100");
+        const { messages, sendMessage } = useChat("http://localhost:3200");
         await sendMessage("hello");
         expect(messages.value).toEqual([
             { role: "user", text: "hello" },
@@ -28,7 +28,7 @@ describe("useChat", () => {
     });
 
     it("sends the attached context and clears it after sending", async () => {
-        const { sendMessage, pendingContext } = useChat("http://localhost:4100");
+        const { sendMessage, pendingContext } = useChat("http://localhost:3200");
         const context: PageContext = { type: "selection", text: "some text", url: "https://example.com" };
         pendingContext.value = context;
         await sendMessage("review this");
@@ -44,7 +44,7 @@ describe("useChat", () => {
             "fetch",
             vi.fn(async () => ({ ok: false, json: async () => ({ error: "boom" }) }))
         );
-        const { messages, sendMessage } = useChat("http://localhost:4100");
+        const { messages, sendMessage } = useChat("http://localhost:3200");
         await sendMessage("hello");
         expect(messages.value).toEqual([
             { role: "user", text: "hello" },
@@ -59,7 +59,7 @@ describe("useChat", () => {
                 throw new TypeError("Failed to fetch");
             })
         );
-        const { messages, sendMessage } = useChat("http://localhost:4100");
+        const { messages, sendMessage } = useChat("http://localhost:3200");
         await sendMessage("hello");
         expect(messages.value).toEqual([
             { role: "user", text: "hello" },
@@ -74,7 +74,7 @@ describe("useChat", () => {
                 throw new TypeError("Failed to fetch");
             })
         );
-        const { sendMessage, isSending } = useChat("http://localhost:4100");
+        const { sendMessage, isSending } = useChat("http://localhost:3200");
         await sendMessage("hello");
         expect(isSending.value).toBe(false);
     });

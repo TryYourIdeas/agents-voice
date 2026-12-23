@@ -31,6 +31,7 @@ RUN pip install --no-cache-dir hf_transfer
 
 COPY app.py .
 
-EXPOSE 8000
+ENV TTS_PORT=3300
+EXPOSE ${TTS_PORT}
 
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port \"$TTS_PORT\""]

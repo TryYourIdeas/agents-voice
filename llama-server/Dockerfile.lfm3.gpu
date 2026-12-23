@@ -50,7 +50,8 @@ COPY start-llama-server-lfm3-gpu.sh .
 
 RUN chmod +x start-llama-server-lfm3-gpu.sh llama-gpu/llama-server
 
-EXPOSE 5050
+ENV LLAMA_SERVER_PORT=3350
+EXPOSE ${LLAMA_SERVER_PORT}
 
 # start-llama-server-gpu.sh has no shebang line, so it must be run through a
 # shell rather than exec'd directly (exec form would hit "exec format error").

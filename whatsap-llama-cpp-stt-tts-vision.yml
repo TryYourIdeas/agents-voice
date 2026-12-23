@@ -46,6 +46,7 @@ services:
       - ./logs:/data/logs
     environment:
       AGENT_LOGS_DB: /data/logs/agent-logs.db
+      INTERNAL_API_PORT: "${INTERNAL_API_PORT:-3401}"
       # Model configurations managed in the UI (/models); read by id when a logged turn is replayed.
       MODEL_CONFIGS_DB: /data/logs/model-configs.db
       # External model server on the host (see header). The Anthropic SDK appends /v1/messages.
@@ -62,9 +63,9 @@ services:
       AGENT_TIMEZONE: ${AGENT_TIMEZONE:-America/Sao_Paulo}
       # Enables [trace] message-type logging and other debug tracing.
       NUXT_ADD_DEBUG_LOGS: "true"
-      STT_URL: http://lfm3-audio:8010
+      STT_URL: http://lfm3-audio:${LFM3_PORT:-3310}
       VOICE_REPLY: "true"
-      TTS_URL: http://kokoro-tts:8020
+      TTS_URL: http://kokoro-tts:${KOKORO_PORT:-3320}
       TTS_VOICE: female
       VIDEO_FRAMES: "6"
       # Turns that carry images/video frames go to the vision model (same server, /v1/messages);
@@ -97,7 +98,7 @@ services:
       - ./.env.whatsap-llama
     ports:
       # This computer only: the server answers with the bot's agent, memory included.
-      - "127.0.0.1:4100:4100"
+      - "127.0.0.1:${AI_EXTENSION_PORT:-3200}:${AI_EXTENSION_PORT:-3200}"
     environment:
       ANTHROPIC_BASE_URL: ${QWEN_BASE_URL:-http://host.docker.internal:1235}
       ANTHROPIC_MODEL: ${QWEN_MODEL:-qwen/qwen4-35b-a3b}
@@ -106,9 +107,9 @@ services:
       # derived ID — see docs/user-guides/config.md. Override both together
       # if you swap in your own manifest key.
       EXTENSION_ID: kbemgcmgfjcmpfhfcpfgfpanaommfgco
-      PORT: "4100"
+      PORT: "${AI_EXTENSION_PORT:-3200}"
       # Chat is answered by the bot's agent; it also keeps the agent log.
-      WHATSAP_API_URL: http://whatsap:4001
+      WHATSAP_API_URL: http://whatsap:${INTERNAL_API_PORT:-3401}
       MAX_CONTEXT_CHARS: "20000"
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -118,7 +119,7 @@ services:
     depends_on:
       - whatsap
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4100/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:${AI_EXTENSION_PORT:-3200}/health"]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -133,12 +134,13 @@ services:
     build: ./ui
     image: agents-voice-ui:latest
     ports:
-      - "3000:3000"
+      - "${UI_PORT:-3000}:${UI_PORT:-3000}"
     environment:
+      NITRO_PORT: "${UI_PORT:-3000}"
       # NUXT_-prefixed so Nuxt's runtime override applies to the *built* image
       # (see ui/nuxt.config.ts). whatsap's internal API is reached by Docker
       # service-name DNS and never exposed to the host.
-      NUXT_WHATSAP_API_URL: http://whatsap:4001
+      NUXT_WHATSAP_API_URL: http://whatsap:${INTERNAL_API_PORT:-3401}
       NUXT_NEW_DEVICES_DIR: /data/new-devices
       NUXT_AGENT_LOGS_DB: /data/logs/agent-logs.db
       NUXT_MODEL_CONFIGS_DB: /data/logs/model-configs.db
@@ -163,7 +165,7 @@ services:
     image: generate-posts:latest
     ports:
       # This computer only: the UI has no login; the whatsap bot reaches it by service name.
-      - "127.0.0.1:3100:3000"
+      - "127.0.0.1:${GENERATE_POSTS_PORT:-3100}:3000"
     environment:
       NUXT_API_TOKEN: ${GENERATE_POSTS_API_TOKEN:?set GENERATE_POSTS_API_TOKEN in .env}
       NUXT_ADD_DEBUG_LOGS: "${NUXT_ADD_DEBUG_LOGS:-false}"
@@ -181,14 +183,15 @@ services:
       context: ./lfm3-audio
       additional_contexts:
         # Host llama.cpp build providing llama-mtmd-cli and llama-tts (see .env.example).
-        llamabin: ${LLAMA_BIN_DIR:-/mnt/data/llms/llama.cpp/build/bin}
+        llamabin: ${LLAMA_BIN_DIR:-/mnt/data2/llms/experiments/llama.cpp/build/bin}
     image: lfm3-audio:latest
     ports:
-      - "8010:8010"
+      - "${LFM3_PORT:-3310}:${LFM3_PORT:-3310}"
     volumes:
       - ./models:/models
     environment:
       # Q4_K_M GGUF run via llama.cpp (see lfm3-audio/Dockerfile).
+      LFM3_PORT: "${LFM3_PORT:-3310}"
       LFM3_AUDIO_FILE: LFM3-Audio-2B-Q4_K_M.gguf
       LFM3_AUDIO_NGL: "99"
       NUXT_ADD_DEBUG_LOGS: "${NUXT_ADD_DEBUG_LOGS:-false}"
@@ -200,7 +203,7 @@ services:
               count: all
               capabilities: [gpu]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8010/health').status==200 else 1)"]
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:${LFM3_PORT:-3310}/health').status==200 else 1)"]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -211,12 +214,13 @@ services:
     build: ./kokoro-tts
     image: kokoro-tts:latest
     ports:
-      - "8020:8020"
+      - "${KOKORO_PORT:-3320}:${KOKORO_PORT:-3320}"
     volumes:
       - ./models:/models
     environment:
       # Voices used for TTS_VOICE=female|male (English); other languages use the
       # per-language defaults in kokoro-tts/app.py. Any Kokoro voice id also works.
+      KOKORO_PORT: "${KOKORO_PORT:-3320}"
       KOKORO_VOICE_FEMALE: ${KOKORO_VOICE_FEMALE:-af_heart}
       KOKORO_VOICE_MALE: ${KOKORO_VOICE_MALE:-am_michael}
       KOKORO_SPEED: ${KOKORO_SPEED:-1.0}
@@ -229,7 +233,7 @@ services:
               count: all
               capabilities: [gpu]
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8020/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:${KOKORO_PORT:-3320}/health"]
       interval: 30s
       timeout: 5s
       retries: 5

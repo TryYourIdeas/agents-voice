@@ -6,7 +6,7 @@ if (!extensionId) {
     throw new Error("EXTENSION_ID environment variable is required — see .env.example");
 }
 
-const port = process.env.PORT ? Number(process.env.PORT) : 4100;
+const port = process.env.PORT ? Number(process.env.PORT) : 3200;
 const maxContextChars = process.env.MAX_CONTEXT_CHARS ? Number(process.env.MAX_CONTEXT_CHARS) : 20000;
 
 const maxFormHtmlChars = Number(process.env.MAX_FORM_HTML_CHARS) || undefined;

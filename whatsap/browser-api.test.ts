@@ -7,6 +7,9 @@ vi.mock("./browser-agent.ts", () => ({
     logBrowserExchange: vi.fn(async () => {}),
 }));
 
+// The real list comes from devices/, which is private and not in git: the test must not depend on it.
+vi.mock("./lib/devices.ts", async (orig) => ({ ...(await orig<object>()), listDeviceNames: () => ["primary"] }));
+
 const { handleBrowserRequest } = await import("./browser-api.ts");
 const { callBrowserAgent, logBrowserExchange } = await import("./browser-agent.ts");
 

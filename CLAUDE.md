@@ -16,10 +16,10 @@ Two Compose stacks. Run only one at a time.
 
 Main parts:
 
-- **`text-to-speech/`** — FastAPI service (port 8000) wrapping `Qwen3TTSModel` (Qwen3-TTS-12Hz-1.7B). Loads a `CustomVoice` model for preset speakers (`Vivian`, `Serena`, `Uncle_Fu`, `Dylan`, `Eric`, `Ryan`, `Aiden`, `Ono_Anna`, `Sohee`) and, when `QWEN_TTS_ENABLE_CLONE=true`, a second `Base` model used only for voice cloning. Cloned voices are persisted to `/voices` (`<id>.audio` + `<id>.json` with `ref_text`) and replayed through `create_voice_clone_prompt` on every startup (`_restore_voices`). Voice IDs are validated against `_VOICE_ID_RE` and cannot collide with preset speaker names.
+- **`text-to-speech/`** — FastAPI service (port 3300) wrapping `Qwen3TTSModel` (Qwen3-TTS-12Hz-1.7B). Loads a `CustomVoice` model for preset speakers (`Vivian`, `Serena`, `Uncle_Fu`, `Dylan`, `Eric`, `Ryan`, `Aiden`, `Ono_Anna`, `Sohee`) and, when `QWEN_TTS_ENABLE_CLONE=true`, a second `Base` model used only for voice cloning. Cloned voices are persisted to `/voices` (`<id>.audio` + `<id>.json` with `ref_text`) and replayed through `create_voice_clone_prompt` on every startup (`_restore_voices`). Voice IDs are validated against `_VOICE_ID_RE` and cannot collide with preset speaker names.
 - **`ui/`** — Nuxt 3 app (port 3000), SSR-enabled. `pages/index.vue` is a landing page linking to the tools, `pages/tts.vue` is the TTS/STT client UI (single file; `app.vue` is just `<NuxtPage />` plus base styles) and `pages/connect/*` is the WhatsApp device connect UI (device list, Add Device, QR pairing, Reconnect; proxies to the `whatsap` bot's internal API via `server/api/devices*`, writes `new-devices/<name>.md` via `server/api/new-device.post.ts`; replaced the old `whatsap/devices-ui` app) and `pages/logs.vue` is a read-only viewer for the agent log SQLite DB (`server/api/logs/*` + `server/utils/agent-logs-db.ts`, opened read-only via `node:sqlite`, config `NUXT_AGENT_LOGS_DB`; tests with `npm test` in `ui/`). `server/api/*` are thin Nitro proxy handlers (`proxyRequest`) forwarding to the TTS/STT backends — the browser never talks to those services directly. Backend URLs come from `runtimeConfig.ttsUrl`/`sttUrl`/`qwenSttUrl`, overridable via `NUXT_TTS_URL`/`NUXT_STT_URL`/`NUXT_QWEN_STT_URL` env vars (mapped in `docker-compose.yml` for the `ui` service, or `TTS_URL`/`STT_URL`/`QWEN_STT_URL` for local `nuxt dev`). `pages/models/*` and `pages/replay/*` manage model configurations and log replays. The transcribe form on `/tts` is non-functional: its Whisper and Qwen3-ASR backends were removed (2026-12-21); `server/api/stt.post.ts` and `runtimeConfig.sttUrl`/`qwenSttUrl` are leftovers.
 - **`lib/storage/`** — file storage behind one interface: `/local/...` is disk, `/s3/...` is Amazon S3 (`STORAGE_S3_*`). The bot's file tools use it through `whatsap/lib/device-storage.ts` (device-scoped). Published to npm as `@jlabrada/storage`; the bot installs it from npm, so a change here reaches the bot only after a new version is published (see `lib/storage/README.md`) and `whatsap/package.json` uses it. Tests: `pnpm test` in `lib/storage/`.
-- **`llama-server/`** — thin Dockerfile (base image `debian:trixie-slim`, needed for its GLIBC 2.38/OpenSSL 3.3 build) around a prebuilt `llama.cpp` `llama-server` binary. Unlike the other services, its build context is the **repo root** (`context: .` in `docker-compose.yml`), because it packages three root-level artifacts that aren't inside `llama-server/` itself: the `llama/` directory (prebuilt `llama.cpp` binaries), `model-qwen3.5/` (the GGUF weights), and `start-llama-server.sh` (the CMD, run via `sh` since it has no shebang). Root `.dockerignore` excludes everything except those three paths so the ~17GB of unrelated repo content (`models/`, `llama.cpp/` source, `whatsap/`) isn't sent as build context. Serves an OpenAI/Ollama-compatible API on port 5050 (`/health`, `/v1/models`, etc.) — CPU-only inference, no GPU reservation needed.
+- **`llama-server/`** — thin Dockerfile (base image `debian:trixie-slim`, needed for its GLIBC 2.38/OpenSSL 3.3 build) around a prebuilt `llama.cpp` `llama-server` binary. Unlike the other services, its build context is the **repo root** (`context: .` in `docker-compose.yml`), because it packages three root-level artifacts that aren't inside `llama-server/` itself: the `llama/` directory (prebuilt `llama.cpp` binaries), `model-qwen3.5/` (the GGUF weights), and `start-llama-server.sh` (the CMD, run via `sh` since it has no shebang). Root `.dockerignore` excludes everything except those three paths so the ~17GB of unrelated repo content (`models/`, `llama.cpp/` source, `whatsap/`) isn't sent as build context. Serves an OpenAI/Ollama-compatible API on port 3350 (`/health`, `/v1/models`, etc.) — CPU-only inference, no GPU reservation needed.
 
 The Python services share the same pattern: audio decode (arbitrary formats → mono float32 WAV via `ffmpeg` subprocess) → model inference in a `lifespan` context manager that populates a module-level `state` dict → `/health` reports readiness by checking `state`.
 
@@ -27,13 +27,34 @@ The Python services share the same pattern: audio decode (arbitrary formats → 
 
 **`whatsap/`** — a project of its own (`package.json`, README, `CLAUDE.md`; depends on `lib/langchain-agent-kit`), part of the WhatsApp stack. It's a WhatsApp bot (`whatsapp-web.js`) whose real entrypoint (`index.ts`) forwards `@ai`-prefixed chat messages to a LangChain agent backed by Anthropic's Messages API (`@langchain/anthropic`'s `ChatAnthropic`), with file/directory/bash tools and a progressive-disclosure "skills" system of its own (`whatsap/skills/`, distinct from Claude Code skills). Runs directly via Node's native TypeScript support (Node v26, no build step); requires `ANTHROPIC_API_KEY`/`ANTHROPIC_MODEL`. **`ai-extension/`** — Chrome side panel and its server (`ai-extension/CLAUDE.md`). See `whatsap/CLAUDE.md` and `whatsap/README.md` for full architecture and setup. Its web-search tool needs `TAVILY_API_KEY` set in `whatsap/.env` (see `whatsap/env.example`) — the key was previously hardcoded in source and should be rotated in the Tavily dashboard.
 
+## Port range
+
+Every port that a container listens on or publishes must be from 3000 to 3500. This applies to `ports:`,
+`EXPOSE`, the server's listen port, healthchecks and service URLs, in every Compose file and Dockerfile.
+The host model server on :1235 is not a container, so the rule does not apply to it.
+
+Each port is a variable with a default. Set it in the root `.env` (see `.env.example`). Do not write a new port
+number in a Compose file or Dockerfile without a variable.
+
+| Variable | Default | Service |
+|---|---|---|
+| `UI_PORT` | 3000 | `ui` |
+| `GENERATE_POSTS_PORT` | 3100 | `generate-posts` (host; inside its container it is 3000, set by that project) |
+| `AI_EXTENSION_PORT` | 3200 | `ai-extension-server`; also built into the Chrome extension |
+| `TTS_PORT` | 3300 | `tts` |
+| `LFM3_PORT` | 3310 | `lfm3-audio` |
+| `KOKORO_PORT` | 3320 | `kokoro-tts` |
+| `LLAMA_SERVER_PORT` | 3350 | `llama-server` |
+| `INTERNAL_API_PORT` | 3401 | `whatsap` internal API |
+| `PLANTUML_PORT` | 3000 | `plantuml-renderer` (its own Compose file) |
+
 ## Commands
 
 **Speech stack (Docker, requires NVIDIA GPU + nvidia-container-toolkit):**
 ```
 docker compose up --build
 ```
-Starts `tts` (:8000, cloning disabled), `llama-server` (:5050), and `ui` (:3000). `tts` has a 300s
+Starts `tts` (:3300, cloning disabled), `llama-server` (:3350), and `ui` (:3000). `tts` has a 300s
 healthcheck `start_period` because model loading is slow (`llama-server`'s is 60s).
 
 **WhatsApp stack:** `./start.sh` (start the host model server on :1235 first), `./stop.sh` (also stops that server).
@@ -45,7 +66,7 @@ healthcheck `start_period` because model loading is slow (`llama-server`'s is 60
 ```
 cd ui
 npm install
-npm run dev        # nuxt dev, needs TTS_URL if tts is not on localhost:8000
+npm run dev        # nuxt dev, needs TTS_URL if tts is not on localhost:3300
 npm run build
 npm run preview
 ```

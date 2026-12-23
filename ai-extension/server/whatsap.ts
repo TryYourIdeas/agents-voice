@@ -13,7 +13,7 @@ export class BotError extends Error {
 
 // node:http rather than fetch: fetch gives up after 5 minutes, and a local model can take longer.
 function post(path: string, body: unknown): Promise<any> {
-    const url = new URL(path, process.env.WHATSAP_API_URL || "http://localhost:4001");
+    const url = new URL(path, process.env.WHATSAP_API_URL || "http://localhost:3401");
     return new Promise((resolve, reject) => {
         const req = request(url, { method: "POST", headers: { "Content-Type": "application/json" } }, (res) => {
             let raw = "";

@@ -7,17 +7,17 @@ info:
     speech-to-text services were removed on 2026-12-21; speech-to-text is now served by `lfm3-audio`.
 
 servers:
-  - url: http://localhost:8000
+  - url: http://localhost:3300
     description: text-to-speech (Qwen3-TTS)
 
 tags:
   - name: text-to-speech
-    description: Qwen3-TTS synthesis and voice cloning (port 8000).
+    description: Qwen3-TTS synthesis and voice cloning (port 3300).
 
 paths:
   /text-to-speech/health:
     servers:
-      - url: http://localhost:8000
+      - url: http://localhost:3300
     get:
       tags: [text-to-speech]
       summary: Health/readiness check
@@ -32,7 +32,7 @@ paths:
 
   /text-to-speech/voices:
     servers:
-      - url: http://localhost:8000
+      - url: http://localhost:3300
     get:
       tags: [text-to-speech]
       summary: List preset speakers, cloned voices, and supported languages
@@ -47,7 +47,7 @@ paths:
 
   /text-to-speech/tts:
     servers:
-      - url: http://localhost:8000
+      - url: http://localhost:3300
     post:
       tags: [text-to-speech]
       summary: Synthesize speech from text
@@ -92,7 +92,7 @@ paths:
 
   /text-to-speech/voices/clone:
     servers:
-      - url: http://localhost:8000
+      - url: http://localhost:3300
     post:
       tags: [text-to-speech]
       summary: Clone a new voice from reference audio
@@ -150,7 +150,7 @@ paths:
 
   /text-to-speech/voices/{voice_id}:
     servers:
-      - url: http://localhost:8000
+      - url: http://localhost:3300
     delete:
       tags: [text-to-speech]
       summary: Delete a cloned voice
