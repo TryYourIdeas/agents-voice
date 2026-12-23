@@ -154,6 +154,10 @@ tool that writes, sends or runs needs a confirmation step in the panel.
   the replay model; tools that only call another agent are not mocked, tools that change something are.
 - **Browser Channel.** Restricted profile + the extension server's `Knowledge` (form-filling database), which is
   deliberately outside the agent's tools (page HTML is untrusted).
+- `PLANNED (spec: 2026-12-23-field-draft-design.md)` **Field draft** (Browser Channel): one open draft for one selected field. The page changes only on the
+  user's **Fill in**, and the form is never submitted. Facts about the user come only from `Knowledge` or from text
+  the user types for this draft. A missing fact is reported, not invented. Options and character limits of the page
+  are obeyed. The extension server owns it; the bot does not take part.
 
 ## Event catalogue (as named in this model; **not implemented as code events today**)
 
