@@ -31,6 +31,7 @@
     "nodemailer": "^10.6.0",
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0",
+    "storage": "file:../lib/storage",
     "whatsapp-web.js": "github:jlabrada/whatsapp-web.js#064a3d5a5a3dce1281a6a12740b5a7051339d154",
     "zod": "^4.3.6"
   },
