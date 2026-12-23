@@ -206,7 +206,8 @@ Prepare the bucket:
 ```
 
 To test a real bucket, run `STORAGE_TEST_BUCKET=BUCKET pnpm test` in `lib/storage/`, with the variables above. The
-test writes below `storage-test/`, so the policy for the test must also permit that prefix.
+test writes below `PREFIX/storage-test/`, where `PREFIX` is `STORAGE_S3_PREFIX`. Thus the policy of the application
+is sufficient. The test removes its files when it stops.
 
 **Limit:** the shell of `execute_bash` does not get the `STORAGE_S3_*` and `AWS_*` variables. This is not a full
 barrier, because the shell runs as the same user as the bot. The IAM policy in step 2 limits the damage.
