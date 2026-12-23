@@ -41,6 +41,18 @@ export function fillFields(fills: FieldFill[]): string[] {
             return true;
         }
         element.focus();
+        // A rich editor keeps its own state and only takes text typed the way a user types it.
+        if (typeof document.execCommand === "function") {
+            const all = document.createRange();
+            all.selectNodeContents(element);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(all);
+            if (document.execCommand("insertText", false, value)) {
+                const bare = (text: string) => text.replace(/\s+/g, "");
+                return bare(element.textContent ?? "") === bare(value);
+            }
+        }
         element.textContent = value;
         notify(element);
         return true;

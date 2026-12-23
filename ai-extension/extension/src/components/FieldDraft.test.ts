@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/vue";
 import ChatView from "./ChatView.vue";
 import {
-    activeTabId, cancelTabPick, fillTabFields, grabPageText, pickTabField, scanPickedField,
+    activeTabId, cancelTabPick, fillTabFields, grabPageText, pickTabField, readFieldIdentity, scanPickedField,
 } from "../composables/usePageContext.ts";
 
 vi.mock("../composables/usePageContext.ts", () => ({
@@ -11,6 +11,7 @@ vi.mock("../composables/usePageContext.ts", () => ({
     fillTabFields: vi.fn(),
     grabPageText: vi.fn(),
     pickTabField: vi.fn(),
+    readFieldIdentity: vi.fn(),
     scanActiveForm: vi.fn(),
     scanPickedField: vi.fn(),
 }));
@@ -28,6 +29,7 @@ beforeEach(() => {
     asked = [];
     logged = [];
     vi.mocked(activeTabId).mockReset().mockResolvedValue(7);
+    vi.mocked(readFieldIdentity).mockReset().mockResolvedValue("why");
     vi.mocked(pickTabField).mockReset().mockResolvedValue(true);
     vi.mocked(cancelTabPick).mockReset().mockResolvedValue(undefined);
     vi.mocked(fillTabFields).mockReset().mockResolvedValue([]);
@@ -165,5 +167,42 @@ describe("Help with a field", () => {
         expect(button(/^help with a field$/i)).toBeDisabled();
         await fireEvent.click(within(group).getByRole("button", { name: "Cancel" }));
         expect(button(/^fill form$/i)).toBeEnabled();
+    });
+});
+
+describe("Help with a field after review", () => {
+    it("does not write into a field that now asks another question", async () => {
+        await start();
+        await screen.findByText(/Draft one/);
+        vi.mocked(readFieldIdentity).mockResolvedValue("salary");
+        await click(/^fill in$/i);
+
+        expect(await screen.findByText(/I couldn't fill that field/)).toBeInTheDocument();
+        expect(fillTabFields).not.toHaveBeenCalled();
+    });
+
+    it("says it is writing and lets the user cancel", async () => {
+        let answer!: (value: unknown) => void;
+        vi.stubGlobal("fetch", vi.fn(() => new Promise((resolve) => (answer = resolve))));
+        await start();
+        await screen.findByText(/Writing a draft/);
+        await click(/^cancel$/i);
+        answer({ ok: true, json: async () => draftReply() });
+        await new Promise((done) => setTimeout(done));
+
+        expect(screen.queryByText(/Draft one/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Writing a draft/)).not.toBeInTheDocument();
+        expect(button(/^help with a field$/i)).toBeEnabled();
+    });
+
+    it("keeps the earlier draft when a change cannot be written", async () => {
+        await start();
+        await screen.findByText(/Draft one/);
+        replies.push({ ok: true, body: draftReply({ draft: null, missing: ["Kubernetes experience"] }) });
+        await type("mention Kubernetes");
+
+        expect(await screen.findByText(/The earlier draft is still here/)).toBeInTheDocument();
+        await click(/^fill in$/i);
+        expect(fillTabFields).toHaveBeenCalledWith(7, [{ fieldId: "f2", value: "Draft one" }]);
     });
 });

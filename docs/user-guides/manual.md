@@ -501,6 +501,9 @@ Use this procedure for a written question, for example in a job application.
 6. To change the draft, type an instruction, for example `shorter`.
 7. To write the draft into the field, click **Fill in** or type `ok`.
 
+While the agent writes, **Cancel** stops the draft. If a change cannot be written, the earlier draft stays.
+If the page puts a different question in the field, **Fill in** does not write.
+
 While a draft is open, typed text is an instruction and not the answer. To write your own text, type it in the
 field on the page. **Cancel** closes the draft and does not change the page.
 

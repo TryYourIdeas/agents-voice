@@ -83,6 +83,15 @@ export function scanForm(maxChars: number): FormSnapshot {
 
     // `wanted`: the user picked this question, so what it already holds does not rule it out.
     const describe = (element: Element, wanted: boolean): Omit<FormField, "id" | "label"> | undefined => {
+        // A custom list looks like a text box, but typing into it selects nothing.
+        const autocomplete = element.getAttribute("aria-autocomplete");
+        if (
+            element.getAttribute("role") === "combobox" ||
+            element.getAttribute("aria-haspopup") === "listbox" ||
+            (autocomplete && autocomplete !== "none")
+        ) {
+            return;
+        }
         if (element instanceof HTMLInputElement) {
             if (element.disabled || element.readOnly) return;
             if (element.type === "radio") {
@@ -154,6 +163,9 @@ export function scanForm(maxChars: number): FormSnapshot {
         if (element === picked) selected = id;
         if (group.has(element)) members.push(id);
     }
+
+    // Used once, so a later "Fill form" treats this field as filled.
+    picked?.removeAttribute("data-ai-pick");
 
     const body = document.body.cloneNode(true) as HTMLElement;
     body.querySelectorAll(

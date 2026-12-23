@@ -3,7 +3,7 @@ import type { ChatMessage } from "./useChat.ts";
 import { threadId } from "./useChat.ts";
 import { toFills, type FormQuestion } from "./useFormFill.ts";
 import {
-    activeTabId, cancelTabPick, fillTabFields, pickTabField, scanPickedField, type PageContext,
+    activeTabId, cancelTabPick, fillTabFields, pickTabField, readFieldIdentity, scanPickedField, type PageContext,
 } from "./usePageContext.ts";
 import { logPanelExchange, postJson } from "../utils/knowledgeApi.ts";
 import type { FormField } from "../utils/formScan.ts";
@@ -24,6 +24,8 @@ interface Picked {
     tabId: number;
     page: { url: string; title: string; html: string; selectedId: string; fields: FormField[] };
     instructions: string[];
+    /** What the field asked when it was picked. */
+    identity: string;
 }
 
 /**
@@ -34,9 +36,10 @@ export function useFieldDraft(serverUrl: string, messages: Ref<ChatMessage[]>, c
     const draft = ref<FieldDraft | undefined>(undefined);
     const isPicking = ref(false);
     const isBusy = ref(false);
+    const isFilling = ref(false);
     let picked: Picked | undefined;
     let pickTab = 0;
-    // Raised on cancel, so a pick that ends late is ignored.
+    // Raised on cancel, so a pick or a draft that ends late is ignored.
     let run = 0;
 
     const isActive = computed(() => isPicking.value || isBusy.value || !!draft.value);
@@ -91,13 +94,18 @@ export function useFieldDraft(serverUrl: string, messages: Ref<ChatMessage[]>, c
             isPicking.value = false;
             isBusy.value = true;
             const { url, title, html, fields, selected } = await scanPickedField(pickTab);
+            if (mine !== run) return;
             if (!selected) {
                 say("I can't help with that kind of field.");
                 return;
             }
             const group = fields.filter((field) => selected.group.includes(field.id));
-            picked = { tabId: pickTab, page: { url, title, html, selectedId: selected.id, fields: group }, instructions: [] };
+            const identity = await readFieldIdentity(pickTab, selected.group);
+            if (mine !== run) return;
+            const page = { url, title, html, selectedId: selected.id, fields: group };
+            picked = { tabId: pickTab, page, instructions: [], identity };
             const result = await request([]);
+            if (mine !== run) return;
             show(result, group.find((field) => field.id === selected.id)?.value);
             draft.value = result;
         } catch (error) {
@@ -122,6 +130,7 @@ export function useFieldDraft(serverUrl: string, messages: Ref<ChatMessage[]>, c
     }
 
     async function cancel() {
+        if (isFilling.value) return;
         if (isPicking.value) {
             run++;
             isPicking.value = false;
@@ -130,7 +139,9 @@ export function useFieldDraft(serverUrl: string, messages: Ref<ChatMessage[]>, c
             await cancelTabPick(pickTab).catch(() => {});
             return;
         }
-        if (!draft.value || isBusy.value) return;
+        if (!draft.value && !isBusy.value) return;
+        run++;
+        isBusy.value = false;
         await exchange("Cancel", () => {
             close();
             say("Cancelled. The page was not changed.");
@@ -147,8 +158,13 @@ export function useFieldDraft(serverUrl: string, messages: Ref<ChatMessage[]>, c
                 return;
             }
             isBusy.value = true;
+            isFilling.value = true;
             try {
-                if ((await fillTabFields(picked!.tabId, fills)).length) {
+                const { tabId, page, identity } = picked!;
+                const ids = page.fields.map((field) => field.id);
+                // The page may have put another question in the same element since the pick.
+                const moved = (await readFieldIdentity(tabId, ids)) !== identity;
+                if (moved || (await fillTabFields(tabId, fills)).length) {
                     say("I couldn't fill that field. Please fill it in on the page.");
                     return;
                 }
@@ -158,6 +174,7 @@ export function useFieldDraft(serverUrl: string, messages: Ref<ChatMessage[]>, c
                 say(`I couldn't fill that field: ${reason(error)}`);
             } finally {
                 isBusy.value = false;
+                isFilling.value = false;
             }
         });
     }
@@ -169,17 +186,22 @@ export function useFieldDraft(serverUrl: string, messages: Ref<ChatMessage[]>, c
         if (/^cancel$/i.test(typed)) return cancel();
         if (canFill.value && /^(ok|okay|yes|confirm|fill in)$/i.test(typed)) return fill();
         messages.value.push({ role: "user", text: typed });
+        const mine = ++run;
         isBusy.value = true;
         try {
             const instructions = [...picked!.instructions, typed];
             const result = await request(instructions);
+            if (mine !== run) return;
             picked!.instructions = instructions;
             show(result);
-            draft.value = result;
+            // A change that cannot be written must not throw away the draft there is.
+            if (!result.draft && draft.value.draft) say("The earlier draft is still here.");
+            else draft.value = result;
         } catch (error) {
+            if (mine !== run) return;
             say(`Could not write a draft: ${reason(error)}`);
         } finally {
-            isBusy.value = false;
+            if (mine === run) isBusy.value = false;
         }
     }
 

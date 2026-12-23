@@ -149,9 +149,13 @@ function clearContext() {
       <button type="button" class="btn btn-secondary" :disabled="form.isBusy.value" @click="form.stop">Stop</button>
     </div>
 
-    <div v-if="field.isPicking.value" role="status" class="flex items-center justify-between gap-2 border-t px-3 pt-3 text-sm">
-      <span>Click a field on the page, or press Esc.</span>
-      <button type="button" class="btn btn-secondary" @click="field.cancel">Cancel</button>
+    <div
+      v-if="field.isPicking.value || field.isBusy.value"
+      role="status"
+      class="flex items-center justify-between gap-2 border-t px-3 pt-3 text-sm"
+    >
+      <span>{{ field.isPicking.value ? "Click a field on the page, or press Esc." : "Writing a draft…" }}</span>
+      <button v-if="!field.draft.value" type="button" class="btn btn-secondary" @click="field.cancel">Cancel</button>
     </div>
 
     <div v-if="field.draft.value" role="group" aria-label="Field draft" class="flex gap-2 border-t px-3 pt-3">
@@ -162,7 +166,7 @@ function clearContext() {
         :disabled="field.isBusy.value"
         @click="field.fill"
       >Fill in</button>
-      <button type="button" class="btn btn-secondary" :disabled="field.isBusy.value" @click="field.cancel">Cancel</button>
+      <button type="button" class="btn btn-secondary" @click="field.cancel">Cancel</button>
     </div>
 
     <div class="flex flex-wrap gap-2 border-t px-3 pt-3">

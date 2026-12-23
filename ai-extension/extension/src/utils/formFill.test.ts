@@ -53,3 +53,12 @@ describe("fillFields", () => {
         ).toEqual(["f1", "f2", "gone"]);
     });
 });
+
+describe("fillFields on a rich editor", () => {
+    it("reports a field whose editor did not take the text", () => {
+        document.body.innerHTML = `<div contenteditable="true" data-ai-field="f1">old</div>`;
+        document.execCommand = vi.fn(() => true);
+        expect(fillFields([{ fieldId: "f1", value: "new text" }])).toEqual(["f1"]);
+        delete (document as { execCommand?: unknown }).execCommand;
+    });
+});

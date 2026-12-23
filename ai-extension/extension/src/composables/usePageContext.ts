@@ -2,6 +2,7 @@ import type { PageSnapshot } from "../utils/pageArchive.ts";
 import { scanForm, type FormSnapshot } from "../utils/formScan.ts";
 import { fillFields, type FieldFill } from "../utils/formFill.ts";
 import { cancelPick, pickField } from "../utils/fieldPick.ts";
+import { fieldIdentity } from "../utils/fieldIdentity.ts";
 
 export interface PageContext {
     type: "selection" | "page";
@@ -107,4 +108,9 @@ export async function fillTabFields(tabId: number, fills: FieldFill[]): Promise<
         args: [fills],
     });
     return result ?? fills.map((fill) => fill.fieldId);
+}
+
+export async function readFieldIdentity(tabId: number, ids: string[]): Promise<string> {
+    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: fieldIdentity, args: [ids] });
+    return result ?? "";
 }

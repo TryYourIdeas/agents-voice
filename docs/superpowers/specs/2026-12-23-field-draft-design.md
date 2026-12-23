@@ -88,6 +88,7 @@ Context: Browser Channel. The extension server owns form filling. The bot does n
 | `extension/src/utils/fieldPick.ts` (new) | Run in the page: highlight, capture one click, stop on `Esc` or on a cancel call. |
 | `extension/src/composables/useFieldDraft.ts` (new) | Selection, draft, instructions, **Fill in**. It uses `fillFields` as it is. |
 | `extension/src/components/ChatView.vue` | The button, the **Fill in** and **Cancel** controls, and the routing of typed text. |
+| `extension/src/utils/fieldIdentity.ts` (new) | What the field asks, to compare before **Fill in**. |
 | `server/forms.ts` | `draftField`: find the question, select database files, write the draft. |
 | `server/http.ts` | `POST /api/forms/draft`, with a log entry for each request. |
 
@@ -101,6 +102,7 @@ The model has no tools. The page and the attached text are untrusted data, and t
 
 - No field selected, or a page that the extension cannot read: the panel says so and nothing changes.
 - The server or the model fails: the last draft stays open, and the user can try again.
+- The field asks a different question at **Fill in**: the panel does not write, and keeps the draft.
 - The field is gone at **Fill in**: the panel says so and keeps the draft text in the chat.
 
 ## Tests

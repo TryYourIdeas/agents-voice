@@ -7,6 +7,7 @@ import path from "node:path";
 
 const EXTENSION_PATH = path.resolve(import.meta.dirname, "../dist");
 const FORM = `<html><head><title>E2E Job</title></head><body><h1>Storage engineer</h1><form>
+  <p>Cover letter</p><div id="letter" contenteditable="true"><p>Dear team,</p></div>
   <label for="why">Why do you want to work here?</label><textarea id="why" maxlength="300">I like storage.</textarea>
   <fieldset><legend>Remote?</legend><label><input type="radio" name="remote" id="yes">Yes</label>
   <label><input type="radio" name="remote" id="no">No</label></fieldset>
@@ -43,10 +44,23 @@ test("side panel: pick a field, change the draft, fill it", async () => {
         const panel = await context.newPage();
 
         const asked: Record<string, any>[] = [];
+        const scanned: { label: string }[][] = [];
         await panel.route("http://localhost:*/**", async (route) => {
             const body = route.request().postDataJSON();
             if (route.request().url().endsWith("/api/chat/log")) return route.fulfill({ status: 204 });
+            if (route.request().url().endsWith("/api/forms/analyze")) {
+                scanned.push(body.fields);
+                return route.fulfill({ json: { truncated: false, questions: [] } });
+            }
             asked.push(body);
+            if (body.title && body.fields[0].value === "Dear team,") {
+                return route.fulfill({
+                    json: {
+                        question: "Cover letter", kind: "text", fieldIds: [body.selectedId], options: [],
+                        draft: ["Dear team,\nStorage is my work."], missing: [], sources: [], tooLong: false,
+                    },
+                });
+            }
             const radios = body.fields[0].kind === "radio";
             return route.fulfill({
                 json: {
@@ -89,6 +103,19 @@ test("side panel: pick a field, change the draft, fill it", async () => {
         expect(asked.at(-1)!.fields).toHaveLength(2);
         await press("Fill in");
         await expect(page.locator("#no")).toBeChecked();
+
+        await press("Help with a field");
+        await waitForPicker(page, "#letter");
+        await page.click("#letter");
+        await expect(panel.getByText("Field: Cover letter")).toBeVisible();
+        await press("Fill in");
+        await expect.poll(() => page.locator("#letter").innerText()).toMatch(/Dear team,\s+Storage is my work\./);
+        await expect(panel.getByText("Filled. Review the form before you submit it.")).toHaveCount(3);
+
+        // The fields drafted above are filled now: Fill form must not offer them again.
+        await press("Fill form");
+        await expect(panel.getByText("I found no empty form fields on this page.")).toBeVisible();
+        expect(scanned).toEqual([]);
 
         await press("Help with a field");
         await waitForPicker(page, "#why");

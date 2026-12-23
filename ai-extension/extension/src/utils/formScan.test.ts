@@ -96,3 +96,18 @@ describe("scanForm with a picked field", () => {
         expect(scan(`<input type="password" data-ai-pick value="x">`).selected).toBeUndefined();
     });
 });
+
+describe("scanForm after review", () => {
+    it("uses the pick mark once, so a later scan treats the field as filled", () => {
+        scan(`<textarea data-ai-pick>done</textarea><input>`);
+        expect(scanForm(1000).fields).toHaveLength(1);
+    });
+
+    it("leaves out custom lists that look like text boxes", () => {
+        const { fields, selected } = scan(`
+            <input role="combobox"><input aria-autocomplete="list"><input aria-haspopup="listbox" data-ai-pick>
+            <input aria-autocomplete="none">`);
+        expect(fields).toHaveLength(1);
+        expect(selected).toBeUndefined();
+    });
+});
