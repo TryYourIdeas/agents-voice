@@ -169,6 +169,44 @@ After updating llama.cpp, rebuild both targets and then the image
 |---|---|---|
 | `THINKING_MESSAGE` | `thinking...` | Sent to the chat before every model call. Set it empty to turn it off. Set it in the compose stack's `env_file` (`.env.whatsap-llama`). |
 
+## File storage (`/local` and `/s3`)
+
+The agent's file tools keep files on local disk. A path that starts with `/s3/` is in Amazon S3. Each device has its
+own area: `<prefix>/devices/<name>/`. `execute_bash`, diagrams and web search results use local disk only.
+
+Set these variables in `.env.whatsap-llama` for the Compose stack, or in `whatsap/.env` without Docker.
+
+| Variable | Use |
+|---|---|
+| `STORAGE_S3_BUCKET` | The bucket. If it is empty, `/s3` is not configured. |
+| `STORAGE_S3_REGION` | The region of the bucket. |
+| `STORAGE_S3_PREFIX` | Optional prefix of all keys. |
+| `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY` | Optional. Without them, the AWS default sign-in chain applies. |
+| `STORAGE_S3_ENDPOINT` | Optional. The address of an S3-compatible test server. |
+
+Prepare the bucket:
+
+1. Make a bucket that is private. Block all public access. Do not use the bucket that serves public images.
+2. Give the credentials only the permissions in this policy. Replace `BUCKET` and `PREFIX`. Without a prefix, use
+   `arn:aws:s3:::BUCKET/*` and remove the `Condition`.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::BUCKET/PREFIX/*" },
+    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::BUCKET",
+      "Condition": { "StringLike": { "s3:prefix": "PREFIX/*" } } }
+  ]
+}
+```
+
+To test a real bucket, run `STORAGE_TEST_BUCKET=BUCKET pnpm test` in `lib/storage/`, with the variables above. The
+test writes below `storage-test/`, so the policy for the test must also permit that prefix.
+
+**Limit:** the shell of `execute_bash` does not get the `STORAGE_S3_*` and `AWS_*` variables. This is not a full
+barrier, because the shell runs as the same user as the bot. The IAM policy in step 2 limits the damage.
+
 ## `text-to-speech` (Qwen3-TTS)
 
 | Env var | Default | Purpose |

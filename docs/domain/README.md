@@ -32,6 +32,7 @@ same agent also runs on a schedule and can draft e-mail that a human must confir
 | **Browser Channel** (Chrome side panel, form filling) | Supporting | Separate channel with a restricted agent profile | Own app; model only its restricted profile |
 | **Practice Library** (saved stories and pitches per chat) | Supporting | Keep, list, read and delete graded stories and pitches; few, stable rules | Plain modules; pure rules apart from the file adapter |
 | **Voice** (STT, TTS, voice cloning) | Generic | Solved problem wrapped around models | Adapter over the FastAPI services; do not model |
+| **File storage** (local disk, Amazon S3) | Generic | Solved problem | Adapter `lib/storage`; do not model |
 | **LLM serving, WhatsApp Web protocol, Yahoo IMAP/SMTP, Tavily search** | Generic | External | Anti-corruption layer; vocabulary must not leak |
 
 **Where DDD is deliberately not applied:** the voice services (`text-to-speech`, `lfm3-audio`, `kokoro-tts`) and `llama-server` are infrastructure with request/response

@@ -15,4 +15,18 @@ describe("execute_bash", () => {
         expect(String(out).trim().split("\n")[0]).toBe(deviceDir);
         expect(fs.readFileSync(path.join(deviceDir, "notes", "a.md"), "utf-8")).toBe("hi\n");
     });
+
+    it("does not give storage or AWS credentials to the shell", async () => {
+        process.env.STORAGE_S3_SECRET_ACCESS_KEY = "storage-secret-value";
+        process.env.AWS_SECRET_ACCESS_KEY = "aws-secret-value";
+        try {
+            const out = String(await createExecuteBashTool().invoke({ command: "env" }, { configurable: { thread_id: `device:${device}:chat` } }));
+            expect(out).not.toContain("storage-secret-value");
+            expect(out).not.toContain("aws-secret-value");
+            expect(out).toContain("PATH=");
+        } finally {
+            delete process.env.STORAGE_S3_SECRET_ACCESS_KEY;
+            delete process.env.AWS_SECRET_ACCESS_KEY;
+        }
+    });
 });

@@ -133,3 +133,15 @@ describe("replayResearchSink", () => {
         expect(paths.some((p) => p.endsWith("_query.json"))).toBe(true);
     });
 });
+
+describe("replay file tools with /s3 paths", () => {
+    it("writes, reads and lists in memory, apart from the local files", async () => {
+        const { call } = setup();
+        const run = async (name: string, input: object) => String(await call(name, input));
+        await run("my_write_file", { file_path: "/s3/r/a.md", content: "hi" });
+        await run("my_write_file", { file_path: "local.txt", content: "x" });
+        expect(await run("my_read_file", { file_path: "/s3/r/a.md" })).toBe("hi");
+        expect(JSON.parse(await run("list_directory", { directoryPath: "/s3" }))).toEqual(["r"]);
+        expect(JSON.parse(await run("list_directory", { directoryPath: "." }))).toEqual(["local.txt"]);
+    });
+});

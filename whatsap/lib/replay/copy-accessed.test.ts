@@ -67,3 +67,11 @@ describe("copyAccessedFiles", () => {
         await expect(copyAccessedFiles({ events: [tool("list_directory", { directoryPath: "x" })], device: "d", deviceRoot: path.join(root, "nope"), sandbox: sb })).resolves.toBeUndefined();
     });
 });
+
+describe("accessedPaths and storage mounts", () => {
+    it("copies /local paths from disk and never /s3 paths", () => {
+        const read = (file_path: string) => ({ kind: "tool", name: "my_read_file", status: "ok", input: JSON.stringify({ file_path }), content: "" });
+        const r = accessedPaths([read("/local/a.md"), read("/s3/b.md")] as any, "primary");
+        expect([...r.read]).toEqual(["a.md"]);
+    });
+});

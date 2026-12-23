@@ -45,6 +45,11 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **Post run** | The generate-posts pipeline run a confirmed proposal started, with its progress and result, polled by the panel. | `lib/post-runs.ts` |
 | **Browser profile** | The restricted agent profile behind the Chrome side panel: tool subset, read-only memory, no WhatsApp notices. | `browser-agent.ts` |
 | **Knowledge (extension)** | The text database used to fill web forms. Owned by the extension server, not the agent. | `ai-extension/server/knowledge.ts` |
+| **Storage** | The one interface that saves and reads files on local disk or in Amazon S3. | `lib/storage` |
+| **Mount** | A top-level name in a storage path, `/local` or `/s3`, that selects where the file is. | `lib/storage` |
+| **Storage path** | A mount and a path below it, for example `/s3/reports/a.md`. A relative path means `/local`. | `lib/storage` |
+| **Storage scope** | A view of storage limited to one prefix in each mount, for example one device. | `lib/storage` |
+| **Run lock** | The file that lets only one runner process a generate-posts prompt queue at a time. `PLANNED (spec: 2026-12-22-file-storage-design.md)` | `generate-posts` |
 
 ## Terms that are easy to confuse
 

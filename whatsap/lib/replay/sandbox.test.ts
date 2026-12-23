@@ -39,3 +39,14 @@ describe("Sandbox.persist", () => {
         expect(db.prepare("SELECT seq, kind, text FROM replay_messages").all()).toEqual([{ seq: 1, kind: "reply", text: "hi" }]);
     });
 });
+
+describe("Sandbox.normalizePath and storage mounts", () => {
+    const s = new Sandbox();
+    it("treats /local as the sandbox root and keeps /s3 apart", () => {
+        expect(s.normalizePath("/local/a/b.txt")).toBe("a/b.txt");
+        expect(s.normalizePath("/s3/r/a.md")).toBe("/s3/r/a.md");
+        expect(s.normalizePath("/s3/")).toBe("/s3");
+        expect(() => s.normalizePath("/s3/../a")).toThrow();
+        expect(() => s.normalizePath("/local/../a")).toThrow();
+    });
+});
