@@ -336,6 +336,14 @@ sequenceDiagram
     A->>A: remove those messages
 ```
 
+### 4.8 Keep files in Amazon S3
+
+1. Set up the bucket. Refer to [`config.md`](./config.md#file-storage-local-and-s3).
+2. Tell the agent the path, for example: `@ai save this summary to /s3/reports/summary.md`.
+3. To see the files, send `@ai list the files in /s3/reports`.
+
+A path without `/s3/` is on local disk. After a write to S3, the tool reply ends with `(Amazon S3)`.
+
 ## 5. Chrome extension
 
 The extension shows a side panel where you chat with the agent about a web page. The agent is the same agent as

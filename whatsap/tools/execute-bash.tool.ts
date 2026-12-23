@@ -9,6 +9,12 @@ import { resolveDeviceCwd } from "../lib/device-scoped-path.ts";
  * This tool allows the agent to run shell commands for file operations,
  * system queries, and other tasks that require command-line execution.
  */
+// The shell is driven by a model that reads untrusted text: it gets no storage or AWS credentials. This is not a
+// full barrier (the shell runs as the bot's own user).
+function shellEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !/^(STORAGE_S3_|AWS_)/.test(name)));
+}
+
 const bashUsage = z.object({
   command: z.string()
     .describe("The bash command to execute"),
@@ -26,7 +32,7 @@ export const createExecuteBashTool = () => {
       console.log("Executing bash command:", command, cwd ? `(cwd: ${cwd})` : "");
       
       return new Promise((resolve, reject) => {
-        exec(command, { maxBuffer: 10 * 1024 * 1024, cwd }, (error, stdout, stderr) => {
+        exec(command, { maxBuffer: 10 * 1024 * 1024, cwd, env: shellEnv(process.env) }, (error, stdout, stderr) => {
           if (error) {
             console.error(`exec error: ${error}`);
             reject(stderr + error);

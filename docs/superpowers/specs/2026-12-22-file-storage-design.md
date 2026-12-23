@@ -1,6 +1,6 @@
 # File storage: local disk and Amazon S3
 
-Date: 2026-12-22. Status: waiting for approval.
+Date: 2026-12-22. Status: approved. Phase 1 is built.
 
 Items marked **(proposed)** were not discussed. The writer selected them. Examine these items first.
 
@@ -66,6 +66,7 @@ interface Storage {
   load(path: string, options?: { offset?: number; length?: number }): Promise<Uint8Array>;
   stat(path: string): Promise<{ type: "file" | "directory"; size: number; version: string } | undefined>;
   ls(path: string): Promise<{ name: string; type: "file" | "directory" }[]>;
+  makeDirectory(path: string): Promise<void>; // S3: does nothing
   remove(path: string): Promise<void>;
   scope(subPath: string): Storage;
 }
@@ -109,7 +110,7 @@ Each phase works and can ship by itself. Each phase gets its own implementation 
 ### Phase 1: component and agent files
 
 - Make `lib/storage`.
-- `my_write_file`, `my_read_file`, `list_directory`, `create_directory` and `download_file` use it with the device
+- `my_write_file`, `my_read_file`, `list_directory`, `create_directory`, `check_directory_exists` and `download_file` use it with the device
   scope. S3 keys are `<prefix>/devices/<name>/...`.
 - `create_directory` on `/s3` does nothing and reports success.
 - `render_diagram` and `web_search` continue to write local files. The bot sends diagrams from a local path.

@@ -105,11 +105,11 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 - Browser-profile consequence: `post-writer` is now in `BROWSER_AGENTS`, with `post_propose` as its only post tool;
   `post_generate` is not available there.
 
-**File storage and the pipeline** `PLANNED (spec: 2026-12-22-file-storage-design.md)`
+**File storage and the pipeline**
 - A storage scope cannot be left: a path that goes above it is an error. A device's file tools use the device scope
   in each mount. This does not bind `execute_bash`.
-- Only one runner processes a prompt queue at a time. The **run lock** expires 10 minutes after its last update.
-- A runner that loses its run lock does not publish.
+- `PLANNED (spec: 2026-12-22-file-storage-design.md)` Only one runner processes a prompt queue at a time. The **run lock** expires 10 minutes after its last update.
+- `PLANNED (spec: 2026-12-22-file-storage-design.md)` A runner that loses its run lock does not publish.
 
 ## 5. Memory & Compaction
 

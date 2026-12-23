@@ -163,6 +163,11 @@ via the `send_audio` tool. Audio is only generated when asked. Needs `TTS_URL` (
   and the `get_current_datetime` tool returns exact values (optionally for another timezone). Recurring
   task runs are told which day they are for. Configure the zone with `AGENT_TIMEZONE`.
 
+### File storage
+
+The file tools can keep files on local disk or in Amazon S3. Ask for a path that starts with `/s3/` to keep a file in
+S3. Set it up with [`config.md`](./config.md#file-storage-local-and-s3).
+
 ### Progress notice
 
 Sends `thinking...` before every model call in a live chat (`THINKING_MESSAGE`).

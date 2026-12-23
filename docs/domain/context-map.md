@@ -23,7 +23,7 @@ flowchart LR
     VOICE[(Voice: STT / TTS)]
     YAHOO[(Yahoo IMAP/SMTP)]
     SEARCH[(Tavily)]
-    FILES[(File storage: local disk / Amazon S3 - PLANNED)]
+    FILES[(File storage: local disk / Amazon S3)]
   end
 
   DEV -- "customer/supplier: connected device, chat events" --> CONV
@@ -45,7 +45,7 @@ flowchart LR
   BROW -- "customer: restricted profile" --> CAT
   BROW -- "user-confirmed post proposal" --> GEN[(generate-posts API)]
   BROW -- "writes same agent log" --> OBS
-  CONV -. "PLANNED: file tools, via Storage" .-> FILES
+  CONV -. "file tools, via Storage" .-> FILES
   STORY -. "PLANNED: saved pieces" .-> FILES
   BROW -. "PLANNED: knowledge notes" .-> FILES
   GEN -. "PLANNED: queue and results" .-> FILES
@@ -64,7 +64,7 @@ flowchart LR
 | Observability → Catalogue | Conformist | The log mirrors agent/turn vocabulary and does not shape it. |
 | Browser Channel → generate-posts | Customer/supplier, **human-gated** | The `post-writer` agent may only *propose*; the user's Confirm in the panel starts `POST /api/v1/runs` (published language: `post-image` / `post-animation`). Spec `2026-12-21-browser-post-proposal-design.md`. |
 | Browser Channel → Catalogue | Customer/supplier | Uses a restricted profile of the same agent; the extension server owns form filling (ADR `2026-12-14-extension-form-filling`) and the shared log (ADR `2026-12-14-shared-agent-log`). |
-| Conversation tools, Practice Library, Browser Channel, generate-posts → File storage | Anti-corruption layer | `PLANNED (spec: 2026-12-22-file-storage-design.md)` `lib/storage` hides S3 vocabulary (bucket, key, ETag). |
+| Conversation tools, Practice Library, Browser Channel, generate-posts → File storage | Anti-corruption layer | `lib/storage` hides S3 vocabulary (bucket, key, ETag). Today only the bot's file tools use it; the other three are `PLANNED`. |
 
 ## Boundary notes
 
