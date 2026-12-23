@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { s3ConfigFromEnv, storageFromEnv } from "./config.ts";
 import { NotFound } from "./errors.ts";
 import { FakeS3 } from "./fake-s3.ts";
@@ -10,6 +10,7 @@ import { createLocalDriver } from "./local-driver.ts";
 import { createS3Driver } from "./s3-driver.ts";
 import { createStorage } from "./storage.ts";
 import { contract } from "./storage.contract.ts";
+import type { Storage } from "./types.ts";
 
 const make = async (client: any = new FakeS3(), prefix = "p") => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "storage-"));
@@ -53,11 +54,25 @@ describe("s3 driver", () => {
 });
 
 describe.skipIf(!process.env.STORAGE_TEST_BUCKET)("s3 (real)", () => {
-    const real = async () =>
-        storageFromEnv(
-            { ...process.env, STORAGE_S3_BUCKET: process.env.STORAGE_TEST_BUCKET, STORAGE_S3_PREFIX: `storage-test/${randomUUID()}` },
+    const used: Storage[] = [];
+    // Below the configured prefix: an IAM policy limited to that prefix refuses any other key.
+    const real = async () => {
+        const prefix = [s3ConfigFromEnv(process.env)?.prefix, "storage-test", randomUUID()].filter(Boolean).join("/");
+        const storage = storageFromEnv(
+            { ...process.env, STORAGE_S3_BUCKET: process.env.STORAGE_TEST_BUCKET, STORAGE_S3_PREFIX: prefix },
             await fs.mkdtemp(path.join(os.tmpdir(), "storage-")),
         );
+        used.push(storage);
+        return storage;
+    };
+    const removeBelow = async (storage: Storage, dir: string): Promise<void> => {
+        for (const { name, type } of await storage.ls(dir)) {
+            await (type === "directory" ? removeBelow(storage, `${dir}/${name}`) : storage.remove(`${dir}/${name}`));
+        }
+    };
+    afterAll(async () => {
+        for (const storage of used) await removeBelow(storage, "/s3");
+    }, 60_000);
     contract("contract", real, "/s3");
 });
 
