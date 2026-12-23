@@ -160,7 +160,7 @@ describe("form endpoints", () => {
         read: vi.fn(async () => ""),
         add: vi.fn(async () => "email.md"),
     };
-    const ask = vi.fn(async (system: string, _user: string) =>
+    const ask = vi.fn(async (system: string, _user: string): Promise<string> =>
         system.startsWith("You file")
             ? '{"filename":"email","description":"Email"}'
             : '{"questions":[{"question":"Email?","fieldIds":["f1"]}]}'
@@ -174,6 +174,19 @@ describe("form endpoints", () => {
         expect(res.body.truncated).toBe(true);
         expect(res.body.questions[0]).toMatchObject({ question: "Email?", fieldIds: ["f1"], answer: null });
         expect(ask.mock.calls[0][1].endsWith("HTML:\nxxxxx")).toBe(true);
+    });
+
+    it("drafts one selected field, cutting the page and logging the request", async () => {
+        vi.mocked(logExchange).mockClear();
+        ask.mockResolvedValueOnce('{"question":"Email?","files":[]}').mockResolvedValueOnce('{"answer":"a@b.c","missing":[],"sources":[]}');
+        const { fields, ...rest } = page;
+        const body = { ...rest, selectedId: "f1", fields, instructions: ["shorter"], threadId: "t1" };
+        const res = await request(app()).post("/api/forms/draft").set("Origin", EXTENSION_ORIGIN).send(body);
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({ question: "Email?", draft: ["a@b.c"] });
+        expect(ask.mock.calls.at(-2)![1].endsWith("HTML:\nxxxxx")).toBe(true);
+        expect(vi.mocked(logExchange).mock.calls[0].slice(0, 2)).toEqual(["t1", "Help with a field: t (u)\nshorter"]);
+        expect((await request(app()).post("/api/forms/draft").send({ ...body, fields: [] })).status).toBe(400);
     });
 
     it("rejects a form without fields and another origin", async () => {
