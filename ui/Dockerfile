@@ -11,5 +11,5 @@ ENV NODE_ENV=production \
     NITRO_HOST=0.0.0.0 \
     NITRO_PORT=3000
 COPY --from=builder /app/.output ./.output
-EXPOSE 3000
+EXPOSE ${NITRO_PORT}
 CMD ["node", ".output/server/index.mjs"]

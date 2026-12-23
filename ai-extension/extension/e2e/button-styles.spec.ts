@@ -18,7 +18,7 @@ test("side panel: buttons look like buttons", async () => {
 
         const panel = await context.newPage();
         await panel.setViewportSize({ width: 360, height: 520 });
-        await panel.route("http://localhost:3200/**", (route) =>
+        await panel.route("http://localhost:*/**", (route) =>
             route.fulfill({ json: { reply: "Here is what I think about **this page**." } })
         );
         await panel.goto(`chrome-extension://${extensionId}/src/sidepanel/index.html`);

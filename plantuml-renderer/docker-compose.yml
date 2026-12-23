@@ -5,9 +5,9 @@ services:
   plantuml-renderer:
     build: .
     ports:
-      - "3000:3000"
+      - "${PLANTUML_PORT:-3000}:${PLANTUML_PORT:-3000}"
     environment:
-      PORT: 3000
+      PORT: "${PLANTUML_PORT:-3000}"
       PLANTUML_TIMEOUT_MS: 10000
       MAX_DIAGRAM_SIZE: 1048576
       MAX_CONCURRENT_RENDERS: 2
@@ -29,7 +29,7 @@ services:
     tmpfs:
       - /tmp
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:${PLANTUML_PORT:-3000}/health"]
       interval: 30s
       timeout: 5s
       retries: 3

@@ -21,7 +21,8 @@ COPY start-llama-server.sh .
 
 RUN chmod +x start-llama-server.sh llama/llama-server
 
-EXPOSE 3350
+ENV LLAMA_SERVER_PORT=3350
+EXPOSE ${LLAMA_SERVER_PORT}
 
 # start-llama-server.sh has no shebang line, so it must be run through a shell
 # rather than exec'd directly (exec form would hit "exec format error").

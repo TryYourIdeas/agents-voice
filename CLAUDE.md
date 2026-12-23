@@ -33,16 +33,20 @@ Every port that a container listens on or publishes must be from 3000 to 3500. T
 `EXPOSE`, the server's listen port, healthchecks and service URLs, in every Compose file and Dockerfile.
 The host model server on :1235 is not a container, so the rule does not apply to it.
 
-| Port | Service |
-|---|---|
-| 3000 | `ui`; `generate-posts` and `plantuml-renderer` (inside their containers) |
-| 3100 | `generate-posts` (host) |
-| 3200 | `ai-extension-server` |
-| 3300 | `tts` |
-| 3310 | `lfm3-audio` |
-| 3320 | `kokoro-tts` |
-| 3350 | `llama-server` |
-| 3401 | `whatsap` internal API |
+Each port is a variable with a default. Set it in the root `.env` (see `.env.example`). Do not write a new port
+number in a Compose file or Dockerfile without a variable.
+
+| Variable | Default | Service |
+|---|---|---|
+| `UI_PORT` | 3000 | `ui` |
+| `GENERATE_POSTS_PORT` | 3100 | `generate-posts` (host; inside its container it is 3000, set by that project) |
+| `AI_EXTENSION_PORT` | 3200 | `ai-extension-server`; also built into the Chrome extension |
+| `TTS_PORT` | 3300 | `tts` |
+| `LFM3_PORT` | 3310 | `lfm3-audio` |
+| `KOKORO_PORT` | 3320 | `kokoro-tts` |
+| `LLAMA_SERVER_PORT` | 3350 | `llama-server` |
+| `INTERNAL_API_PORT` | 3401 | `whatsap` internal API |
+| `PLANTUML_PORT` | 3000 | `plantuml-renderer` (its own Compose file) |
 
 ## Commands
 

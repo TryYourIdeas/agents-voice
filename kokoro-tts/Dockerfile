@@ -24,5 +24,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app.py .
 
-EXPOSE 3320
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "3320"]
+ENV KOKORO_PORT=3320
+EXPOSE ${KOKORO_PORT}
+CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port \"$KOKORO_PORT\""]

@@ -34,5 +34,6 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py .
-EXPOSE 3310
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "3310"]
+ENV LFM3_PORT=3310
+EXPOSE ${LFM3_PORT}
+CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port \"$LFM3_PORT\""]

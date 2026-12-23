@@ -35,7 +35,7 @@ test("side panel: fill a form, confirming and asking", async () => {
 
         const saved: string[] = [];
         const logged: string[] = [];
-        await panel.route("http://localhost:3200/**", async (route) => {
+        await panel.route("http://localhost:*/**", async (route) => {
             const body = route.request().postDataJSON();
             if (route.request().url().endsWith("/api/chat/log")) {
                 logged.push(body.userMessage);

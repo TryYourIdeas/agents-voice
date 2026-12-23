@@ -9,6 +9,10 @@ This guide gives the configuration of the two Docker Compose stacks.
 
 Run only one stack at a time, because they use the same ports.
 
+You can change a port in the root `.env` file. `.env.example` lists the variables and their defaults. The port
+numbers in this document are the defaults. Keep each port from 3000 to 3500. If you change `AI_EXTENSION_PORT`,
+build the Chrome extension again.
+
 ## Speech stack
 
 | Service | Host port | GPU | What it does |
