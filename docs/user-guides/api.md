@@ -167,6 +167,28 @@ All take `threadId`. `confirm` and `discard` also take `proposalId`, and `confir
 
 `answer` is `null` when the database does not hold it.
 
+### `POST /api/forms/draft`
+
+A draft for one field that the user selected. The server keeps no state.
+
+```json
+{ "url": "...", "title": "...", "html": "<form>...</form>", "selectedId": "f2",
+  "fields": [{ "id": "f2", "kind": "text", "label": "Why us?", "value": "...", "maxLength": 300 }],
+  "context": { "type": "page", "text": "...", "url": "..." },
+  "previousDraft": "...", "instructions": ["shorter"], "threadId": "..." }
+```
+
+`fields` holds the selected field and the fields that answer the same question. `context`, `previousDraft`,
+`instructions` and `threadId` are optional. Response:
+
+```json
+{ "question": "Why us?", "kind": "text", "fieldIds": ["f2"], "options": [],
+  "draft": ["..."], "missing": [], "sources": ["work.md", "job description"], "tooLong": false }
+```
+
+`draft` is `null` when a necessary fact is not available. `tooLong` is `true` when the draft is longer than
+`maxLength` after one more try.
+
 ### `POST /api/chat/log`
 
 `{ "threadId": "...", "userMessage": "Fill in", "reply": "..." }` → `204`. Records an exchange the panel

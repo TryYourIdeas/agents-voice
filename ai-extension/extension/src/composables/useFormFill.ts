@@ -1,7 +1,7 @@
 import { ref, type Ref } from "vue";
 import { threadId, type ChatMessage } from "./useChat.ts";
 import { fillTabFields, scanActiveForm, type TabForm } from "./usePageContext.ts";
-import { postJson, saveToDatabase } from "../utils/knowledgeApi.ts";
+import { logPanelExchange, postJson, saveToDatabase } from "../utils/knowledgeApi.ts";
 import type { FieldFill } from "../utils/formFill.ts";
 
 export interface FormQuestion {
@@ -28,7 +28,10 @@ function parseReply(question: FormQuestion, text: string): string[] | null {
 }
 
 /** Which fields to set so the form holds `answer`. */
-function toFills({ kind, fieldIds, options }: FormQuestion, answer: string[]): FieldFill[] {
+export function toFills(
+    { kind, fieldIds, options }: Pick<FormQuestion, "kind" | "fieldIds" | "options">,
+    answer: string[]
+): FieldFill[] {
     // A lone checkbox is a yes/no question: "No" leaves it unticked.
     if (kind === "checkbox" && fieldIds.length === 1) {
         return same(answer[0], "yes") ? [{ fieldId: fieldIds[0], value: answer[0] }] : [];
@@ -134,27 +137,17 @@ export function useFormFill(serverUrl: string, messages: Ref<ChatMessage[]>) {
         }
     }
 
-    // The server never sees these exchanges, so they are sent to its agent log.
-    function record(userMessage: string, from: number) {
-        const reply = messages.value
-            .slice(from)
-            .filter((message) => message.role === "agent")
-            .map((message) => message.text)
-            .join("\n\n");
-        // A missing log entry must not get in the way of filling the form.
-        fetch(`${serverUrl}/api/chat/log`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ threadId, userMessage, reply }),
-        }).catch((error) => console.warn("[ai-extension] could not log the exchange:", reason(error)));
-    }
-
     /** Shows what the user did, then records it with the agent's response to it. */
     async function exchange(userMessage: string, act: () => void | Promise<void>) {
         messages.value.push({ role: "user", text: userMessage });
         const from = messages.value.length;
         await act();
-        record(userMessage, from);
+        const reply = messages.value
+            .slice(from)
+            .filter((message) => message.role === "agent")
+            .map((message) => message.text)
+            .join("\n\n");
+        logPanelExchange(serverUrl, userMessage, reply);
     }
 
     async function confirm() {

@@ -2,21 +2,23 @@ import express, { type Express, type Request, type Response, type NextFunction }
 import cors from "cors";
 import { z } from "zod";
 import { formatContext, type PageContext } from "./context.ts";
-import { addToKnowledge, analyzeForm, fieldSchema, type AskModel, type Question } from "./forms.ts";
+import { addToKnowledge, analyzeForm, draftField, draftFieldSchema, fieldSchema, type AskModel, type FieldDraft, type Question } from "./forms.ts";
 import { BotError, callAgent, confirmPost, discardPost, getPostState, logExchange, recordExchange } from "./whatsap.ts";
 import { createKnowledgeBase, type KnowledgeBase } from "./knowledge.ts";
 import { askModel } from "./model.ts";
 
+const contextSchema = z
+    .object({
+        type: z.enum(["selection", "page"]),
+        text: z.string(),
+        url: z.string(),
+    })
+    .optional();
+
 const chatRequestSchema = z.object({
     message: z.string().min(1),
     threadId: z.string().min(1),
-    context: z
-        .object({
-            type: z.enum(["selection", "page"]),
-            text: z.string(),
-            url: z.string(),
-        })
-        .optional(),
+    context: contextSchema,
 });
 
 const formRequestSchema = z.object({
@@ -25,6 +27,14 @@ const formRequestSchema = z.object({
     html: z.string(),
     fields: z.array(fieldSchema).min(1),
     threadId: z.string().optional(),
+});
+
+const draftRequestSchema = formRequestSchema.extend({
+    selectedId: z.string().min(1),
+    fields: z.array(draftFieldSchema).min(1),
+    context: contextSchema,
+    previousDraft: z.string().optional(),
+    instructions: z.array(z.string().min(1)).optional(),
 });
 
 /** What the log shows as the answer to "Fill form". */
@@ -135,6 +145,32 @@ export function createApp({
         } catch (error) {
             console.error(`[ai-extension] form analysis failed for ${page.url}:`, error);
             res.status(500).json({ error: describeAgentError(error, "Could not read the form") });
+        }
+    });
+
+    app.post("/api/forms/draft", async (req, res) => {
+        const parsed = draftRequestSchema.safeParse(req.body);
+        if (!parsed.success) {
+            res.status(400).json({ error: parsed.error.message });
+            return;
+        }
+        const { threadId, context, ...request } = parsed.data;
+        const page = {
+            ...request,
+            html: request.html.slice(0, maxFormHtmlChars),
+            context: formatContext(context as PageContext | undefined, maxContextChars),
+        };
+        const asked = [`Help with a field: ${page.title} (${page.url})`, request.instructions?.at(-1)];
+        try {
+            let result: FieldDraft | undefined;
+            await logExchange(threadId, asked.filter(Boolean).join("\n"), async () => {
+                result = await draftField(ask, knowledge, page);
+                return `${result.question} → ${result.draft?.join(", ") ?? "(no draft)"}`;
+            });
+            res.json(result);
+        } catch (error) {
+            console.error(`[ai-extension] field draft failed for ${page.url}:`, error);
+            res.status(500).json({ error: describeAgentError(error, "Could not write a draft") });
         }
     });
 

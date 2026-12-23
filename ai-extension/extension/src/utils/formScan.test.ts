@@ -65,3 +65,49 @@ describe("scanForm", () => {
         expect(result.truncated).toBe(true);
     });
 });
+
+describe("scanForm with a picked field", () => {
+    it("includes a picked field that has text, with its text and limit", () => {
+        const { fields, selected } = scan(`<input id="a"><textarea data-ai-pick maxlength="200">my start</textarea>`);
+        expect(fields[1]).toEqual({ id: "f2", kind: "text", label: "", value: "my start", maxLength: 200 });
+        expect(selected).toEqual({ id: "f2", group: ["f2"] });
+    });
+
+    it("includes the whole group of a picked radio, although one is checked", () => {
+        const { selected } = scan(`
+            <label><input type="radio" name="v" checked> Yes</label>
+            <label><input type="radio" name="v" data-ai-pick> No</label>`);
+        expect(selected).toEqual({ id: "f2", group: ["f1", "f2"] });
+    });
+
+    it("groups ARIA checkboxes by their fieldset", () => {
+        const { selected } = scan(`
+            <fieldset><div role="checkbox" aria-checked="true">A</div><div role="checkbox" data-ai-pick>B</div></fieldset>
+            <div role="checkbox">C</div>`);
+        expect(selected).toEqual({ id: "f2", group: ["f1", "f2"] });
+    });
+
+    it("gives the chosen option of a picked select as its value", () => {
+        const { fields } = scan(`<select data-ai-pick><option value=""></option><option value="br" selected>Brazil</option></select>`);
+        expect(fields[0]).toMatchObject({ kind: "select", value: "Brazil" });
+    });
+
+    it("reports no selection for a picked password field", () => {
+        expect(scan(`<input type="password" data-ai-pick value="x">`).selected).toBeUndefined();
+    });
+});
+
+describe("scanForm after review", () => {
+    it("uses the pick mark once, so a later scan treats the field as filled", () => {
+        scan(`<textarea data-ai-pick>done</textarea><input>`);
+        expect(scanForm(1000).fields).toHaveLength(1);
+    });
+
+    it("leaves out custom lists that look like text boxes", () => {
+        const { fields, selected } = scan(`
+            <input role="combobox"><input aria-autocomplete="list"><input aria-haspopup="listbox" data-ai-pick>
+            <input aria-autocomplete="none">`);
+        expect(fields).toHaveLength(1);
+        expect(selected).toBeUndefined();
+    });
+});

@@ -489,6 +489,30 @@ sequenceDiagram
     end
 ```
 
+#### Help with one field
+
+Use this procedure for a written question, for example in a job application.
+
+1. If the job description is on a different page, open that page and click **Use page**.
+2. Open the page with the form.
+3. Click **Help with a field**.
+4. Click the field on the page. To stop, press `Esc` or click **Cancel**.
+5. Read the draft. It shows its sources and the facts that the agent did not have.
+6. To change the draft, type an instruction, for example `shorter`.
+7. To write the draft into the field, click **Fill in** or type `ok`.
+
+While the agent writes, **Cancel** stops the draft. If a change cannot be written, the earlier draft stays.
+If the page puts a different question in the field, **Fill in** does not write.
+
+While a draft is open, typed text is an instruction and not the answer. To write your own text, type it in the
+field on the page. **Cancel** closes the draft and does not change the page.
+
+The agent gets facts about you only from your database and from your instructions. Read each draft before you
+submit the form, because the model can make a mistake. The extension does not save drafts to the database.
+
+A field that has text can be selected. On checkboxes, **Fill in** can add a tick, but it cannot remove one.
+This function does not operate on forms in iframes, or on password fields, file fields and custom lists.
+
 ### 5.6 Find the log of the side panel
 
 Open `http://localhost:3000/logs` and select `ai-extension` in the **Agent** filter. The log has your chat
