@@ -58,7 +58,8 @@ File storage is a **generic** subdomain. It gets an adapter and no aggregates.
 
 ## The component
 
-A new TypeScript package, `lib/storage`, built to `dist` as `lib/langchain-agent-kit` is. **(proposed)**
+A TypeScript package, source in `lib/storage`, published to npm as `@jlabrada/storage`. Other projects install it from
+npm.
 
 ```ts
 interface Storage {
@@ -141,8 +142,7 @@ Layout below the root: `generate-posts/prompts-{post,tip,video,animation}/{pendi
   that finds this file does not publish again. This applies when a run stops after the publish step. **(proposed)**
 - The UI server reads queues and results through storage. `startRun` saves the prompt with `ifAbsent`. The `/api/v1`
   request and response shapes do not change.
-- `generate-posts` depends on `file:../whatsap-agent/lib/storage`. Its Docker build gets the package as an
-  additional build context. This connects the two repositories: they must stay side by side. **(proposed)**
+- `generate-posts` installs `@jlabrada/storage` from npm. The two repositories need no link.
 - Remove the bot tools `post_queue_prompt` and `post_run_pipeline` and `lib/generate-posts.ts` (keep `slugify`).
   They write to a local folder, and `post_generate` replaces them. **(proposed)**
 - A copy command puts the existing `prompts-*` folders in S3. It does not delete them.

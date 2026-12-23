@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createLocalDriver, createStorage, type Storage } from "storage";
+import { createLocalDriver, createStorage, type Storage } from "@jlabrada/storage";
 import { readFileSlice } from "./read-file-slice.ts";
 
 let dir: string;

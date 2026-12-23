@@ -5,8 +5,8 @@ import path from "node:path";
 
 // With `fake.s3Dir` set, /s3 is a temporary directory; otherwise the real configuration applies (none in tests).
 const fake = vi.hoisted(() => ({ s3Dir: undefined as string | undefined }));
-vi.mock("storage", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("storage")>();
+vi.mock("@jlabrada/storage", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@jlabrada/storage")>();
     return {
         ...actual,
         storageFromEnv: (env: NodeJS.ProcessEnv, localRoot: string) =>

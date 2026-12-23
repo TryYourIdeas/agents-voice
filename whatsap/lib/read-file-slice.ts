@@ -5,7 +5,7 @@
 // overflows it and the whole request fails. Reads at most `maxBytes` from
 // `offset` and appends a notice telling the model how to page on.
 
-import { NotFound, type Storage } from "storage";
+import { NotFound, type Storage } from "@jlabrada/storage";
 
 export const DEFAULT_READ_MAX_BYTES = Number(process.env.READ_FILE_MAX_BYTES) || 20_000;
 
