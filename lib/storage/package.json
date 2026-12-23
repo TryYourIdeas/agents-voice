@@ -1,6 +1,6 @@
 {
-    "name": "storage",
-    "version": "1.0.0",
+    "name": "@jlabrada/storage",
+    "version": "0.1.0",
     "description": "File storage on local disk (/local) and Amazon S3 (/s3) behind one interface.",
     "type": "module",
     "files": [
@@ -16,7 +16,8 @@
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
         "test": "vitest run",
-        "test:watch": "vitest"
+        "test:watch": "vitest",
+        "prepublishOnly": "npm run build && npm test"
     },
     "dependencies": {
         "@aws-sdk/client-s3": "^3.1195.0"
@@ -25,5 +26,16 @@
         "@types/node": "^22.10.0",
         "typescript": "^5.7.2",
         "vitest": "^5.0.0"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TryYourIdeas/agents-voice.git",
+        "directory": "lib/storage"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "engines": {
+        "node": ">=22"
     }
 }
