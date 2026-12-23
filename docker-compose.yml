@@ -3,7 +3,7 @@ services:
     build: ./text-to-speech
     image: qwen3-tts:latest
     ports:
-      - "8000:8000"
+      - "3300:3300"
     volumes:
       # Persist downloaded model weights between runs.
       - ./models:/models
@@ -29,7 +29,7 @@ services:
               count: all
               capabilities: [gpu]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:3300/health').status==200 else 1)"]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -41,9 +41,9 @@ services:
       dockerfile: llama-server/Dockerfile
     image: llama-server-qwen3.5:latest
     ports:
-      - "5050:5050"
+      - "3350:3350"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5050/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:3350/health"]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -56,7 +56,7 @@ services:
       - "3000:3000"
     environment:
       # Maps to runtimeConfig.ttsUrl in nuxt.config.ts (Nuxt 3 NUXT_* override).
-      NUXT_TTS_URL: http://tts:8000
+      NUXT_TTS_URL: http://tts:3300
       # Agent log viewer (/logs page); opened read-only. See whatsap/docs/agent-logs.md.
       NUXT_AGENT_LOGS_DB: /data/logs/agent-logs.db
     volumes:

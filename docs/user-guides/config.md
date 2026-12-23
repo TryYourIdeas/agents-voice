@@ -13,9 +13,9 @@ Run only one stack at a time, because they use the same ports.
 
 | Service | Host port | GPU | What it does |
 |---|---|---|---|
-| `tts` | 8000 | Yes (or a CPU build) | Text to speech |
+| `tts` | 3300 | Yes (or a CPU build) | Text to speech |
 | `ui` | 3000 | No | Web UI |
-| `llama-server` | 5050 | No | Local model server |
+| `llama-server` | 3350 | No | Local model server |
 
 The healthcheck of `tts` has a `start_period` of 300 s, because the first load of the model is slow.
 
@@ -39,12 +39,12 @@ The bot (`whatsap/`, refer to `whatsap/CLAUDE.md`) and its services. The Compose
 
 | Service | Host port | GPU | What it does |
 |---|---|---|---|
-| `whatsap` | none | No | The bot. Its internal API (4001) is only on the Docker network |
-| `ai-extension-server` | 4100 (`127.0.0.1` only) | No | Server of the Chrome extension |
+| `whatsap` | none | No | The bot. Its internal API (3401) is only on the Docker network |
+| `ai-extension-server` | 3200 (`127.0.0.1` only) | No | Server of the Chrome extension |
 | `ui` | 3000 | No | `/connect`, `/logs`, `/models` and `/replay` |
 | `generate-posts` | 3100 (`127.0.0.1` only) | No | Post pipeline, built from `../generate-posts` |
-| `lfm3-audio` | 8010 | Yes | Speech to text for voice notes |
-| `kokoro-tts` | 8020 | Yes | Spoken replies |
+| `lfm3-audio` | 3310 | Yes | Speech to text for voice notes |
+| `kokoro-tts` | 3320 | Yes | Spoken replies |
 
 The reasoning and vision model is not a container. It is a server on the host, on port 1235.
 
@@ -86,18 +86,18 @@ The session folder and `./whatsap/devices/<name>/logs.txt` contain private data.
 | `ANTHROPIC_BASE_URL` | unset (real Anthropic API) | Address of a local model server |
 | `MAX_TOKENS` | unset (SDK default) | Caps every agent's response length (shared model instance) |
 | `TAVILY_API_KEY` | — (required for `web_search`) | Backs the `web_search` tool used by several skills/agents |
-| `STT_URL` | `http://localhost:8001` (the Compose file sets `http://lfm3-audio:8010`) | Speech-to-text service for voice notes |
+| `STT_URL` | `http://localhost:3310` (the Compose file sets `http://lfm3-audio:3310`) | Speech-to-text service for voice notes |
 | `STT_ALLOWED_CHATS` | `@jlabrada71` | Comma-separated chat display names (as shown by `@ai list channels`) whose voice notes are auto-transcribed and forwarded to the default agent |
 | `PLANTUML_URL` | `http://localhost:3000` | Renderer for the `render_diagram` tool. The WhatsApp stack does not set it |
 | `SCHEDULER_POLL_INTERVAL_MS` | `60000` | How often the scheduler checks for due scheduled tasks |
 | `DEVICE_ONBOARDING_POLL_INTERVAL_MS` | `5000` | How often the onboarding poller checks `new-devices/` for pending device requests |
-| `INTERNAL_API_PORT` | `4001` | Port for `whatsap`'s internal API, used by the `ui` (`/connect`) and by `ai-extension-server` |
+| `INTERNAL_API_PORT` | `3401` | Port for `whatsap`'s internal API, used by the `ui` (`/connect`) and by `ai-extension-server` |
 
 #### `ui` env vars for `/connect` and `/logs`
 
 | Env var (Docker / `NUXT_*`) | Env var (local `nuxt dev`) | Default | Purpose |
 |---|---|---|---|
-| `NUXT_WHATSAP_API_URL` | `WHATSAP_API_URL` | `http://localhost:4001` | Reaches `whatsap`'s internal API (Docker service DNS: `http://whatsap:4001`) |
+| `NUXT_WHATSAP_API_URL` | `WHATSAP_API_URL` | `http://localhost:3401` | Reaches `whatsap`'s internal API (Docker service DNS: `http://whatsap:3401`) |
 | `NUXT_NEW_DEVICES_DIR` | `NEW_DEVICES_DIR` | `/data/new-devices` (Docker) / `../whatsap/new-devices` (local) | Shared drop directory with `whatsap`'s onboarding poller — see `whatsap/device-onboarding.ts` |
 | `NUXT_AGENT_LOGS_DB` | `AGENT_LOGS_DB` | `/data/logs/agent-logs.db` (Docker) / `../logs/agent-logs.db` (local) | Agent log SQLite database shown by `/logs` (opened read-only) |
 | `NUXT_MODEL_CONFIGS_DB` | `MODEL_CONFIGS_DB` | `/data/logs/model-configs.db` (Docker) / `../logs/model-configs.db` (local) | SQLite file holding the model configurations of `/models` (read-write; API keys stored in plain text, never sent to the browser) |
@@ -151,7 +151,7 @@ The image does not compile llama.cpp: it copies `llama-mtmd-cli` and `llama-tts`
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LLAMA_BIN_DIR` | `/mnt/data/llms/llama.cpp/build/bin` | Directory holding the two binaries. Set it in `.env` (see `.env.example`). |
+| `LLAMA_BIN_DIR` | `/mnt/data2/llms/experiments/llama.cpp/build/bin` | Directory holding the two binaries. Set it in `.env` (see `.env.example`). |
 
 The build must be llama.cpp b11960 or newer, with `GGML_CUDA=ON` (CUDA 13) and `BUILD_SHARED_LIBS=OFF`:
 
@@ -227,11 +227,11 @@ requests server-side. Configure the backend URLs it proxies to:
 
 | Env var (Docker / `NUXT_*`) | Env var (local `nuxt dev`) | Default | Points at |
 |---|---|---|---|
-| `NUXT_TTS_URL` | `TTS_URL` | `http://localhost:8000` | `text-to-speech` |
+| `NUXT_TTS_URL` | `TTS_URL` | `http://localhost:3300` | `text-to-speech` |
 
-`docker-compose.yml` sets it to `http://tts:8000`. For local development outside Docker, set `TTS_URL`
+`docker-compose.yml` sets it to `http://tts:3300`. For local development outside Docker, set `TTS_URL`
 in your shell (or a `.env` file consumed by `nuxt dev`) if `tts` is not at
-`localhost:8000`.
+`localhost:3300`.
 
 ## CPU-only builds
 
@@ -256,7 +256,7 @@ runs as uid 1000; if your user has another uid, give that uid write access to th
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `WHATSAP_API_URL` | `http://localhost:4001` | The bot's internal API, which answers chat and keeps the log; Compose sets `http://whatsap:4001` |
+| `WHATSAP_API_URL` | `http://localhost:3401` | The bot's internal API, which answers chat and keeps the log; Compose sets `http://whatsap:3401` |
 | `KNOWLEDGE_DIR` | `./knowledge` | Directory of the database (`index.md` + one file per note) |
 | `MAX_FORM_HTML_CHARS` | `60000` | Page HTML beyond this is not sent to the model |
 | `MAX_KNOWLEDGE_CHARS` | `40000` | Database text given to the model per form |
@@ -270,7 +270,7 @@ runs as uid 1000; if your user has another uid, give that uid write access to th
 | `ANTHROPIC_BASE_URL` | unset (real Anthropic API) | A local Anthropic-compatible server, as in `whatsap/.env` |
 | `MAX_TOKENS` | unset (SDK default) | Caps the model's response length |
 | `EXTENSION_ID` | — (required) | The loaded extension's Chrome ID — restricts CORS to `chrome-extension://<id>` |
-| `PORT` | `4100` | HTTP port the server listens on |
+| `PORT` | `3200` | HTTP port the server listens on |
 | `MAX_CONTEXT_CHARS` | `20000` | Longer attached page/selection text is truncated with a note |
 
 **Bot settings for the side panel** (`whatsap`):
@@ -282,7 +282,7 @@ runs as uid 1000; if your user has another uid, give that uid write access to th
 ### Running `ai-extension/server` in Docker
 
 The `ai-extension-server` service of the WhatsApp stack starts with `whatsap`, which answers its
-chat. Port 4100 is published on `127.0.0.1` only: whoever reaches it talks to an agent that knows what the bot
+chat. Port 3200 is published on `127.0.0.1` only: whoever reaches it talks to an agent that knows what the bot
 saved about you.
 
 ```bash
@@ -308,10 +308,10 @@ DER public key, with each nibble mapped to a letter `a`–`p`).
 
 ## WhatsApp stack: audio, video and limits
 
-- `lfm3-audio` (port 8010): LFM3-Audio-2B Q4_K_M, run through your llama.cpp build (refer to "llama.cpp binaries
+- `lfm3-audio` (port 3310): LFM3-Audio-2B Q4_K_M, run through your llama.cpp build (refer to "llama.cpp binaries
   for `lfm3-audio`"). It serves `/stt` and `/tts` (JSON `{text, voice}` to 24 kHz WAV). Each request starts a new
   process, so each call has a model-load delay.
-- `kokoro-tts` (port 8020): `hexgrad/Kokoro-82M` v1.0. It has the same `/tts` contract, and the stack uses it for
+- `kokoro-tts` (port 3320): `hexgrad/Kokoro-82M` v1.0. It has the same `/tts` contract, and the stack uses it for
   spoken replies. `voice` is `female`, `male` or a Kokoro voice id. An unknown id gives status 400. Variables:
   `KOKORO_VOICE_FEMALE` (`af_heart`), `KOKORO_VOICE_MALE` (`am_michael`), `KOKORO_SPEED` (`1.0`), `KOKORO_DEVICE`
   (`cuda` or `cpu`, default automatic) and `KOKORO_TTS_MAX_CHARS` (`5000`). The bot does not send `language` at

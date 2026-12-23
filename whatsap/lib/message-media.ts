@@ -7,7 +7,7 @@
 
 import { extractVideoFrames, videoFrameCount } from './video-frames.ts';
 
-const STT_URL = process.env.STT_URL || 'http://localhost:8001';
+const STT_URL = process.env.STT_URL || 'http://localhost:3310';
 
 export type DownloadedMedia = { data: string; mimetype: string };
 

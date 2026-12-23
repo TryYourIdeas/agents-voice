@@ -46,8 +46,8 @@ The stack has three services:
 | Service | Address | Function |
 |---|---|---|
 | `ui` | http://localhost:3000 | Web UI |
-| `tts` | http://localhost:8000 | Text to speech (Qwen3-TTS) |
-| `llama-server` | http://localhost:5050 | Local language model on the CPU |
+| `tts` | http://localhost:3300 | Text to speech (Qwen3-TTS) |
+| `llama-server` | http://localhost:3350 | Local language model on the CPU |
 
 The first start can take some minutes, because the system downloads and loads the models. The web UI shows
 connection errors until `tts` is ready. The `models/` and `voices/` folders keep the models and the cloned voices
@@ -86,10 +86,10 @@ To stop the stack, run `./stop.sh`.
    npm run dev
    ```
 
-2. If `tts` is not at `localhost:8000`, set its address in the command:
+2. If `tts` is not at `localhost:3300`, set its address in the command:
 
    ```bash
-   TTS_URL=http://my-host:8000 npm run dev
+   TTS_URL=http://my-host:3300 npm run dev
    ```
 
 For the other settings, refer to [`ui` (Nuxt 3)](./config.md#ui-nuxt-3).

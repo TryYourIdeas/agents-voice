@@ -22,7 +22,7 @@ import { getDeviceStatus } from "./lib/device-status.ts";
 import { handleReplayRequest } from "./lib/replay/api.ts";
 import { handleBrowserRequest } from "./browser-api.ts";
 
-const PORT = process.env.INTERNAL_API_PORT ? Number(process.env.INTERNAL_API_PORT) : 4001;
+const PORT = process.env.INTERNAL_API_PORT ? Number(process.env.INTERNAL_API_PORT) : 3401;
 const DEVICE_NAME_IN_PATH_RE = /^\/api\/devices\/([a-z0-9-]+)\/qr\.png$/;
 const MAX_BROWSER_BODY_BYTES = 500_000;
 const RECONNECT_PATH_RE = /^\/api\/devices\/([a-z0-9-]+)\/reconnect$/;

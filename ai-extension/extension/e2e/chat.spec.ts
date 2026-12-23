@@ -1,6 +1,6 @@
 // Loads the built extension (run `npm run build` first) into a persistent
 // Chromium context, opens the side panel, and drives a chat turn end to end
-// against a real ai-extension/server instance running on localhost:4100.
+// against a real ai-extension/server instance running on localhost:3200.
 import { test, expect, chromium } from "@playwright/test";
 import path from "node:path";
 

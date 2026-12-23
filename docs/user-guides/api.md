@@ -8,7 +8,7 @@ Default ports (see [`config.md`](./config.md) for how to change them):
 
 | Service | Base URL (default) |
 |---|---|
-| `text-to-speech` | `http://localhost:8000` |
+| `text-to-speech` | `http://localhost:3300` |
 | `ui` (Nuxt proxy) | `http://localhost:3000/api` |
 
 All request/response bodies are JSON unless noted otherwise (audio uploads are
@@ -16,7 +16,7 @@ All request/response bodies are JSON unless noted otherwise (audio uploads are
 
 ---
 
-## `text-to-speech` service (port 8000)
+## `text-to-speech` service (port 3300)
 
 ### `GET /health`
 
@@ -115,7 +115,7 @@ backend URLs directly.
 | `/api/voices` | `GET` | `text-to-speech` `GET /voices` |
 | `/api/voices/clone` | `POST` | `text-to-speech` `POST /voices/clone` |
 | `/api/voices/{id}` | `DELETE` | `text-to-speech` `DELETE /voices/{id}` |
-| `/api/stt` | `POST` | **Unavailable**: its Whisper and Qwen3-ASR backends were removed (2026-12-21). The bot uses `lfm3-audio` (`POST /stt`, port 8010) directly. |
+| `/api/stt` | `POST` | **Unavailable**: its Whisper and Qwen3-ASR backends were removed (2026-12-21). The bot uses `lfm3-audio` (`POST /stt`, port 3310) directly. |
 
 ### Routes for the WhatsApp pages
 
@@ -133,7 +133,7 @@ backend URLs directly.
 
 The web UI has no authentication. Do not expose port 3000 outside your machine or network.
 
-## ai-extension server (`:4100`)
+## ai-extension server (`:3200`)
 
 The server accepts requests from the extension's origin only.
 
@@ -172,7 +172,7 @@ All take `threadId`. `confirm` and `discard` also take `proposalId`, and `confir
 `{ "threadId": "...", "userMessage": "Fill in", "reply": "..." }` → `204`. Records an exchange the panel
 handled itself in the agent log.
 
-## Bot internal API (`whatsap:4001`): browser side panel
+## Bot internal API (`whatsap:3401`): browser side panel
 
 Reachable only inside the Docker network; `ai-extension-server` calls it.
 

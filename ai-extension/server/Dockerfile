@@ -27,9 +27,9 @@ RUN mkdir -p knowledge && chown -R node:node /app
 USER node
 
 ENV NODE_ENV=production
-EXPOSE 4100
+EXPOSE 3200
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=5 \
-    CMD curl -f http://localhost:4100/health || exit 1
+    CMD curl -f http://localhost:3200/health || exit 1
 
 CMD ["node", "index.ts"]

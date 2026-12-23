@@ -30,9 +30,9 @@ Start at [`docs/index.md`](./docs/index.md). The primary documents are:
 
 | Service | Port | Function |
 |---|---|---|
-| `tts` | 8000 | FastAPI service for Qwen3-TTS (`text-to-speech/`) |
+| `tts` | 3300 | FastAPI service for Qwen3-TTS (`text-to-speech/`) |
 | `ui` | 3000 | Nuxt 3 web UI (`ui/`) |
-| `llama-server` | 5050 | Local OpenAI/Ollama-compatible model server, on the CPU |
+| `llama-server` | 3350 | Local OpenAI/Ollama-compatible model server, on the CPU |
 
 The `llama-server` image needs two items that are not in git: a `llama/` folder with a built `llama-server`, and the
 model file `model-qwen3.5/Qwen3.5-4B-UD-Q4_K_XL.gguf`.

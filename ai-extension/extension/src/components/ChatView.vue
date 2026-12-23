@@ -10,7 +10,7 @@ import AddToDatabase from "./AddToDatabase.vue";
 import PostProposal from "./PostProposal.vue";
 import { usePostProposal } from "../composables/usePostProposal.ts";
 
-const SERVER_URL = "http://localhost:4100";
+const SERVER_URL = "http://localhost:3200";
 
 const { messages, sendMessage, pendingContext, isSending } = useChat(SERVER_URL);
 const form = useFormFill(SERVER_URL, messages);

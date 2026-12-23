@@ -14,7 +14,7 @@ if [ -n "$leftover" ]; then
 fi
 
 # The model server started by start.sh. Matched by its port, so llama-server
-# containers (port 5050) are left alone.
+# containers (port 3350) are left alone.
 MODEL_PORT="${MODEL_PORT:-1235}"
 server="^([^ ]*/)?llama-server .*--port $MODEL_PORT( |\$)"
 if pgrep -f "$server" >/dev/null; then
