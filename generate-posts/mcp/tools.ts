@@ -67,14 +67,16 @@ export function createMcpServer({ jobs, generators, fileUrl }: {
       title: z.string().trim().min(1).max(200),
       body: text.describe('plain text; blank lines separate paragraphs'),
       image_job_id: z.string(),
+      slug: z.string().regex(/^[a-z0-9-]{1,100}$/).optional().describe('article only: the slug write_article returned'),
+      description: z.string().max(200).optional().describe('article only: one-sentence summary'),
     },
-  }, async ({ kind, title, body, image_job_id }) => {
+  }, async ({ kind, title, body, image_job_id, slug: given, description }) => {
     const job = await jobs.get(image_job_id);
     const image = job.status === 'done' && job.files.find((name) => /^image.*\.(png|jpg)$/.test(name));
     if (!image) throw new Error(`Job ${image_job_id} has no image (status: ${job.status})`);
     const draft = { title, text: body, imagePath: jobs.file(job.id, image) };
     if (kind === 'article') {
-      const { slug } = await generators.publishArticle({ ...draft, slug: buildUniqueSlug(title) });
+      const { slug } = await generators.publishArticle({ ...draft, description, slug: given ?? buildUniqueSlug(title) });
       return answer({ status: 'draft', slug });
     }
     const { id } = await generators.publishTip(draft);

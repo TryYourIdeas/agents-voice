@@ -80,3 +80,27 @@ describe('generation jobs', () => {
     expect(job.error!.length).toBe(500);
   });
 });
+
+describe('generation jobs with a damaged folder', () => {
+  it('starts when a job file is truncated', async () => {
+    const dir = root();
+    const bad = path.join(dir, '11111111-1111-1111-1111-111111111111');
+    fs.mkdirSync(bad);
+    fs.writeFileSync(path.join(bad, 'job.json'), '{"id":');
+    const jobs = createJobs(dir, []);
+    const { id } = jobs.request('a', async () => ({}));
+    expect((await jobs.get(id, 5)).status).toBe('done');
+  });
+
+  it('runs the next job when the folder of a queued job was deleted', async () => {
+    const dir = root();
+    const jobs = createJobs(dir, []);
+    const held = gate();
+    jobs.request('a', async () => { await held.wait; return {}; });
+    const gone = jobs.request('b', async () => ({}));
+    const next = jobs.request('c', async () => ({}));
+    fs.rmSync(path.join(dir, gone.id), { recursive: true });
+    held.open();
+    expect((await jobs.get(next.id, 5)).status).toBe('done');
+  });
+});

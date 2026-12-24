@@ -43,3 +43,23 @@ describe('fetchUrl', () => {
     expect(result.content).toBe('Fish & chips');
   });
 });
+
+describe('fetchUrl limits', () => {
+  it('stops reading a very large body', async () => {
+    let pulled = 0;
+    const endless = new ReadableStream({
+      pull(controller) { pulled++; controller.enqueue(new TextEncoder().encode('a'.repeat(65536))); },
+    });
+    const result = await fetchUrl('http://example.com/', {
+      lookup: publicLookup, fetchImpl: async () => new Response(endless, { headers: { 'content-type': 'text/plain' } }),
+    });
+    expect(result.truncated).toBe(true);
+    expect(pulled).toBeLessThan(100);
+  }, 5000);
+
+  it('gives the request a time limit', async () => {
+    const fetchImpl = vi.fn(async (_url: unknown, _init?: RequestInit) => page('x'));
+    await fetchUrl('http://example.com/', { lookup: publicLookup, fetchImpl });
+    expect(fetchImpl.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+});

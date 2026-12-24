@@ -6,6 +6,9 @@ import { Agent } from 'undici';
 
 export const MAX_FETCH_CHARS = 24000;
 const MAX_REDIRECTS = 5;
+// A link in a brief must not stall the job queue or fill the memory.
+const TIMEOUT_MS = 30_000;
+const MAX_BODY_BYTES = 2_000_000;
 
 const blocked = new BlockList();
 for (const [net, prefix] of [
@@ -67,10 +70,29 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
+async function readCapped(response: Response): Promise<{ raw: string; capped: boolean }> {
+  const reader = response.body?.getReader();
+  const decoder = new TextDecoder();
+  let raw = '';
+  let bytes = 0;
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    raw += decoder.decode(value, { stream: true });
+    bytes += value.byteLength;
+    if (bytes >= MAX_BODY_BYTES) {
+      await reader.cancel();
+      return { raw, capped: true };
+    }
+  }
+  return { raw, capped: false };
+}
+
 export async function fetchUrl(url: string, deps: FetchDeps = {}) {
   const lookup = deps.lookup ?? systemLookup;
   const fetchImpl = deps.fetchImpl ?? fetch;
   const dispatcher = checkedDispatcher(lookup);
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
   let target = new URL(url);
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -80,19 +102,19 @@ export async function fetchUrl(url: string, deps: FetchDeps = {}) {
     await publicAddresses(target.hostname.replace(/^\[|\]$/g, ''), lookup);
 
     console.log(`  [fetch_url] GET ${target.href}`);
-    const response = await fetchImpl(target.href, { redirect: 'manual', dispatcher } as RequestInit);
+    const response = await fetchImpl(target.href, { redirect: 'manual', dispatcher, signal } as RequestInit);
     const location = response.headers.get('location');
     if (response.status >= 300 && response.status < 400 && location) {
       target = new URL(location, target);
       continue;
     }
 
-    const raw = await response.text();
+    const { raw, capped } = await readCapped(response);
     const contentType = response.headers.get('content-type') ?? '';
     const text = contentType.includes('html') ? htmlToText(raw) : raw;
-    const truncated = text.length > MAX_FETCH_CHARS;
+    const truncated = capped || text.length > MAX_FETCH_CHARS;
     console.log(`  [fetch_url] <- status ${response.status}, ${text.length} chars${truncated ? ' (truncated)' : ''}`);
-    return { status: response.status, truncated, content: truncated ? text.slice(0, MAX_FETCH_CHARS) : text };
+    return { status: response.status, truncated, content: text.slice(0, MAX_FETCH_CHARS) };
   }
   throw new Error(`Too many redirects: ${url}`);
 }

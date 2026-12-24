@@ -88,6 +88,14 @@ describe('generation MCP server', () => {
     expect(vi.mocked(generators.publishArticle).mock.calls[0][0]).toMatchObject({ title: 'My T', text: 'B' });
   });
 
+  it('publish_draft keeps the slug and description of the article', async () => {
+    const { id } = (await call('generate_image', { text: 'x' })).json();
+    await finished(id);
+    vi.mocked(generators.publishArticle).mockClear();
+    await call('publish_draft', { kind: 'article', title: 'T', body: 'B', image_job_id: id, slug: 't-1', description: 'D' });
+    expect(vi.mocked(generators.publishArticle).mock.calls[0][0]).toMatchObject({ slug: 't-1', description: 'D' });
+  });
+
   it('publish_draft fails for a job with no image', async () => {
     const { id } = (await call('write_tip', { brief: 'b' })).json();
     await finished(id);

@@ -14,11 +14,17 @@ describe("loadGenerationTools", () => {
 
     it("returns no tools when the server is down", async () => {
         const connect = vi.fn(async () => { throw new Error("ECONNREFUSED"); });
-        await expect(loadGenerationTools(env, connect)).resolves.toEqual([]);
+        await expect(loadGenerationTools(env, connect, 0)).resolves.toEqual([]);
+        expect(connect).toHaveBeenCalledTimes(5);
+    });
+
+    it("tries again when the server is not ready yet", async () => {
+        const connect = vi.fn().mockRejectedValueOnce(new Error("ECONNREFUSED")).mockResolvedValue([{ name: "get_job" }]);
+        await expect(loadGenerationTools(env, connect, 0)).resolves.toEqual([{ name: "get_job" }]);
     });
 
     it("returns no tools when nothing listens at the URL (real client)", async () => {
-        await expect(loadGenerationTools({ ...env, GENERATION_MCP_URL: "http://127.0.0.1:1/mcp" })).resolves.toEqual([]);
+        await expect(loadGenerationTools({ ...env, GENERATION_MCP_URL: "http://127.0.0.1:1/mcp" }, undefined, 0)).resolves.toEqual([]);
     });
 
     it("sends the bearer token", async () => {
@@ -38,5 +44,18 @@ describe("who gets the generation tools", () => {
     it("not the browser profile", () => {
         const names = browserToolsOf("post-writer").map((t) => t.name);
         expect(names.filter((n) => GENERATION_TOOL_NAMES.includes(n))).toEqual([]);
+    });
+});
+
+describe("post-writer and the generation tools", () => {
+    const agent = readAgentHeader("post-writer")!;
+
+    it("is offered single items, so the default agent delegates them", () => {
+        for (const item of ["tip", "social", "image", "video"]) expect(agent.description).toContain(item);
+    });
+
+    it("stops waiting before the recursion limit, and gives the folder instead of an unusable link", () => {
+        expect(agent.content).toContain("at most 5 times");
+        expect(agent.content).toContain("generate-posts/jobs/<job id>/");
     });
 });

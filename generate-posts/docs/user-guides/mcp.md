@@ -28,7 +28,7 @@ claude mcp add --transport http generation http://127.0.0.1:3120/mcp --header "A
 | `generate_image` | `text`, `style` (optional: `serious` or `funny`) | image and image prompt files |
 | `generate_video` | `text`, `duration` (optional: 2 to 10 seconds) | video and video prompt files |
 | `generate_animation` | `article` | video, script and storyboard files |
-| `publish_draft` | `kind`, `title`, `body`, `image_job_id` | a draft on the site |
+| `publish_draft` | `kind`, `title`, `body`, `image_job_id`; for an article, optional `slug` and `description` | a draft on the site |
 | `get_job` | `id`, `wait_seconds` (optional: 50 maximum) | status, progress, result, file links |
 
 `publish_draft` makes drafts only.

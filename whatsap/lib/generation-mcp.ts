@@ -17,19 +17,27 @@ const connectOverHttp: Connect = (url, headers) =>
         mcpServers: { generation: { transport: "http", url, headers, automaticSSEFallback: false } },
     }).getTools();
 
-/** The tools, or none: the bot must start without the server. */
+const ATTEMPTS = 5;
+
+/** The tools, or none: the bot must start without the server. It tries again, because both can start together. */
 export async function loadGenerationTools(
     env: Record<string, string | undefined> = process.env,
     connect: Connect = connectOverHttp,
+    retryDelayMs = 2000,
 ): Promise<StructuredToolInterface[]> {
     const url = env.GENERATION_MCP_URL;
     if (!url) return [];
-    try {
-        const tools = await connect(url, { Authorization: `Bearer ${env.GENERATION_MCP_TOKEN ?? ""}` });
-        console.log(`[generation-mcp] loaded ${tools.length} tools from ${url}`);
-        return tools;
-    } catch (err) {
-        console.warn(`[generation-mcp] no tools: ${(err as Error).message}`);
-        return [];
+    for (let attempt = 1; ; attempt++) {
+        try {
+            const tools = await connect(url, { Authorization: `Bearer ${env.GENERATION_MCP_TOKEN ?? ""}` });
+            console.log(`[generation-mcp] loaded ${tools.length} tools from ${url}`);
+            return tools;
+        } catch (err) {
+            if (attempt >= ATTEMPTS) {
+                console.warn(`[generation-mcp] no tools: ${(err as Error).message}`);
+                return [];
+            }
+            await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        }
     }
 }

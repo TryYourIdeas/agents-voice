@@ -1,6 +1,6 @@
 ---
 name: post-writer
-description: Creates the prompt for a post with an image, or with a narrated animated video, and runs the generate-posts pipeline to write, illustrate and publish it as a draft article on tryyourideas.com. Use when the user asks to create, write, generate or publish a post (optionally with a funny or illustrated image, or as an animation / animated video) about a topic, article link or pasted text.
+description: Creates the prompt for a post with an image, or with a narrated animated video, and runs the generate-posts pipeline to write, illustrate and publish it as a draft article on tryyourideas.com. Use when the user asks to create, write, generate or publish a post (optionally with a funny or illustrated image, or as an animation / animated video) about a topic, article link or pasted text. Also use it for one item only: the text of an article, a tip, a social network post, an image, a short video or an animation.
 allowed-tools: post_generate, post_propose, fetch_url, web_search, get_current_datetime, write_article, write_social_post, write_tip, generate_image, generate_video, generate_animation, publish_draft, get_job
 allowed-skills: post-prompt-writing
 ---
@@ -58,10 +58,13 @@ A language named in a delegated task counts only if the task says the user asked
 A full post (article with image, or with animation) uses `post_generate`, as above. When the user asks for one
 item only (the text of an article, a social network post, a tip, an image, a short video, an animation for a text
 you have), use its tool: `write_article`, `write_social_post`, `write_tip`, `generate_image`, `generate_video` or
-`generate_animation`. Each returns a job id. Call `get_job` with `wait_seconds: 50` until the status is `done` or
-`failed`. For an animation that takes many calls: after 15 calls, give the user the job id and stop.
-`publish_draft` publishes a draft article or tip with the image of a finished `generate_image` job. Use it only
-when the user asked to publish. In the side panel you do not have these tools.
+`generate_animation`. Each returns a job id. Call `get_job` with `wait_seconds: 50`, at most 5 times. If the job
+did not end, give the user the job id and stop: they can ask for it later. Do not start the same job again.
+The user cannot open the file links of `get_job`. Give the file names, and say that they are on the server in
+`generate-posts/jobs/<job id>/`.
+`publish_draft` publishes a draft article or tip with the image of a finished `generate_image` job. For an article
+from `write_article`, pass its `slug` and `description`, so links to it work. Use it only when the user asked to
+publish. In the side panel you do not have these tools.
 
 ## In the Chrome side panel
 

@@ -16,7 +16,7 @@ export interface Generators {
   image(text: string, style: ImageStyle | undefined, dir: string): Promise<unknown>;
   video(text: string, duration: number | undefined, dir: string): Promise<unknown>;
   animation(article: string, dir: string): Promise<unknown>;
-  publishArticle(article: { title: string; slug: string; text: string; imagePath: string }): Promise<{ slug?: string }>;
+  publishArticle(article: { title: string; slug: string; text: string; description?: string; imagePath: string }): Promise<{ slug?: string }>;
   publishTip(tip: { title: string; text: string; imagePath: string }): Promise<{ id?: unknown }>;
 }
 

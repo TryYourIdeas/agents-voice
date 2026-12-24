@@ -31,21 +31,30 @@ export function createJobs(root: string, secrets: string[]) {
     return path.join(root, id);
   };
   const read = (id: string): Job => JSON.parse(fs.readFileSync(path.join(dirOf(id), STATE_FILE), 'utf8'));
-  const write = (job: Job) => fs.writeFileSync(path.join(root, job.id, STATE_FILE), JSON.stringify(job, null, 2));
+  // Written beside, then renamed: a stop in the middle of a write must not leave half a file.
+  const write = (job: Job) => {
+    const file = path.join(root, job.id, STATE_FILE);
+    fs.writeFileSync(`${file}.tmp`, JSON.stringify(job, null, 2));
+    fs.renameSync(`${file}.tmp`, file);
+  };
   const update = (id: string, change: Partial<Job>) => write({ ...read(id), ...change });
   const redact = (message: string) =>
     secrets.filter(Boolean).reduce((text, secret) => text.replaceAll(secret, '***'), message).slice(0, MAX_ERROR_CHARS);
   const filesIn = (dir: string) =>
     fs.readdirSync(dir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name !== STATE_FILE && FILE_NAME.test(entry.name))
+      .filter((entry) => entry.isFile() && !entry.name.startsWith(STATE_FILE) && FILE_NAME.test(entry.name))
       .map((entry) => entry.name)
       .sort();
 
   for (const id of fs.readdirSync(root)) {
     if (!ID.test(id) || !fs.existsSync(path.join(root, id, STATE_FILE))) continue;
-    const { status } = read(id);
-    if (status === 'queued' || status === 'running') {
-      update(id, { status: 'failed', error: 'The server stopped before the job ended' });
+    try {
+      const { status } = read(id);
+      if (status === 'queued' || status === 'running') {
+        update(id, { status: 'failed', error: 'The server stopped before the job ended' });
+      }
+    } catch (err) {
+      console.error(`[job ${id}] unreadable, skipped: ${(err as Error).message}`);
     }
   }
 
@@ -64,7 +73,8 @@ export function createJobs(root: string, secrets: string[]) {
           console.error(`[job ${id}] ${kind} failed: ${redact((err as Error).message)}`);
           update(id, { status: 'failed', error: redact((err as Error).message), files: filesIn(dir) });
         }
-      });
+      // Someone can delete the folder of a job: that must not stop the jobs after it.
+      }).catch((err) => console.error(`[job ${id}] ${redact((err as Error).message)}`));
       finished.set(id, queue);
       return { id };
     },

@@ -88,9 +88,9 @@ services:
         condition: service_started
       generate-posts:
         condition: service_started
-      # Healthy, not only started: the bot loads the MCP tools once, when it starts.
+      # Started, not healthy: a fault there must not stop the bot. The bot tries the connection again.
       generation-mcp:
-        condition: service_healthy
+        condition: service_started
     # QR code login (first run) is printed to stdout and needs a TTY.
     stdin_open: true
     tty: true
