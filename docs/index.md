@@ -19,6 +19,7 @@
 - [domain/glossary.md](domain/glossary.md) — ubiquitous language
 - [domain/context-map.md](domain/context-map.md) — bounded contexts and their relations
 - [domain/model.md](domain/model.md) — aggregates and invariants
+- [domain/generate-posts.md](domain/generate-posts.md) — domain model of the post pipeline
 - [domain/open-questions.md](domain/open-questions.md) — assumptions and model gaps
 - [architecture/adrs/2026-09-19-ai-extension-independent-agent-copy.md](architecture/adrs/2026-09-19-ai-extension-independent-agent-copy.md) — old decision: a separate agent for the extension
 - [architecture/adrs/2026-11-24-log-replay-sandbox.md](architecture/adrs/2026-11-24-log-replay-sandbox.md) — decision: replay logged turns in a sandbox of mock tools

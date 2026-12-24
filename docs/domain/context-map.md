@@ -17,7 +17,16 @@ flowchart LR
     OBS[Run Observability & Replay]
     BROW[Browser Channel]
   end
+  subgraph GP[generate-posts]
+    QUEUE[Prompt Queue]
+    CONTENT[Content Production]
+    VISUAL[Visual Selection]
+    ANIM[Animated Video Production]
+    PUB[Publication]
+  end
   subgraph generic[Generic / external]
+    DASH[(Alibaba Model Studio: chat, image, video, speech)]
+    SITE[(tryyourideas.com admin API)]
     WA[(WhatsApp Web)]
     LLM[(LLM: Anthropic / llama-server)]
     VOICE[(Voice: STT / TTS)]
@@ -43,12 +52,23 @@ flowchart LR
   OBS -- "conformist: records turns/events" --> CAT
   OBS -- "replays with mock tools" --> CAT
   BROW -- "customer: restricted profile" --> CAT
-  BROW -- "user-confirmed post proposal" --> GEN[(generate-posts API)]
+  BROW -- "user-confirmed post proposal" --> QUEUE
   BROW -- "writes same agent log" --> OBS
   CONV -. "file tools, via Storage" .-> FILES
   STORY -. "PLANNED: saved pieces" .-> FILES
   BROW -. "PLANNED: knowledge notes" .-> FILES
-  GEN -. "PLANNED: queue and results" .-> FILES
+  QUEUE -. "PLANNED: queue and results" .-> FILES
+  CAT -- "post-writer: HTTP API, bearer token" --> QUEUE
+  QUEUE -- "raw prompt" --> CONTENT
+  CONTENT -- "finished post/tip" --> VISUAL
+  CONTENT -- "post" --> ANIM
+  VISUAL -- "featured image" --> PUB
+  CONTENT -- "title, slug, body" --> PUB
+  CONTENT -. "ACL" .-> DASH
+  VISUAL -. "ACL" .-> DASH
+  ANIM -. "ACL" .-> DASH
+  PUB -. "ACL (S3)" .-> FILES
+  PUB -. "ACL (bearer admin key)" .-> SITE
 ```
 
 ## Relationships
@@ -65,6 +85,12 @@ flowchart LR
 | Browser Channel → generate-posts | Customer/supplier, **human-gated** | The `post-writer` agent may only *propose*; the user's Confirm in the panel starts `POST /api/v1/runs` (published language: `post-image` / `post-animation`). Spec `2026-12-21-browser-post-proposal-design.md`. |
 | Browser Channel → Catalogue | Customer/supplier | Uses a restricted profile of the same agent; the extension server owns form filling (ADR `2026-12-14-extension-form-filling`) and the shared log (ADR `2026-12-14-shared-agent-log`). |
 | Conversation tools, Practice Library, Browser Channel, generate-posts → File storage | Anti-corruption layer | `lib/storage` hides S3 vocabulary (bucket, key, ETag). Today only the bot's file tools use it; the other three are `PLANNED`. |
+| Prompt Queue → Content Production | Customer/supplier | The queue hands over one raw prompt at a time; a prompt left `in-progress` is retried first. |
+| Content Production → Visual Selection | Customer/supplier | Visual Selection reads the *raw* prompt to pick skills, and the *finished* post to write image prompts. |
+| Content Production → Animated Video Production | Customer/supplier | The animation consumes the finished post; the post steps are copied (`post-common.js`), see backlog. |
+| Content Production, Visual Selection → Publication | Customer/supplier | Publication receives a finished article/tip plus the chosen image; it only ever creates a **draft**. |
+| generate-posts → Alibaba Model Studio / S3 / tryyourideas.com | Anti-corruption layer | Provider paths, task ids and response shapes stay inside `image.js`, `video.js`, `s3.js` and the publish functions. |
+| Agent Catalogue (`post-writer`) → Prompt Queue | Customer/supplier via **published language** | `POST /api/v1/runs` then poll `GET /api/v1/runs/current`; run types `post-image` and `post-animation`; `animated: true` selects the animation and is never published. Bearer token `GENERATE_POSTS_API_TOKEN`. The bot refuses to queue while other prompts are pending. No shared code. |
 
 ## Boundary notes
 
@@ -75,3 +101,6 @@ flowchart LR
   This is the multi-tenancy boundary (spec `2026-09-08-multi-device-support-design.md`).
 - **Shared kernel (deliberately small):** `lib/langchain-agent-kit` (frontmatter, skill middleware, agent log).
   Keep it free of project vocabulary.
+- **"Post" is not a WhatsApp message.** In generate-posts, a post is an article for the site.
+- **The admin API of the site is a different bounded context** (project `home`, outside this repository). Only
+  Publication uses its `news` and `tips` words.

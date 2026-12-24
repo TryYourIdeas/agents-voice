@@ -1,7 +1,7 @@
 # Domain model — generate-posts
 
 Status: **UNVALIDATED**. Invariants are those the code enforces today (cited) plus rules the README and specs state.
-`ASSUMED` marks inferences. Names follow [glossary.md](glossary.md).
+`ASSUMED` marks inferences. Names follow [glossary.md](glossary.md). File paths are relative to `generate-posts/`.
 
 ## Subdomains
 

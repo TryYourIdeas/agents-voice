@@ -92,7 +92,7 @@ Keep these in sync when changing request/response shapes, env vars, or adding en
 
 ### Domain model (`docs/domain/`) — check it first, keep it up to date
 
-`docs/domain/` is the domain model, mainly of the `whatsap/` bot and its browser channel.
+`docs/domain/` is the domain model of the `whatsap/` bot, its browser channel and `generate-posts/`.
 
 **Before adding a feature or changing domain behavior**, in this order and before designing or writing code:
 

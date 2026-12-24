@@ -1,5 +1,10 @@
 # Changes
 
+## 2026-12-24 — `agent-eco` is the repository root
+
+- The repository moved one folder up. The `whatsap-agent/` folder does not exist any more.
+- The domain documents of the old parent folder are now part of `docs/domain/`.
+
 ## 2026-12-24 — `generate-posts` merged into this repository
 
 - The `generate-posts` project is now the `generate-posts/` folder, with its history. Before, it was a separate
