@@ -12,7 +12,7 @@ Two Compose stacks. Run only one at a time.
 
 - `docker-compose.yml` (speech): `tts`, `llama-server`, `ui`.
 - `whatsap-llama-cpp-stt-tts-vision.yml` (WhatsApp, used by `start.sh`/`stop.sh`): `whatsap`,
-  `ai-extension-server`, `ui`, `generate-posts`, `lfm3-audio`, `kokoro-tts`, with the model on a host server (:1235).
+  `ai-extension-server`, `ui`, `generate-posts`, `generation-mcp`, `lfm3-audio`, `kokoro-tts`, with the model on a host server (:1235).
 
 Main parts:
 
@@ -41,6 +41,7 @@ number in a Compose file or Dockerfile without a variable.
 |---|---|---|
 | `UI_PORT` | 3000 | `ui` |
 | `GENERATE_POSTS_PORT` | 3100 | `generate-posts` (host; inside its container it is 3000, set by that project) |
+| `GENERATION_MCP_PORT` | 3120 | `generation-mcp` |
 | `AI_EXTENSION_PORT` | 3200 | `ai-extension-server`; also built into the Chrome extension |
 | `TTS_PORT` | 3300 | `tts` |
 | `LFM3_PORT` | 3310 | `lfm3-audio` |

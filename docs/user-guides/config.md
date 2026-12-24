@@ -47,6 +47,7 @@ The bot (`whatsap/`, refer to `whatsap/CLAUDE.md`) and its services. The Compose
 | `ai-extension-server` | 3200 (`127.0.0.1` only) | No | Server of the Chrome extension |
 | `ui` | 3000 | No | `/connect`, `/logs`, `/models` and `/replay` |
 | `generate-posts` | 3100 (`127.0.0.1` only) | No | Post pipeline, built from `generate-posts/` |
+| `generation-mcp` | 3120 (`127.0.0.1` only) | No | MCP server for single generations ([guide](../../generate-posts/docs/user-guides/mcp.md)) |
 | `lfm3-audio` | 3310 | Yes | Speech to text for voice notes |
 | `kokoro-tts` | 3320 | Yes | Spoken replies |
 
@@ -56,7 +57,7 @@ The reasoning and vision model is not a container. It is a server on the host, o
 
 - Make a file `.env.whatsap-llama` in the repository root. It holds secrets such as `TAVILY_API_KEY`,
   `YAHOO_EMAIL` and `YAHOO_APP_PASSWORD`. Do not commit it.
-- Set `GENERATE_POSTS_API_TOKEN` and, if necessary, `LLAMA_BIN_DIR` in `.env` (refer to `.env.example`).
+- Set `GENERATE_POSTS_API_TOKEN`, `GENERATION_MCP_TOKEN` and, if necessary, `LLAMA_BIN_DIR` in `.env` (refer to `.env.example`).
 - Put the settings of `generate-posts` in `generate-posts/.env` (refer to `generate-posts/README.md`).
 - Start the model server on `0.0.0.0:1235`. `start.sh` does not start it.
 

@@ -28,10 +28,9 @@ function textToHtml(text: string): string {
 }
 
 async function send(cfg: PublishConfig, fetchImpl: typeof fetch, route: string, what: string, body: BodyInit) {
-  const json = typeof body === 'string' ? { 'Content-Type': 'application/json' } : {};
-  const response = await fetchImpl(`${cfg.baseUrl}${route}`, {
-    method: 'POST', headers: { ...json, Authorization: `Bearer ${cfg.apiKey}` }, body,
-  });
+  const headers: Record<string, string> = { Authorization: `Bearer ${cfg.apiKey}` };
+  if (typeof body === 'string') headers['Content-Type'] = 'application/json';
+  const response = await fetchImpl(`${cfg.baseUrl}${route}`, { method: 'POST', headers, body });
   if (!response.ok) throw new Error(`${what} failed (${response.status}): ${await response.text()}`);
   return response.json();
 }
