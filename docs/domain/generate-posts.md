@@ -82,6 +82,14 @@ visuals → publish.
   - Authentication is a bearer admin key from `.env`; the author name is optional.
 - Commands: `publishArticle`, `publishTip`. Events: `ArticleDrafted`, `TipDrafted`.
 
+## 6. Generation Job (supporting) — `PLANNED (spec: 2026-12-24-generation-mcp-server-design.md)`
+
+**Aggregate: `GenerationJob`** (identity: job id)
+- States: `queued → running → done | failed`.
+- Invariants: jobs run one at a time; a job that was running when the server stopped is `failed`; a publication from
+  a job is a draft; an image for publication comes only from a job.
+- Commands: `request`, `publishDraft`.
+
 ## Event catalogue (as named in this model; **not implemented as code events today**)
 
 `PromptClaimed`, `PromptProcessed`, `PromptImproved`, `PostWritten`, `PostHumanized`, `MetadataBuilt`,
