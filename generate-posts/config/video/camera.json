@@ -1,0 +1,90 @@
+{
+  "status": "provisional",
+  "moves": {
+    "hold": {
+      "scaleFrom": 1,
+      "scaleTo": 1,
+      "xFrom": 0,
+      "xTo": 0,
+      "easing": "linear",
+      "usesTarget": false,
+      "static": true
+    },
+    "push-in": {
+      "scaleFrom": 1,
+      "scaleTo": 1.18,
+      "xFrom": 0,
+      "xTo": 0,
+      "easing": "inOutCubic",
+      "usesTarget": false,
+      "static": false
+    },
+    "pull-out": {
+      "scaleFrom": 1.18,
+      "scaleTo": 1,
+      "xFrom": 0,
+      "xTo": 0,
+      "easing": "inOutCubic",
+      "usesTarget": false,
+      "static": false
+    },
+    "pan": {
+      "scaleFrom": 1.15,
+      "scaleTo": 1.15,
+      "xFrom": -1,
+      "xTo": 1,
+      "easing": "inOutCubic",
+      "usesTarget": false,
+      "static": false
+    },
+    "follow": {
+      "scaleFrom": 1.1,
+      "scaleTo": 1.25,
+      "xFrom": 0,
+      "xTo": 0,
+      "easing": "inOutCubic",
+      "usesTarget": true,
+      "static": false
+    },
+    "reveal": {
+      "scaleFrom": 1.35,
+      "scaleTo": 1,
+      "xFrom": 0,
+      "xTo": 0,
+      "easing": "outCubic",
+      "usesTarget": false,
+      "static": false
+    }
+  },
+  "roleMoves": {
+    "hook": [
+      "push-in",
+      "reveal"
+    ],
+    "setup": [
+      "hold",
+      "pan"
+    ],
+    "question": [
+      "push-in",
+      "hold"
+    ],
+    "explanation": [
+      "follow",
+      "pan",
+      "hold"
+    ],
+    "turn": [
+      "pull-out",
+      "push-in"
+    ],
+    "reveal": [
+      "reveal",
+      "pull-out"
+    ],
+    "payoff": [
+      "hold",
+      "pull-out"
+    ]
+  }
+}

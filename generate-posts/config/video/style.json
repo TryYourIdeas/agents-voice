@@ -1,0 +1,27 @@
+{
+  "status": "provisional",
+  "leadInMs": 150,
+  "tailMs": 250,
+  "transitionMs": 500,
+  "captionMaxChars": 42,
+  "fontFamily": "Stage Sans",
+  "fontSizes": { "title": 92, "heading": 52, "label": 40, "body": 38, "caption": 50 },
+  "strokeWidth": 6,
+  "cornerRadius": 28,
+  "palette": {
+    "background": "#0f1b2d",
+    "backgroundAccent": "#17294a",
+    "surface": "#f4f1ea",
+    "ink": "#14213d",
+    "textOnDark": "#f4f1ea",
+    "muted": "#8fa3c4",
+    "accent": "#ffb703",
+    "good": "#2ec4b6",
+    "bad": "#ef476f",
+    "ai": "#8ecae6",
+    "skin": "#e8b08a",
+    "person": "#6c8cff",
+    "outline": "#08111f"
+  },
+  "motion": { "appearMs": 450, "pulseMs": 700, "flowMs": 1600, "bobMs": 2400, "blinkMs": 3600 }
+}

@@ -1,0 +1,13 @@
+node_modules
+ui/node_modules
+ui/.nuxt
+ui/.output
+ui/test-results
+.git
+.env
+ui/.env
+output
+prompts-*/done
+prompts-*/output
+prompts-*/in-progress
+prompts-*/pending

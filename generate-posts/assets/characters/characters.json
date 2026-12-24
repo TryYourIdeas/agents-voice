@@ -1,0 +1,60 @@
+{
+  "actions": {
+    "idle": "Stands relaxed, arms down, breathing and blinking.",
+    "talk": "Mouth moving, one hand raised toward the middle of the scene.",
+    "point": "One arm raised toward the middle of the scene.",
+    "think": "Hand to the chin, mouth flat, one eye or brow raised.",
+    "react": "A small jump, both hands up, eyes wide and mouth open."
+  },
+  "characters": {
+    "person": {
+      "name": "You (the person)",
+      "file": "person.ts",
+      "summary": "A person.",
+      "useWhen": "Use for \"you\", the viewer, a user or any other human.",
+      "role": "The human in the story: usually the viewer, who asks the agent for help and is affected by what it does.",
+      "appearance": "A friendly flat-vector adult with a large round head, short dark brown hair, dot eyes with a highlight, eyebrows, a blue long-sleeved top and dark navy legs. Dark outlines around every shape.",
+      "personality": "Ordinary and curious; not a technical expert. Reacts openly, so the viewer can see how to feel.",
+      "colors": {
+        "top": "#6c8cff",
+        "skin": "#e8b08a",
+        "hair": "#4a2f23",
+        "legs": "#14213d",
+        "outline": "#08111f"
+      }
+    },
+    "attacker": {
+      "name": "Attacker",
+      "file": "attacker.ts",
+      "summary": "An attacker, a hooded figure.",
+      "useWhen": "Use for anyone trying to trick, harm or steal; never for the user.",
+      "role": "The person behind an attack: sends the trap and wants the agent or the data.",
+      "appearance": "The same simple build as the person, in a dark purple hooded top with a red zip, the hood over the head, narrowed eyes under slanted brows and a crooked smile.",
+      "personality": "Sly and patient. A clear antagonist without being frightening or graphic.",
+      "colors": {
+        "hoodie": "#4a3a5e",
+        "zip": "#ef476f",
+        "legs": "#1d1830",
+        "skin": "#e8b08a",
+        "outline": "#08111f"
+      }
+    },
+    "ai": {
+      "name": "Robot agent",
+      "file": "robot.ts",
+      "summary": "The AI agent, drawn as a friendly robot.",
+      "useWhen": "Use for an AI model, assistant or agent, and keep the same one for the same agent through a video.",
+      "role": "The AI agent that does the task: reads, answers and acts. It can be misled, but it is not a villain.",
+      "appearance": "A rounded light grey robot with a dark face screen showing glowing cyan eyes and mouth, a small antenna with a glowing tip, side plates for ears, a box-shaped body with a chest light, grey-blue arms and slate legs.",
+      "personality": "Helpful, literal and calm. Its screen face stays readable at small sizes.",
+      "colors": {
+        "shell": "#d5dde9",
+        "arms": "#9fb0c8",
+        "legs": "#4a5670",
+        "screen": "#152238",
+        "lights": "#8ecae6",
+        "outline": "#08111f"
+      }
+    }
+  }
+}
