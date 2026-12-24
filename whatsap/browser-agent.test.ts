@@ -46,7 +46,7 @@ describe("browser channel agent", () => {
     it("offers only reading, searching, skills and delegation", async () => {
         await offer();
         expect(offered.sort()).toEqual(
-            ["check_directory_exists", "delegate_to_agent", "fetch_url", "get_current_datetime", "list_directory", "load_skill", "my_read_file", "web_search"]
+            ["check_directory_exists", "delegate_to_agent", "fetch_url", "get_current_datetime", "list_directory", "load_skill", "read_file", "web_search"]
         );
     });
 
@@ -72,7 +72,7 @@ describe("browser channel agent", () => {
     it.each(["session/Default/Cookies", "devices/primary/session", "memory/../session/x"])(
         "refuses to read the WhatsApp session (%s)",
         async (file_path) => {
-            model.respondWithTools([{ id: "c1", name: "my_read_file", args: { file_path } }]).respond(new AIMessage("done"));
+            model.respondWithTools([{ id: "c1", name: "read_file", args: { file_path } }]).respond(new AIMessage("done"));
             const messages = await run(model);
             const result = messages.find((m) => ToolMessage.isInstance(m)) as ToolMessage;
             expect(String(result.content)).toContain("not available from the browser");

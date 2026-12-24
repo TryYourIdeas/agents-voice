@@ -36,6 +36,7 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **User facts** | Compacted facts about the user, read by every agent of the device; never shown in groups or scheduled runs. | `lib/compaction/memory-store.ts` |
 | **Conversation notes** | Compacted notes of one agent in one chat. | same |
 | **Compaction** | After a reply, the oldest N messages of a thread are saved as notes/facts then removed. Strategy decides *when/what*; the runner saves first, removes second. | `lib/compaction/` |
+| **Leaked tool call** | A tool call the model wrote as text in its reply, so no tool ran. Never sent to a chat. | `middleware/leaked-tool-call-middleware.ts`, `util.ts` |
 | **Turn** | One user message → final reply of one agent; sub-agent turns link by `parent_turn_id`. Source: `chat` \| `scheduled` \| `delegated`. | agent log |
 | **Event** | A model response or a tool call/result inside a turn. | agent log |
 | **Model configuration** | A named `(model, baseUrl, apiKey)` managed in the UI, used for replay. | `lib/model-configs.ts` |

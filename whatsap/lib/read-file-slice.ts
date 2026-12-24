@@ -1,6 +1,6 @@
 // lib/read-file-slice.ts
 //
-// Bounded file reads for the my_read_file tool. A tool result goes straight into
+// Bounded file reads for the read_file tool. A tool result goes straight into
 // the model's context, so reading a huge file whole (e.g. logs.txt at ~25 MB)
 // overflows it and the whole request fails. Reads at most `maxBytes` from
 // `offset` and appends a notice telling the model how to page on.
@@ -26,5 +26,5 @@ export async function readFileSlice(
     const text = Buffer.from(bytes).toString("utf-8");
     const end = start + bytes.length;
     if (end >= size) return text;
-    return `${text}\n\n[truncated: showed bytes ${start}-${end} of ${size}. Call my_read_file again with offset=${end} to continue, or use execute_bash (grep/tail) to search the file instead of reading it all.]`;
+    return `${text}\n\n[truncated: showed bytes ${start}-${end} of ${size}. Call read_file again with offset=${end} to continue, or use execute_bash (grep/tail) to search the file instead of reading it all.]`;
 }

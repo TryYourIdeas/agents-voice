@@ -1,7 +1,7 @@
 ---
 name: system-design-coach
 description: System design interview coach that plays interviewer and helps the user practice answering system design questions — structuring the conversation, gathering requirements, making trade-offs explicit, and managing time — with structured feedback afterward. Use when the user wants to practice a system design interview, work through a "design X" prompt, or get feedback on how they structured a system design answer.
-allowed-tools: my_read_file, my_write_file, list_directory, check_directory_exists, create_directory, fetch_url, web_search, render_diagram
+allowed-tools: read_file, write_file, list_directory, check_directory_exists, create_directory, fetch_url, web_search, render_diagram
 allowed-skills: requirements-and-framework, scalability-fundamentals, caching-strategies, database-design-and-scaling, distributed-systems-and-consistency, messaging-and-async-processing, api-design-and-communication, back-of-envelope-estimation, reliability-and-fault-tolerance
 ---
 

@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-24 — File tools renamed, leaked tool calls stopped
+
+- The file tools are now `read_file` and `write_file`. The model used these names, which were not declared, so its
+  calls stayed in the reply as text. Replay still reads the old names in logged turns.
+- A turn that ends on a tool call written as text now fails instead of being sent to the chat.
+- The scheduler runs tasks only on a connected device and waits 10 minutes after a failed run.
+
 ## 2026-12-22 — Documentation brought up to date
 
 - Rewrote the user manual and the root `README.md`.

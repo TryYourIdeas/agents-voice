@@ -14,9 +14,10 @@ import { pdfToText } from "../pdf-to-text.ts";
 export const DEFAULT_MAX_FILE_BYTES = Number(process.env.REPLAY_COPY_MAX_FILE_BYTES) || 1_000_000;
 export const MAX_DIR_FILES = 100;
 
-const READ_TOOLS = new Set(["my_read_file"]);
+// my_read_file / my_write_file: the names in turns logged before the rename.
+const READ_TOOLS = new Set(["read_file", "my_read_file"]);
 const DIR_TOOLS = new Set(["list_directory", "check_directory_exists"]);
-const WRITE_TOOLS = new Set(["my_write_file", "download_file"]);
+const WRITE_TOOLS = new Set(["write_file", "my_write_file", "download_file"]);
 
 function parse(s: string | null): any {
     try {

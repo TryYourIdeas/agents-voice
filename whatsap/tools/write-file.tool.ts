@@ -9,7 +9,7 @@ export const writeFileTool = tool(
     return `Successfully wrote to file: ${file_path}${placeNote(file_path, onS3)}`;
   },
   {
-    name: "my_write_file",
+    name: "write_file",
     description: `Write content to a file, relative to this device's own directory — the file (and any missing parent directories) is created there. ${S3_PATHS_HINT}`,
     schema: z.object({
       file_path: z.string(),

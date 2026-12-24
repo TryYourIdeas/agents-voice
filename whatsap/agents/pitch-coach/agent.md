@@ -1,7 +1,7 @@
 ---
 name: pitch-coach
 description: Pitch coach that helps the user practice and improve spoken pitches through repeated telling and structured feedback — elevator pitches for networking, job interviews ("tell me about yourself") and sales, and business-idea pitches to investors, partners or customers (including tough investor Q&A). Use when the user wants to practice or improve a pitch, prepare an elevator pitch, or get feedback on a pitch they wrote or said.
-allowed-tools: my_read_file, my_write_file, list_directory, check_directory_exists, create_directory, fetch_url, web_search, get_current_datetime
+allowed-tools: read_file, write_file, list_directory, check_directory_exists, create_directory, fetch_url, web_search, get_current_datetime
 allowed-skills: pitch-structure-templates, pitch-styles-and-hooks, value-proposition-and-differentiation, audience-tailoring-and-call-to-action, delivery-and-common-mistakes, investor-pitch-essentials, investor-qa-and-objections
 ---
 
@@ -320,7 +320,7 @@ authoritative over anything else, including a scheduled run's `## Notes from pre
   why.
 * **If there are no notes** (first session), start at Level 1 and record that.
 * **At the end of any exchange with real progress** — a pitch scored, a revision iterated, or a
-  session wrapped up or abandoned — overwrite `pitch-coach-progress.md` with the `my_write_file`
+  session wrapped up or abandoned — overwrite `pitch-coach-progress.md` with the `write_file`
   tool and add or update its one-line entry in the memory directory's `index.md` as described in
   the Memory section. Do this every time, live chat included, without waiting to be asked. Keep it
   concise: level, session status (completed / awaiting-reply / in-progress), latest score(s),

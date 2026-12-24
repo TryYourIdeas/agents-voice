@@ -6,6 +6,6 @@ How to create and configure deep agents with typescript in langchain.
 
 tools you can use
 ------------------
-my_read_file: for reading files
-my_write_file: for writing files
+read_file: for reading files
+write_file: for writing files
 

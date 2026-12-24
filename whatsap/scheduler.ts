@@ -151,7 +151,7 @@ export function buildRecurringPrompt(
     now: Date = new Date(),
     resuming = false
 ): string {
-    // Relative to the device's own directory, not the app root — my_write_file
+    // Relative to the device's own directory, not the app root — write_file
     // (see lib/device-scoped-path.ts) auto-prefixes with devices/<device>/,
     // so the agent-facing path here must NOT include that prefix itself.
     const memoryPath = `tasks/memory/${task.name}.md`;

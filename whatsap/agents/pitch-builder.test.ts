@@ -7,7 +7,7 @@ describe("pitch-builder agent", () => {
         const h = readAgentHeader("pitch-builder")!;
         expect(h.name).toBe("pitch-builder");
         expect(h.allowedTools).toEqual(expect.arrayContaining(["consult_pitch_coach", "save_built_pitch"]));
-        expect(h.allowedTools).not.toContain("my_write_file");
+        expect(h.allowedTools).not.toContain("write_file");
     });
 
     it("cannot run shell, delegate freely or consult the wrong coach", () => {
@@ -25,7 +25,7 @@ describe("pitch-builder agent", () => {
     it("saves with save_built_pitch, limits reviews and never invents facts", () => {
         const { content } = readAgentHeader("pitch-builder")!;
         expect(content).toContain("save_built_pitch");
-        expect(content).not.toContain("my_write_file");
+        expect(content).not.toContain("write_file");
         expect(content).toMatch(/3 reviews/);
         expect(content).toMatch(/Never invent facts/);
     });

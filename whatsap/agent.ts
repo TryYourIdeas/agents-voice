@@ -13,6 +13,7 @@ import { runTurn } from "./lib/compaction/runner.ts";
 import { agentDelegationMiddleware, createAgentDelegationMiddleware } from "./middleware/agent-delegation-middleware.ts";
 import { browserChannelMiddleware } from "./middleware/browser-channel-middleware.ts";
 import { agentLogsMiddleware } from "./middleware/agent-logs-middleware.ts";
+import { leakedToolCallMiddleware } from "./middleware/leaked-tool-call-middleware.ts";
 import { fetchUrlGuardMiddleware } from "./middleware/fetch-url-guard-middleware.ts";
 import { thinkingNoticeMiddleware } from "./middleware/thinking-notice-middleware.ts";
 import { toolBudgetMiddleware } from "./middleware/tool-budget-middleware.ts";
@@ -60,6 +61,7 @@ export function buildDefaultAgent(deviceName: string, o: AgentOverrides = {}): R
                   : [agentDelegationMiddleware, visionRoutingMiddleware, thinkingNoticeMiddleware]),
             logModelCallMiddleware,
             messageTypeTraceMiddleware,
+            leakedToolCallMiddleware,
             agentLogsMiddleware,
             // after the logger so blocked fetches are logged too
             fetchUrlGuardMiddleware,

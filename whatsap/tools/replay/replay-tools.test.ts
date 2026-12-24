@@ -25,23 +25,23 @@ function setup() {
 describe("replay file tools", () => {
     it("write then read returns content", async () => {
         const { call } = setup();
-        await call("my_write_file", { file_path: "a/b.txt", content: "hi" });
-        expect(await call("my_read_file", { file_path: "a/b.txt" })).toBe("hi");
+        await call("write_file", { file_path: "a/b.txt", content: "hi" });
+        expect(await call("read_file", { file_path: "a/b.txt" })).toBe("hi");
     });
     it("reads from an offset", async () => {
         const { sb, call } = setup();
         sb.files.set("a.txt", "abcdef");
-        expect(await call("my_read_file", { file_path: "a.txt", offset: 3 })).toBe("def");
+        expect(await call("read_file", { file_path: "a.txt", offset: 3 })).toBe("def");
     });
     it("read of a missing file returns an error string", async () => {
         const { call } = setup();
-        expect(await call("my_read_file", { file_path: "nope.txt" })).toMatch(/not exist|not found/i);
+        expect(await call("read_file", { file_path: "nope.txt" })).toMatch(/not exist|not found/i);
     });
     it("lists seeded and written files directly under a directory", async () => {
         const { sb, call } = setup();
         sb.files.set("docs/a.txt", "1");
-        await call("my_write_file", { file_path: "docs/sub/b.txt", content: "2" });
-        await call("my_write_file", { file_path: "top.txt", content: "3" });
+        await call("write_file", { file_path: "docs/sub/b.txt", content: "2" });
+        await call("write_file", { file_path: "top.txt", content: "3" });
         expect(await call("list_directory", { directoryPath: "docs" })).toEqual(expect.stringContaining("a.txt"));
         const out = JSON.parse(await call("list_directory", { directoryPath: "docs" }));
         expect(out).toEqual(["a.txt", "sub"]);
@@ -55,8 +55,8 @@ describe("replay file tools", () => {
     it("../ and absolute paths are rejected and the real disk is untouched", async () => {
         const { call } = setup();
         const spy = vi.spyOn(fs, "writeFileSync");
-        expect(await call("my_write_file", { file_path: "../evil.txt", content: "x" })).toMatch(/escapes|relative/i);
-        expect(await call("my_read_file", { file_path: "/etc/passwd" })).toMatch(/relative/i);
+        expect(await call("write_file", { file_path: "../evil.txt", content: "x" })).toMatch(/escapes|relative/i);
+        expect(await call("read_file", { file_path: "/etc/passwd" })).toMatch(/relative/i);
         expect(spy).not.toHaveBeenCalled();
         expect(fs.existsSync("../evil.txt")).toBe(false);
     });
@@ -138,9 +138,9 @@ describe("replay file tools with /s3 paths", () => {
     it("writes, reads and lists in memory, apart from the local files", async () => {
         const { call } = setup();
         const run = async (name: string, input: object) => String(await call(name, input));
-        await run("my_write_file", { file_path: "/s3/r/a.md", content: "hi" });
-        await run("my_write_file", { file_path: "local.txt", content: "x" });
-        expect(await run("my_read_file", { file_path: "/s3/r/a.md" })).toBe("hi");
+        await run("write_file", { file_path: "/s3/r/a.md", content: "hi" });
+        await run("write_file", { file_path: "local.txt", content: "x" });
+        expect(await run("read_file", { file_path: "/s3/r/a.md" })).toBe("hi");
         expect(JSON.parse(await run("list_directory", { directoryPath: "/s3" }))).toEqual(["r"]);
         expect(JSON.parse(await run("list_directory", { directoryPath: "." }))).toEqual(["local.txt"]);
     });

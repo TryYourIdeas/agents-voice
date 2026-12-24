@@ -23,7 +23,7 @@ describe("story-builder agent", () => {
 
     it("saves only through save_built_story, so the story is tied to the chat", () => {
         const h = readAgentHeader("story-builder")!;
-        expect(h.allowedTools).not.toContain("my_write_file");
+        expect(h.allowedTools).not.toContain("write_file");
         expect(h.content).toContain("save_built_story");
         expect(h.content).toMatch(/3 reviews/);
         expect(h.content).toContain("consult_story_coach");

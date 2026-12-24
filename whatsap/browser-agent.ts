@@ -14,7 +14,7 @@ import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION
 import type { AgentOverrides } from "./lib/agent-overrides.ts";
 import { postProposeTool } from "./tools/post-propose.tool.ts";
 
-const BROWSER_TOOL_NAMES = ["my_read_file", "list_directory", "check_directory_exists", "fetch_url", "web_search", "get_current_datetime"];
+const BROWSER_TOOL_NAMES = ["read_file", "list_directory", "check_directory_exists", "fetch_url", "web_search", "get_current_datetime"];
 const browserTools = sharedTools.filter((t) => BROWSER_TOOL_NAMES.includes(t.name));
 
 /**
