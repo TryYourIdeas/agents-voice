@@ -108,3 +108,8 @@ export function createChat(env: Record<string, string>, opts: ChatOptions = {}):
     throw new Error('Tool loop ended without a final answer');
   };
 }
+
+/** The two ways the writing steps call the model: without tools, and with fetch_url. */
+export function createChats(env: Record<string, string>, maxIterations = 5) {
+  return { plain: createChat(env), tools: createChat(env, { tools: true, maxIterations }) };
+}

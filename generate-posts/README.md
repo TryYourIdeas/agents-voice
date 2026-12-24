@@ -209,7 +209,7 @@ npm run typecheck
 
 - `video-engine/` — TypeScript engine of `post-with-animation.js`: script, speech, storyboard, SVG renderer and sound mixing; rules in `config/video/`
 - `assets/characters/` — the reusable characters (SVG code, descriptions, reference sheet); see its [README](assets/characters/README.md)
-- `post-common.js` — the post steps used by `post-with-animation.js`, copied from `post-with-video.js`
+- `generation/` — one module for each generation (writing, chat, safe page fetch), used by all the pipeline scripts
 - `env.js` — tiny `.env` parser (`loadEnv`)
 - `skills.js` — dynamically scans every subdirectory of `skills/`, parses each `SKILL.md`'s frontmatter, and exposes:
   - `findSkillByRole(role)` — looks up a single skill by its `role:` frontmatter field, not the directory name. Throws if no skill (or more than one) declares that role.

@@ -26,7 +26,7 @@ function chatReply(system: string): string {
 beforeAll(async () => {
   const tone = at('tone.wav');
   execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=500:duration=0.6', tone]);
-  for (const name of ['post-with-animation.js', 'post-common.js', 'env.js', 'http.js', 'skills.js', 'package.json', 'video-engine', 'config', 'skills', 'assets']) {
+  for (const name of ['post-with-animation.js', 'generation', 'env.js', 'http.js', 'skills.js', 'package.json', 'video-engine', 'config', 'skills', 'assets']) {
     fs.cpSync(path.join(ROOT, name), at(name), { recursive: true });
   }
   fs.symlinkSync(path.join(ROOT, 'node_modules'), at('node_modules'));
