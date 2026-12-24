@@ -25,6 +25,8 @@
     "*.ts",
     "video-engine/**/*.ts",
     "assets/**/*.ts",
+    "generation/**/*.ts",
+    "mcp/**/*.ts",
     "tests/**/*.ts"
   ]
 }
