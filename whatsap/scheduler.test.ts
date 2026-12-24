@@ -4,15 +4,15 @@ import {
     findChatId,
     currentClient,
     buildRecurringPrompt,
-    isClientReady,
     isStuckResponse,
     recordStuckRun,
-    isStuckBackoff,
+    isBackingOff,
     stuckAttempts,
+    recordFailedRun,
     RESUME_NOTE,
     clearStuckRun,
     MAX_STUCK_ATTEMPTS,
-    STUCK_RETRY_DELAY_MS,
+    RETRY_DELAY_MS,
 } from "./scheduler.ts";
 import { RECURSION_LIMIT_REPLY } from "./util.ts";
 import { setWhatsAppClient } from "./lib/whatsapp-client.ts";
@@ -118,26 +118,20 @@ describe("stuck (recursion-limit) runs", () => {
         clearStuckRun("d", "job");
         for (let i = 1; i < MAX_STUCK_ATTEMPTS; i++) {
             expect(recordStuckRun("d", "job", t0)).toBe(false);
-            expect(isStuckBackoff("d", "job", t0 + 1)).toBe(true);
-            expect(isStuckBackoff("d", "job", t0 + STUCK_RETRY_DELAY_MS)).toBe(false);
+            expect(isBackingOff("d", "job", t0 + 1)).toBe(true);
+            expect(isBackingOff("d", "job", t0 + RETRY_DELAY_MS)).toBe(false);
         }
         expect(stuckAttempts("d", "job")).toBe(MAX_STUCK_ATTEMPTS - 1);
         expect(recordStuckRun("d", "job", t0)).toBe(true);
-        expect(isStuckBackoff("d", "job", t0 + 1)).toBe(false);
-    });
-});
-
-describe("isClientReady", () => {
-    it("is false when the browser page never came up (pupPage null)", () => {
-        expect(isClientReady({ pupPage: null })).toBe(false);
+        expect(isBackingOff("d", "job", t0 + 1)).toBe(false);
     });
 
-    it("is false for a missing client", () => {
-        expect(isClientReady(undefined)).toBe(false);
-    });
-
-    it("is true once the browser page exists", () => {
-        expect(isClientReady({ pupPage: {} })).toBe(true);
+    it("a failed run backs off without using up a stuck attempt", () => {
+        clearStuckRun("d", "job");
+        recordStuckRun("d", "job", 0);
+        recordFailedRun("d", "job", 1_000_000);
+        expect(stuckAttempts("d", "job")).toBe(1);
+        expect(isBackingOff("d", "job", 1_000_001)).toBe(true);
     });
 });
 

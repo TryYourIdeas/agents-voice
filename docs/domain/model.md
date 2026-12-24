@@ -63,9 +63,12 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 - Invariants
   - Name is slugged from the description and validated (`NAME_RE`); no collision on create (`ASSUMED`: error).
   - `once` ⇒ ISO datetime; `recurring` ⇒ valid cron (`cron-parser`).
-  - A one-off task is **archived after its single run** (reason `completed`, or `failed` if the run errors); a recurring one is archived only when cancelled.
+  - A one-off task is **archived after its single run** (reason `completed`, or `failed` if it hits the recursion limit twice); a recurring one is archived only when cancelled.
     "Active" ≡ "present in `tasks/`" — the archive location is the state.
   - Recurring tasks keep **task memory** between runs; one-off tasks never touch it.
+  - A task runs only while its device is **connected**. It stays due while the device is not.
+  - A run that errors stays due and is retried after 10 minutes, with no limit on retries. A run that hits the
+    recursion limit is retried once after 10 minutes, then given up until the next schedule.
   - A run uses a fresh isolated thread, so it cannot read a live chat's history, and receives **no user facts**.
   - One device's failing task never blocks another device; a slow run never overlaps the next tick of its device.
 - Commands: `schedule`, `cancel`, `list`, `fire(now)`. Events: `TaskScheduled`, `TaskFired`, `TaskArchived(reason)`.

@@ -11,6 +11,7 @@ import { describeNow } from "./lib/datetime.ts";
 import { RECURSION_LIMIT_REPLY, scheduledRecursionLimit } from "./util.ts";
 import { callAgent, callNamedAgent } from "./agent.ts";
 import { tryGetWhatsAppClient } from "./lib/whatsapp-client.ts";
+import { getDeviceStatus } from "./lib/device-status.ts";
 import { sendAgentResponse } from "./lib/send-agent-response.ts";
 import { recordMessageOwner, shortIdOf } from "./lib/message-owners.ts";
 import { listActiveTaskNames, tryReadTask, updateLastRun, archiveTask, readTaskMemory, type ScheduledTask } from "./lib/tasks.ts";
@@ -28,9 +29,10 @@ const pollingDevices = new Set<string>();
 // every-minute retry would burn model/search calls on a task that is stuck. So:
 // retry with a backoff a few times, then give up until the next schedule.
 export const MAX_STUCK_ATTEMPTS = 2;
-export const STUCK_RETRY_DELAY_MS = 10 * 60_000;
-const stuckRuns = new Map<string, { attempts: number; retryAt: number }>();
-const stuckKey = (device: string, task: string) => `${device}:${task}`;
+export const RETRY_DELAY_MS = 10 * 60_000;
+// attempts counts recursion-limit runs only; retryAt is also set by failed runs.
+const backoffs = new Map<string, { attempts: number; retryAt: number }>();
+const backoffKey = (device: string, task: string) => `${device}:${task}`;
 
 export function isStuckResponse(response: string): boolean {
     return response === RECURSION_LIMIT_REPLY;
@@ -38,27 +40,34 @@ export function isStuckResponse(response: string): boolean {
 
 // Returns true when the run should be treated as finished (give up now).
 export function recordStuckRun(device: string, task: string, now = Date.now()): boolean {
-    const key = stuckKey(device, task);
-    const attempts = (stuckRuns.get(key)?.attempts ?? 0) + 1;
+    const key = backoffKey(device, task);
+    const attempts = (backoffs.get(key)?.attempts ?? 0) + 1;
     if (attempts >= MAX_STUCK_ATTEMPTS) {
-        stuckRuns.delete(key);
+        backoffs.delete(key);
         return true;
     }
-    stuckRuns.set(key, { attempts, retryAt: now + STUCK_RETRY_DELAY_MS });
+    backoffs.set(key, { attempts, retryAt: now + RETRY_DELAY_MS });
     return false;
 }
 
-export function isStuckBackoff(device: string, task: string, now = Date.now()): boolean {
-    const entry = stuckRuns.get(stuckKey(device, task));
+// A run that threw (model server down, chat not found, ...) stays due, so
+// without a delay it would run again on every poll. It is never given up, and
+// it does not count towards MAX_STUCK_ATTEMPTS.
+export function recordFailedRun(device: string, task: string, now = Date.now()): void {
+    backoffs.set(backoffKey(device, task), { attempts: stuckAttempts(device, task), retryAt: now + RETRY_DELAY_MS });
+}
+
+export function isBackingOff(device: string, task: string, now = Date.now()): boolean {
+    const entry = backoffs.get(backoffKey(device, task));
     return !!entry && now < entry.retryAt;
 }
 
 export function stuckAttempts(device: string, task: string): number {
-    return stuckRuns.get(stuckKey(device, task))?.attempts ?? 0;
+    return backoffs.get(backoffKey(device, task))?.attempts ?? 0;
 }
 
 export function clearStuckRun(device: string, task: string): void {
-    stuckRuns.delete(stuckKey(device, task));
+    backoffs.delete(backoffKey(device, task));
 }
 
 export interface DeviceHandle {
@@ -84,16 +93,15 @@ export function currentClient(device: DeviceHandle): any {
     return tryGetWhatsAppClient(device.name) ?? device.client;
 }
 
-// A client whose Chromium failed to launch (client.initialize() rejected, see
-// bot.ts) has pupPage === null; firing a task against it would throw
-// "Cannot read properties of null (reading 'evaluate')" every poll. Skipping
-// leaves tasks untouched, so they fire as soon as the device is back.
-export function isClientReady(client: any): boolean {
-    return !!client?.pupPage;
+// Only a connected device can deliver. pupPage is no test for that: it is set
+// while the QR code is still unscanned, and destroy() leaves it set. Skipping
+// leaves tasks untouched, so they fire as soon as the device is connected.
+function isDeviceConnected(deviceName: string): boolean {
+    return getDeviceStatus(deviceName)?.state === "connected";
 }
 
-async function pollOnce(deviceName: string, client: any): Promise<void> {
-    if (!isClientReady(client)) return;
+export async function pollOnce(deviceName: string, client: any): Promise<void> {
+    if (!isDeviceConnected(deviceName)) return;
     if (pollingDevices.has(deviceName)) return;
     pollingDevices.add(deviceName);
     try {
@@ -101,13 +109,14 @@ async function pollOnce(deviceName: string, client: any): Promise<void> {
             const task = tryReadTask(deviceName, name);
             if (!task || task.status !== "active") continue;
             try {
-                if (isDue(task) && !isStuckBackoff(deviceName, task.name)) {
+                if (isDue(task) && !isBackingOff(deviceName, task.name)) {
                     console.log(`[scheduler] [${deviceName}] firing task '${task.name}'`);
                     await fireTask(deviceName, client, task);
                 }
             } catch (err) {
                 // Left last-run/location untouched on purpose — retried
-                // next poll, no dead-letter mechanism.
+                // after RETRY_DELAY_MS, no dead-letter mechanism.
+                recordFailedRun(deviceName, task.name);
                 console.error(`[scheduler] [${deviceName}] task '${task.name}' failed:`, err);
             }
         }
@@ -246,7 +255,7 @@ async function fireTask(deviceName: string, client: any, task: ScheduledTask): P
         const giveUp = recordStuckRun(deviceName, task.name);
         console.error(
             `[scheduler] [${deviceName}] task '${task.name}' hit the agent recursion limit without finishing ` +
-                `(${giveUp ? "giving up until next schedule" : `retrying in ${STUCK_RETRY_DELAY_MS / 60_000} min`})`
+                `(${giveUp ? "giving up until next schedule" : `retrying in ${RETRY_DELAY_MS / 60_000} min`})`
         );
         if (!giveUp) return; // lastRun untouched => still due; backoff gates the retry
         await sendAgentResponse(

@@ -7,7 +7,8 @@ Status: **UNVALIDATED**. Nothing here has been confirmed with the owner of the p
 1. Can a **paused** task or device be resumed, or is `paused` only a manual file edit? (No command in `@ai help`.)
 2. When a draft is pending and the user sends something that is neither `yes` nor `no`, should the draft stay
    until expiry (assumed) or be discarded?
-3. A one-off task that **fails** is archived with reason `failed` (`scheduler.ts:258`). Should it be retried instead?
+3. A run that errors is retried every 10 minutes with no limit, for one-off and recurring tasks. Should it be given up
+   after a number of attempts or a maximum age?
 4. Are user facts allowed in **private chats of other people** the device talks to, or only the owner's chat?
 5. Is a **voice note** from a non-allow-listed chat ignored silently (assumed) or answered?
 6. Should `clear session` also forget **user facts** (assumed: no, only conversation notes)?
