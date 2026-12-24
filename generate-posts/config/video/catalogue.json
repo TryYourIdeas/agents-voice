@@ -1,0 +1,483 @@
+{
+  "sceneTypes": {
+    "title-card": {
+      "description": "A large title, for openings and endings.",
+      "fields": {
+        "title": {
+          "type": "text",
+          "max": 40,
+          "required": true
+        },
+        "subtitle": {
+          "type": "text",
+          "max": 60
+        }
+      }
+    },
+    "flow-diagram": {
+      "description": "A workflow shown with pictures: each part is a person, an attacker, a robot (the AI agent) or an object, with its name underneath, joined by arrows with data moving along them. Links use node ids.",
+      "fields": {
+        "nodes": {
+          "type": "list",
+          "min": 2,
+          "max": 5,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "text",
+                "max": 24,
+                "required": true
+              },
+              "label": {
+                "type": "text",
+                "max": 18,
+                "required": true
+              },
+              "icon": {
+                "type": "enum",
+                "values": [
+                  "person",
+                  "attacker",
+                  "robot",
+                  "webpage",
+                  "document",
+                  "database",
+                  "server",
+                  "email",
+                  "malicious-email",
+                  "tool",
+                  "shield"
+                ],
+                "required": true
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "list",
+          "min": 1,
+          "max": 6,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "from": {
+                "type": "ref",
+                "list": "nodes",
+                "required": true
+              },
+              "to": {
+                "type": "ref",
+                "list": "nodes",
+                "required": true
+              },
+              "label": {
+                "type": "text",
+                "max": 14
+              }
+            }
+          }
+        }
+      }
+    },
+    "chat-window": {
+      "description": "A conversation between a person (from: user) and the robot agent (from: ai), appearing message by message.",
+      "fields": {
+        "messages": {
+          "type": "list",
+          "min": 1,
+          "max": 4,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "text",
+                "max": 24,
+                "required": true
+              },
+              "from": {
+                "type": "enum",
+                "values": [
+                  "user",
+                  "ai"
+                ],
+                "required": true
+              },
+              "text": {
+                "type": "text",
+                "max": 80,
+                "required": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "neural-network": {
+      "description": "An input, shown as a picture, passes through layers of a neural network to an output.",
+      "fields": {
+        "layers": {
+          "type": "int",
+          "min": 2,
+          "max": 4,
+          "required": true
+        },
+        "inputLabel": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        },
+        "inputIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "attacker",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "malicious-email",
+            "tool",
+            "shield"
+          ],
+          "required": true
+        },
+        "outputLabel": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        },
+        "outputIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "attacker",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "malicious-email",
+            "tool",
+            "shield"
+          ],
+          "required": true
+        }
+      }
+    },
+    "shield-attack": {
+      "description": "Attacks, each a picture, fly at a protected asset; the shield blocks them or is breached.",
+      "fields": {
+        "asset": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        },
+        "assetIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "attacker",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "malicious-email",
+            "tool",
+            "shield"
+          ],
+          "required": true
+        },
+        "attacks": {
+          "type": "list",
+          "min": 1,
+          "max": 3,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "text",
+                "max": 24,
+                "required": true
+              },
+              "label": {
+                "type": "text",
+                "max": 18,
+                "required": true
+              },
+              "icon": {
+                "type": "enum",
+                "values": [
+                  "person",
+                  "attacker",
+                  "robot",
+                  "webpage",
+                  "document",
+                  "database",
+                  "server",
+                  "email",
+                  "malicious-email",
+                  "tool",
+                  "shield"
+                ],
+                "required": true
+              }
+            }
+          }
+        },
+        "outcome": {
+          "type": "enum",
+          "values": [
+            "blocked",
+            "breached"
+          ],
+          "required": true
+        }
+      }
+    },
+    "document-pipeline": {
+      "description": "Documents move into a processor (usually the robot), which produces a result.",
+      "fields": {
+        "documents": {
+          "type": "list",
+          "min": 1,
+          "max": 4,
+          "required": true,
+          "item": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "text",
+                "max": 24,
+                "required": true
+              },
+              "label": {
+                "type": "text",
+                "max": 18,
+                "required": true
+              }
+            }
+          }
+        },
+        "processor": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        },
+        "processorIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "attacker",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "malicious-email",
+            "tool",
+            "shield"
+          ],
+          "required": true
+        },
+        "result": {
+          "type": "text",
+          "max": 18,
+          "required": true
+        },
+        "resultIcon": {
+          "type": "enum",
+          "values": [
+            "person",
+            "attacker",
+            "robot",
+            "webpage",
+            "document",
+            "database",
+            "server",
+            "email",
+            "malicious-email",
+            "tool",
+            "shield"
+          ],
+          "required": true
+        }
+      }
+    },
+    "comparison": {
+      "description": "Two titled panels, each headed by a picture, such as before and after.",
+      "fields": {
+        "left": {
+          "type": "object",
+          "required": true,
+          "fields": {
+            "title": {
+              "type": "text",
+              "max": 18,
+              "required": true
+            },
+            "icon": {
+              "type": "enum",
+              "values": [
+                "person",
+                "attacker",
+                "robot",
+                "webpage",
+                "document",
+                "database",
+                "server",
+                "email",
+                "malicious-email",
+                "tool",
+                "shield"
+              ],
+              "required": true
+            },
+            "items": {
+              "type": "list",
+              "min": 1,
+              "max": 3,
+              "required": true,
+              "item": {
+                "type": "object",
+                "fields": {
+                  "id": {
+                    "type": "text",
+                    "max": 24,
+                    "required": true
+                  },
+                  "label": {
+                    "type": "text",
+                    "max": 24,
+                    "required": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "right": {
+          "type": "object",
+          "required": true,
+          "fields": {
+            "title": {
+              "type": "text",
+              "max": 18,
+              "required": true
+            },
+            "icon": {
+              "type": "enum",
+              "values": [
+                "person",
+                "attacker",
+                "robot",
+                "webpage",
+                "document",
+                "database",
+                "server",
+                "email",
+                "malicious-email",
+                "tool",
+                "shield"
+              ],
+              "required": true
+            },
+            "items": {
+              "type": "list",
+              "min": 1,
+              "max": 3,
+              "required": true,
+              "item": {
+                "type": "object",
+                "fields": {
+                  "id": {
+                    "type": "text",
+                    "max": 24,
+                    "required": true
+                  },
+                  "label": {
+                    "type": "text",
+                    "max": 24,
+                    "required": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "character-scene": {
+      "description": "The characters, with a speech or thought bubble belonging to the first one.",
+      "minCharacters": 1,
+      "fields": {
+        "bubble": {
+          "type": "text",
+          "max": 60,
+          "required": true
+        },
+        "bubbleType": {
+          "type": "enum",
+          "values": [
+            "say",
+            "think"
+          ],
+          "required": true
+        }
+      }
+    }
+  },
+  "icons": [
+    "person",
+    "attacker",
+    "robot",
+    "webpage",
+    "document",
+    "database",
+    "server",
+    "email",
+    "malicious-email",
+    "tool",
+    "shield"
+  ],
+  "actions": [
+    "idle",
+    "talk",
+    "point",
+    "think",
+    "react"
+  ],
+  "positions": [
+    "left",
+    "center",
+    "right"
+  ],
+  "transitions": [
+    "cut",
+    "fade",
+    "slide"
+  ],
+  "effects": [
+    "appear",
+    "highlight",
+    "pulse"
+  ],
+  "sounds": [
+    "appear",
+    "whoosh",
+    "alert",
+    "success"
+  ],
+  "maxCharacters": 2,
+  "maxCues": 6
+}

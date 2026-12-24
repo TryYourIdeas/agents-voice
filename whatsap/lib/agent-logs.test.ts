@@ -24,7 +24,7 @@ describe("capJson", () => {
         expect(capJson({ a: 1 }, 100)).toEqual({ text: '{"a":1}', truncated: false });
     });
     it("always returns valid JSON when too big, shortening long strings and keeping usage", () => {
-        const big = { tool_calls: [{ name: "my_write_file", args: { content: "x".repeat(50_000) } }], usage: { input_tokens: 7, output_tokens: 3 } };
+        const big = { tool_calls: [{ name: "write_file", args: { content: "x".repeat(50_000) } }], usage: { input_tokens: 7, output_tokens: 3 } };
         const r = capJson(big, 10_000);
         expect(r.truncated).toBe(true);
         const parsed = JSON.parse(r.text);

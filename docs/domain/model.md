@@ -10,6 +10,8 @@ marks anything inferred. Names use the glossary literally.
   - A thread id always carries its device prefix; the optional `agent:<name>:` namespace separates a specialist's
     history from the default agent's in the same chat (`lib/devices.ts`, `lib/thread-chat.ts`).
   - A scheduled run has **no current chat**: it has only the task's destination (`resolveThreadChat` → `scheduled`).
+  - A reply never carries a **leaked tool call**. A turn that ends on one fails (a scheduled task stays due and is
+    retried); one written beside a real call is removed from the reply.
   - `clear session` resets *every* agent's thread of that chat, and deletes that chat's conversation notes.
 - Commands: `route(message)`, `clearSession(device, chat)`.
 - Events: `ReplyRouted`, `SessionCleared`.

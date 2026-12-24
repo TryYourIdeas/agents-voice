@@ -43,7 +43,7 @@ export function seedFromEvents(events: SeedEvent[]): { files: Map<string, string
     const inbox = new Map<number, SandboxEmail>();
     for (const e of events) {
         if (e.kind !== "tool" || e.status === "error" || e.content == null) continue;
-        if (e.name === "my_read_file") {
+        if (e.name === "read_file" || e.name === "my_read_file") { // my_read_file: its name in older turns
             const p = safeRelative(parse(e.input)?.file_path);
             if (p && !files.has(p)) files.set(p, e.content);
         } else if (e.name === "yahoo_list_emails" || e.name === "yahoo_get_new_emails") {

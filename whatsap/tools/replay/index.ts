@@ -59,7 +59,7 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
                 return content.slice(offset ?? 0);
             }),
         {
-            name: "my_read_file",
+            name: "read_file",
             description: "Read a file, relative to this device's own directory, and return its content.",
             schema: z.object({ file_path: z.string(), offset: z.number().int().min(0).optional() }),
         }
@@ -71,7 +71,7 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
                 return `Successfully wrote to file: ${file_path}`;
             }),
         {
-            name: "my_write_file",
+            name: "write_file",
             description: "Write content to a file, relative to this device's own directory — the file (and any missing parent directories) is created there.",
             schema: z.object({ file_path: z.string(), content: z.string() }),
         }

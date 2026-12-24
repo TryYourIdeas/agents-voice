@@ -14,8 +14,8 @@ describe("extractReplyText", () => {
             new HumanMessage("my story"),
             new AIMessage({ content: "I will load a skill", tool_calls: call("load_skill") }),
             new ToolMessage({ content: "Loaded skill", tool_call_id: "c-load_skill" }),
-            new AIMessage({ content: "## Story Score\n8/10", tool_calls: call("my_write_file") }),
-            new ToolMessage({ content: "Successfully wrote to file", tool_call_id: "c-my_write_file" }),
+            new AIMessage({ content: "## Story Score\n8/10", tool_calls: call("write_file") }),
+            new ToolMessage({ content: "Successfully wrote to file", tool_call_id: "c-write_file" }),
             new AIMessage("I've also updated your progress record."),
         ];
         expect(extractReplyText(messages)).toBe(

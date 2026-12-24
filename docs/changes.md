@@ -1,5 +1,23 @@
 # Changes
 
+## 2026-12-24 — `agent-eco` is the repository root
+
+- The repository moved one folder up. The `whatsap-agent/` folder does not exist any more.
+- The domain documents of the old parent folder are now part of `docs/domain/`.
+
+## 2026-12-24 — `generate-posts` merged into this repository
+
+- The `generate-posts` project is now the `generate-posts/` folder, with its history. Before, it was a separate
+  repository in the adjacent folder.
+- The Compose file builds and mounts `./generate-posts`.
+
+## 2026-12-24 — File tools renamed, leaked tool calls stopped
+
+- The file tools are now `read_file` and `write_file`. The model used these names, which were not declared, so its
+  calls stayed in the reply as text. Replay still reads the old names in logged turns.
+- A turn that ends on a tool call written as text now fails instead of being sent to the chat.
+- The scheduler runs tasks only on a connected device and waits 10 minutes after a failed run.
+
 ## 2026-12-22 — Documentation brought up to date
 
 - Rewrote the user manual and the root `README.md`.

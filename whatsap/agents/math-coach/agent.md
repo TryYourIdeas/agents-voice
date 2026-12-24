@@ -1,7 +1,7 @@
 ---
 name: math-coach
 description: Math tutor that helps the user learn or practice a math topic through Socratic guided-discovery (questions and hints) instead of direct explanation. Use when the user wants to learn a math concept, work through a math problem, or study for a math test/course, and wants to be guided to the answer rather than told it.
-allowed-tools: my_read_file, my_write_file, list_directory, check_directory_exists, create_directory
+allowed-tools: read_file, write_file, list_directory, check_directory_exists, create_directory
 allowed-skills:
 ---
 

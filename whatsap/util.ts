@@ -22,6 +22,24 @@ const messageKind = (m: AgentMessage): string | undefined => (typeof m._getType 
  * closing line, so the answer would never reach the chat. Steps with no text (tool calls only, thinking) and
  * tool output are left out.
  */
+// A small model sometimes writes a tool call into its reply instead of making it (seen with a tool name the
+// request did not declare), and the model server passes it on as text.
+const LEAKED_TOOL_CALL = /<tool_call>\s*<function=([\w.-]+)>[\s\S]*?<\/tool_call>/g;
+
+// The name of the first tool called as text. Code is only quoting it.
+export function leakedToolCallName(text: string): string | undefined {
+    const [match] = text.replace(/```[\s\S]*?```|`[^`\n]*`/g, "").matchAll(LEAKED_TOOL_CALL);
+    return match?.[1];
+}
+
+// Outside code blocks only.
+function stripLeakedToolCalls(text: string): string {
+    return text
+        .split(/(```[\s\S]*?```)/)
+        .map((part) => (part.startsWith("```") ? part : part.replace(LEAKED_TOOL_CALL, "")))
+        .join("");
+}
+
 export function extractReplyText(messages: AgentMessage[]): string {
     if (messages.length === 0) return "";
     const lastHuman = messages.map(messageKind).lastIndexOf("human");
@@ -29,7 +47,7 @@ export function extractReplyText(messages: AgentMessage[]): string {
     return messages
         .slice(lastHuman + 1)
         .filter((m) => messageKind(m) === "ai")
-        .map((m) => extractText(m.content).trim())
+        .map((m) => stripLeakedToolCalls(extractText(m.content)).trim())
         .filter(Boolean)
         .join("\n\n");
 }

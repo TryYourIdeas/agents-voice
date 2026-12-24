@@ -155,12 +155,12 @@ services:
       - whatsap
     restart: unless-stopped
 
-  # Post/image pipeline (sibling project ../generate-posts): Nuxt UI on :3100 plus the /api/v1 API the
+  # Post/image pipeline (project in ./generate-posts): Nuxt UI on :3100 plus the /api/v1 API the
   # whatsap post-writer agent calls with GENERATE_POSTS_API_TOKEN. The pipeline reads the project's own
   # .env (Alibaba keys, PUBLISH_POST_API_KEY, S3), which is mounted, never baked into the image.
   generate-posts:
     build:
-      context: ../generate-posts
+      context: ./generate-posts
       dockerfile: Dockerfile
     image: generate-posts:latest
     ports:
@@ -170,12 +170,12 @@ services:
       NUXT_API_TOKEN: ${GENERATE_POSTS_API_TOKEN:?set GENERATE_POSTS_API_TOKEN in .env}
       NUXT_ADD_DEBUG_LOGS: "${NUXT_ADD_DEBUG_LOGS:-false}"
     volumes:
-      - ../generate-posts/.env:/app/.env:ro
+      - ./generate-posts/.env:/app/.env:ro
       # Prompt queues and results persist on the host (the same folders the CLI scripts use).
-      - ../generate-posts/prompts-post:/app/prompts-post
-      - ../generate-posts/prompts-tip:/app/prompts-tip
-      - ../generate-posts/prompts-video:/app/prompts-video
-      - ../generate-posts/prompts-animation:/app/prompts-animation
+      - ./generate-posts/prompts-post:/app/prompts-post
+      - ./generate-posts/prompts-tip:/app/prompts-tip
+      - ./generate-posts/prompts-video:/app/prompts-video
+      - ./generate-posts/prompts-animation:/app/prompts-animation
     restart: unless-stopped
 
   lfm3-audio:
@@ -183,7 +183,7 @@ services:
       context: ./lfm3-audio
       additional_contexts:
         # Host llama.cpp build providing llama-mtmd-cli and llama-tts (see .env.example).
-        llamabin: ${LLAMA_BIN_DIR:-/mnt/data2/llms/experiments/llama.cpp/build/bin}
+        llamabin: ${LLAMA_BIN_DIR:-/mnt/sources/llm-experiments/llama.cpp/build/bin}
     image: lfm3-audio:latest
     ports:
       - "${LFM3_PORT:-3310}:${LFM3_PORT:-3310}"

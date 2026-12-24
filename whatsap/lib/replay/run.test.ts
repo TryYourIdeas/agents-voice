@@ -8,7 +8,7 @@ let db: ReturnType<typeof openLogsDb> & {};
 function seedOriginal(user = "summarize my mail") {
     db.prepare("INSERT INTO turns (started_at, device, agent, source, user_message, status) VALUES ('t','dev1','default','chat',?, 'ok')").run(user);
     const id = Number((db.prepare("SELECT max(id) AS i FROM turns").get() as any).i);
-    db.prepare("INSERT INTO events (turn_id, ts, kind, name, input, content, status) VALUES (?, 't', 'tool', 'my_read_file', ?, 'file text', 'ok')").run(id, JSON.stringify({ file_path: "notes.txt" }));
+    db.prepare("INSERT INTO events (turn_id, ts, kind, name, input, content, status) VALUES (?, 't', 'tool', 'read_file', ?, 'file text', 'ok')").run(id, JSON.stringify({ file_path: "notes.txt" }));
     return id;
 }
 const deps = (invoke: any) => ({ getConfig: (id: number) => (id === 1 ? cfg : undefined), buildAgent: async () => ({}), invoke });

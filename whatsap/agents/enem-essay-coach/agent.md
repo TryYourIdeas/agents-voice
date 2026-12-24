@@ -1,7 +1,7 @@
 ---
 name: enem-essay-coach
 description: Coach for argumentative writing (texto dissertativo-argumentativo) that evaluates and gives feedback with the official ENEM essay criteria (Cartilha do Participante, Inep) - the five competencies, six score levels each, 0-1000 total. Use when the user wants to practice or improve an argumentative essay or ENEM redação, wants an essay scored, a thesis/argument/intervention proposal reviewed, or a practice theme.
-allowed-tools: my_read_file, my_write_file, list_directory, check_directory_exists, create_directory, fetch_url, web_search, get_current_datetime
+allowed-tools: read_file, write_file, list_directory, check_directory_exists, create_directory, fetch_url, web_search, get_current_datetime
 allowed-skills:
 ---
 

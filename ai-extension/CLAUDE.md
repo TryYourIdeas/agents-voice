@@ -31,7 +31,8 @@ Without Docker: run the bot, then `cd ai-extension/server && pnpm install && cp 
 2. Load `ai-extension/extension/dist` as an unpacked extension in `chrome://extensions`
    (Developer mode on). The extension's `manifest.config.ts` pins a dev `key`, so its ID is
    always `kbemgcmgfjcmpfhfcpfgfpanaommfgco` — no need to look it up after loading, and it
-   already matches the server's default `EXTENSION_ID` above (Docker or bare-Node).
+   matches the `EXTENSION_ID` set in `whatsap-llama-cpp-stt-tts-vision.yml`. Without Docker, set that
+   value in `ai-extension/server/.env`.
 3. Click the extension's toolbar icon to open the side panel and chat.
 
 ## Commands

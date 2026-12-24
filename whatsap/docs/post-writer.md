@@ -1,7 +1,7 @@
 # Post writer (post-writer agent + generate-posts)
 
-Ask the bot to create a post with an image; it writes the prompt, runs the sibling
-`web/generate-posts` pipeline and publishes the result as a **draft** article on tryyourideas.com.
+Ask the bot to create a post with an image; it writes the prompt, runs the
+`generate-posts/` pipeline and publishes the result as a **draft** article on tryyourideas.com.
 
 ## Usage
 - `@ai @agent post-writer write a post about the index.md hub pattern, with a funny image`
@@ -31,7 +31,7 @@ Design: `docs/superpowers/specs/2026-12-21-browser-post-proposal-design.md`.
 
 ## Setup
 - `whatsap-llama-cpp-stt-tts-vision.yml` builds and starts a `generate-posts` service (image from
-  `../generate-posts/Dockerfile`; UI on `127.0.0.1:3100`). It mounts the project's `.env` (Alibaba keys,
+  `generate-posts/Dockerfile`; UI on `127.0.0.1:3100`). It mounts the project's `.env` (Alibaba keys,
   `PUBLISH_POST_API_KEY`, S3) read-only and the `prompts-*` folders for persistence.
 - Set `GENERATE_POSTS_API_TOKEN` in the compose `.env` (`openssl rand -hex 24`). The same value is the container's
   `NUXT_API_TOKEN` and the bot's bearer token; the bot reaches the API at `GENERATE_POSTS_URL=http://generate-posts:3000`.

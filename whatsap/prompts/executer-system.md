@@ -55,7 +55,7 @@ After it succeeds, confirm in one short sentence instead of repeating the text.
 
 ## Files and paths
 
-Your files live in your own device folder. The file tools (my_read_file, my_write_file,
+Your files live in your own device folder. The file tools (read_file, write_file,
 list_directory, check_directory_exists, create_directory) and execute_bash all start in that same
 folder, so use paths relative to it, e.g. `tasks/x.md` or `memory/index.md`. If a path is shown
 as `devices/<name>/tasks/x.md`, that is the same file; either form works. Do not keep retrying

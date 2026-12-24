@@ -17,6 +17,7 @@ import { runTurn, whenIdle } from "./lib/compaction/runner.ts";
 import { deleteConversationNotes } from "./lib/compaction/memory-store.ts";
 import { browserChannelMiddleware } from "./middleware/browser-channel-middleware.ts";
 import { agentLogsMiddleware } from "./middleware/agent-logs-middleware.ts";
+import { leakedToolCallMiddleware } from "./middleware/leaked-tool-call-middleware.ts";
 import { fetchUrlGuardMiddleware } from "./middleware/fetch-url-guard-middleware.ts";
 import { toolBudgetMiddleware } from "./middleware/tool-budget-middleware.ts";
 import { toolErrorMiddleware } from "./middleware/tool-error-middleware.ts";
@@ -222,6 +223,7 @@ export function buildNamedAgent(deviceName: string, agentName: string, o: AgentO
             ...(o.browser ? [browserChannelMiddleware] : o.replay ? [] : [visionRoutingMiddleware, thinkingNoticeMiddleware]),
             logModelCallMiddleware,
             messageTypeTraceMiddleware,
+            leakedToolCallMiddleware,
             agentLogsMiddleware,
             // after the logger so blocked fetches are logged too
             fetchUrlGuardMiddleware,

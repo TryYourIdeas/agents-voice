@@ -18,7 +18,7 @@ export const readFileTool = tool(
         return readFileSlice(storage, path, offset);
       },
       {
-        name: "my_read_file",
+        name: "read_file",
         description: "Read a file, relative to this device's own directory, and return its content. PDFs are returned as extracted text. Large files are returned in pieces of about 20 KB: if the result ends with a [truncated ...] notice, call again with the given offset (in bytes) to continue. Never read logs.txt or other big files whole; use execute_bash (grep/tail) to search them. " + S3_PATHS_HINT,
         schema: z.object({
           file_path: z.string(),

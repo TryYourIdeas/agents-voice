@@ -36,6 +36,7 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **User facts** | Compacted facts about the user, read by every agent of the device; never shown in groups or scheduled runs. | `lib/compaction/memory-store.ts` |
 | **Conversation notes** | Compacted notes of one agent in one chat. | same |
 | **Compaction** | After a reply, the oldest N messages of a thread are saved as notes/facts then removed. Strategy decides *when/what*; the runner saves first, removes second. | `lib/compaction/` |
+| **Leaked tool call** | A tool call the model wrote as text in its reply, so no tool ran. Never sent to a chat. | `middleware/leaked-tool-call-middleware.ts`, `util.ts` |
 | **Turn** | One user message → final reply of one agent; sub-agent turns link by `parent_turn_id`. Source: `chat` \| `scheduled` \| `delegated`. | agent log |
 | **Event** | A model response or a tool call/result inside a turn. | agent log |
 | **Model configuration** | A named `(model, baseUrl, apiKey)` managed in the UI, used for replay. | `lib/model-configs.ts` |
@@ -52,6 +53,35 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **Storage scope** | A view of storage limited to one prefix in each mount, for example one device. | `lib/storage` |
 | **Run lock** | The file that lets only one runner process a generate-posts prompt queue at a time. `PLANNED (spec: 2026-12-22-file-storage-design.md)` | `generate-posts` |
 
+## generate-posts terms
+
+| Term | Meaning | Where it lives |
+|---|---|---|
+| **Raw prompt** | The rough topic a person drops into a queue as a `.txt`/`.md` file. The only human input. | `prompts-*/pending/` |
+| **Improved prompt** (brief) | The raw prompt rewritten, with ambiguity resolved by explicit assumptions, ready to write from. Produced by the `prompt-improver` skill. | `post-common.js: improvePrompt` |
+| **Post** | An article for tryyourideas.com written from the improved prompt, then humanized. Has `post.md`. | `writePost` |
+| **Tip** | A short, practical item (not an article) published through the Tips API. Has `tip.md`, only a `title` (no slug/description). | `tips-with-image.js` |
+| **Humanize** | Rewrite of a draft so it reads as written by a person (`humanizer` skill, *embedded mode*: output only the text). | `humanizePost` |
+| **Metadata** | `{ title, description, slug }` of a post (title ≤ 100 chars, description ≤ 200 chars, built from the finished post only). | `buildArticleMetadata` |
+| **Slug** | `slug(title)` (≤ 80 chars, ASCII) + `-<timestamp>`; unique per run. Also forms the post's public URL. | `buildUniqueSlug` |
+| **Social post** | Condensed teaser of a post, ≤ 500 words, ending `See full post in <site>/news/<slug>`. Saved as `post-for-social-networks.md`. | `buildSocialPost` |
+| **Skill** | A `SKILL.md` with `name`, `role` and optional `category`; the pipeline finds it by role (`findSkillByRole`) or category (`findSkillsByCategory`). | `skills/`, `skills.js` |
+| **Role** | The job a skill does in a pipeline: `prompt-improver`, `humanizer`, `image-prompt`, `image-prompt-funny`, `video-prompt`, `video-script`, `video-storyboard`. | skill front-matter |
+| **Category `image-prompt`** | Set of skills that can turn a post into an image prompt (`post-illustration-prompt`, `funny-post-image-prompt`). | skill front-matter |
+| **Image prompt** | Text-to-image prompt written from the finished post by an image-prompt skill. Saved as `image-prompt.txt` / `image-prompt-funny.txt`. | `buildIllustrationPrompt` |
+| **Illustration** | A generated 1:1 image, compressed to ≤ 900 KB. | `image.js` |
+| **Featured image** | The one illustration published with the article; chosen by the chat model when several exist. | `selectFeaturedImage` |
+| **Draft** | The only status the pipeline publishes: an article/tip a human must still release. | `publishArticle`, `publishTip` |
+| **Pending / In-progress / Done** | The three states of a queued prompt file, as three directories. | `prompts-*/` |
+| **Output directory** | `prompts-*/output/<prompt name>/`: everything produced for one raw prompt. | — |
+| **Beat** | One narrative unit of an animated video: `id`, narrative `role`, `narration`, visual intent. | `video-script.json` |
+| **Narrative role** | `hook, setup, question, explanation, turn, reveal, payoff` (provisional); their order is validated. | `config/video/narrative.json` |
+| **Narration** | Voice-over of one beat, synthesized to a WAV whose measured length sets the scene's duration. | `narration/*.wav` |
+| **Storyboard** | Per beat: scene type and content, characters and actions, one camera move, a transition, cues (fractions 0–1). | `storyboard.json` |
+| **Scene type / Camera move / Cue** | Catalogue entries a storyboard may use; unknown ones are rejected. | `config/video/`, `assets/characters/` |
+| **Character** | A reusable drawn character (robot, person, attacker) used by scenes. | `assets/characters/` |
+| **Render-only** | Rebuild the video from the saved script, narration and storyboard with no API call. | `--render-only` |
+
 ## Terms that are easy to confuse
 
 | Don't conflate | Distinction |
@@ -59,8 +89,11 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | *Channel* vs WhatsApp *Channel (newsletter)* | Here a "channel" is just a chat. Newsletters are not modelled. |
 | *Session* vs *thread* vs WhatsApp *session* | WhatsApp session = `LocalAuth` credentials of a device (sensitive). Thread = one agent's conversation. Session (user term) = all threads of a chat. |
 | *Memory* (agent file memory, `memory/index.md`) vs *task memory* vs *compaction memory* | Agent-written notes; per-task continuity; automatic facts/notes saved by the runner. |
-| *Skill* (agent) vs Claude Code skill | Same file shape, unrelated systems. |
+| *Skill* (agent) vs *skill* (generate-posts) vs Claude Code skill | Same file shape, unrelated systems. In generate-posts, the pipeline finds a skill by role or category. |
 | *Proposal* vs *draft* | A post proposal is a prompt awaiting the user's Confirm; a (mail) draft is an e-mail awaiting a `yes`. The pipeline's own *draft article* is the unpublished result on the site. Three different things. |
 | *Field draft* vs *draft* (mail) | A field draft is text for a web form, written on **Fill in**. It is never sent. |
 | *Draft* vs *sent* | An agent can only produce a draft. Sending is a separate human-authorised act. |
 | *Cancel* a task vs *complete* a task | Both archive the file; the archive records the reason. |
+| *Post* vs *Tip* vs *Social post* | Article for the site; short practical item with only a title; teaser (≤ 500 words) that links to the post. |
+| *Raw prompt* vs *improved prompt* vs *image prompt* vs *video prompt* | Human topic; writer's brief; text-to-image input; text-to-video input. Four different artifacts, one name each. |
+| *Post video* vs *animation* | `post-with-video.js` asks Alibaba's video model for one ≤ 10 s clip; `post-with-animation.js` draws SVG scenes with a generated voice. |
