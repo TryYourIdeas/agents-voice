@@ -46,7 +46,7 @@ The bot (`whatsap/`, refer to `whatsap/CLAUDE.md`) and its services. The Compose
 | `whatsap` | none | No | The bot. Its internal API (3401) is only on the Docker network |
 | `ai-extension-server` | 3200 (`127.0.0.1` only) | No | Server of the Chrome extension |
 | `ui` | 3000 | No | `/connect`, `/logs`, `/models` and `/replay` |
-| `generate-posts` | 3100 (`127.0.0.1` only) | No | Post pipeline, built from `../generate-posts` |
+| `generate-posts` | 3100 (`127.0.0.1` only) | No | Post pipeline, built from `generate-posts/` |
 | `lfm3-audio` | 3310 | Yes | Speech to text for voice notes |
 | `kokoro-tts` | 3320 | Yes | Spoken replies |
 
@@ -57,7 +57,7 @@ The reasoning and vision model is not a container. It is a server on the host, o
 - Make a file `.env.whatsap-llama` in the repository root. It holds secrets such as `TAVILY_API_KEY`,
   `YAHOO_EMAIL` and `YAHOO_APP_PASSWORD`. Do not commit it.
 - Set `GENERATE_POSTS_API_TOKEN` and, if necessary, `LLAMA_BIN_DIR` in `.env` (refer to `.env.example`).
-- Put the `generate-posts` project in the folder adjacent to this repository.
+- Put the settings of `generate-posts` in `generate-posts/.env` (refer to `generate-posts/README.md`).
 - Start the model server on `0.0.0.0:1235`. `start.sh` does not start it.
 
 `stop.sh` stops the containers and then a `llama-server` process that uses port `MODEL_PORT` (default `1235`).

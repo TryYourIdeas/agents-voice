@@ -9,6 +9,10 @@
 - [user-guides/api.yml](user-guides/api.yml) — OpenAPI description of the text-to-speech service
 - [user-guides/troubleshooting.md](user-guides/troubleshooting.md) — Docker and GPU failures
 
+## Sub-projects
+
+- [../generate-posts/docs/index.md](../generate-posts/docs/index.md) — post, image and video pipeline
+
 ## Domain and architecture
 
 - [domain/README.md](domain/README.md) — domain model (DDD) and subdomains

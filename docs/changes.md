@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-24 — `generate-posts` merged into this repository
+
+- The `generate-posts` project is now the `generate-posts/` folder, with its history. Before, it was a separate
+  repository in the adjacent folder.
+- The Compose file builds and mounts `./generate-posts`.
+
 ## 2026-12-24 — File tools renamed, leaked tool calls stopped
 
 - The file tools are now `read_file` and `write_file`. The model used these names, which were not declared, so its
