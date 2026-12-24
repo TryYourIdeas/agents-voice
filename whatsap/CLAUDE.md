@@ -49,8 +49,9 @@ body, same convention as `agent.md`/`SKILL.md`, parsed with
 `langchain-agent-kit`); `tasks/index.md` and `tasks/archive/index.md`
 are regenerated display listings, not a second source of truth.
 `scheduler.ts` polls `tasks/` every `SCHEDULER_POLL_INTERVAL_MS` (default
-60s, started from `index.ts` once the WhatsApp client is ready) and fires
-anything due, using `cron-parser` for recurring schedules. A dedicated
+60s, started from `index.ts`) and fires
+anything due on a connected device (a failed run waits 10 minutes before the
+next try), using `cron-parser` for recurring schedules. A dedicated
 `task-scheduler` named agent (`agents/task-scheduler/agent.md`, using the
 `cron-scheduling` skill) owns task creation via three tools
 (`create_scheduled_task`/`list_scheduled_tasks`/`cancel_scheduled_task`) and
