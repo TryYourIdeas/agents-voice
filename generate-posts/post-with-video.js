@@ -1,12 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { loadEnv } from './env.js';
-import { findSkillByRole } from './skills.js';
-import { generateVideo } from './video.js';
 import { createChats } from './generation/llm.ts';
+import { generateClip } from './generation/video.ts';
 import { writeArticle } from './generation/article.ts';
 import { articleUrl, loadPostAndSlug, writeSocialPost, writeSocialPostFile } from './generation/social-post.ts';
-import { extractFencedBlock } from './generation/writing.ts';
 
 const PROMPTS_DIR = path.join(import.meta.dirname, 'prompts-video');
 const OUTPUT_DIR = path.join(PROMPTS_DIR, 'output');
@@ -14,19 +12,6 @@ const PENDING_DIR = path.join(PROMPTS_DIR, 'pending');
 const IN_PROGRESS_DIR = path.join(PROMPTS_DIR, 'in-progress');
 const DONE_DIR = path.join(PROMPTS_DIR, 'done');
 const VIDEO_DURATION_SECONDS = 10;
-
-
-async function buildVideoPrompt(chat, finalPost) {
-  const skill = findSkillByRole('video-prompt');
-  const system =
-    `${skill.instructions}\n\n` +
-    'You are running in a fully automated, non-interactive pipeline: there is no user available to answer ' +
-    'clarifying questions. Resolve any ambiguity yourself with explicit, reasonable assumptions, and respond ' +
-    `with ONLY the final video prompt paragraph, ready to paste into a video generator, targeting a ` +
-    `${VIDEO_DURATION_SECONDS}-second 16:9 clip. No concept sentence, no headers, no alternatives, no meta-commentary.`;
-  const reply = await chat(system, finalPost);
-  return extractFencedBlock(reply);
-}
 
 async function runPostWithVideoPipeline(rawPrompt, outputDir) {
   const chats = createChats(loadEnv(path.join(import.meta.dirname, '.env')));
@@ -41,14 +26,8 @@ async function runPostWithVideoPipeline(rawPrompt, outputDir) {
     `${JSON.stringify({ title: article.title, slug, description: article.description || null }, null, 2)}\n`
   );
 
-  console.log('Building video prompt...');
-  const videoPrompt = await buildVideoPrompt(chats.plain, finalPost);
-
-  const videoPromptPath = path.join(outputDir, 'video-prompt.txt');
-  fs.writeFileSync(videoPromptPath, `${videoPrompt}\n`);
-
-  console.log('Generating video...');
-  const videoFiles = await generateVideo(videoPrompt, outputDir, { duration: VIDEO_DURATION_SECONDS });
+  const { promptPath: videoPromptPath, files: videoFiles } =
+    await generateClip(chats.plain, { sourceText: finalPost, outputDir, duration: VIDEO_DURATION_SECONDS });
 
   console.log('Building social post...');
   const postUrl = articleUrl(slug);
