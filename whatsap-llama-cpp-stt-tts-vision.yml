@@ -183,7 +183,7 @@ services:
       context: ./lfm3-audio
       additional_contexts:
         # Host llama.cpp build providing llama-mtmd-cli and llama-tts (see .env.example).
-        llamabin: ${LLAMA_BIN_DIR:-/mnt/data2/llms/experiments/llama.cpp/build/bin}
+        llamabin: ${LLAMA_BIN_DIR:-/mnt/sources/llm-experiments/llama.cpp/build/bin}
     image: lfm3-audio:latest
     ports:
       - "${LFM3_PORT:-3310}:${LFM3_PORT:-3310}"

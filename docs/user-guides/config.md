@@ -155,7 +155,7 @@ The image does not compile llama.cpp: it copies `llama-mtmd-cli` and `llama-tts`
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LLAMA_BIN_DIR` | `/mnt/data2/llms/experiments/llama.cpp/build/bin` | Directory holding the two binaries. Set it in `.env` (see `.env.example`). |
+| `LLAMA_BIN_DIR` | `/mnt/sources/llm-experiments/llama.cpp/build/bin` | Directory holding the two binaries. Set it in `.env` (see `.env.example`). |
 
 The build must be llama.cpp b11960 or newer, with `GGML_CUDA=ON` (CUDA 13) and `BUILD_SHARED_LIBS=OFF`:
 
