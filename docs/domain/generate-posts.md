@@ -82,7 +82,7 @@ visuals → publish.
   - Authentication is a bearer admin key from `.env`; the author name is optional.
 - Commands: `publishArticle`, `publishTip`. Events: `ArticleDrafted`, `TipDrafted`.
 
-## 6. Generation Job (supporting) — `PLANNED (spec: 2026-12-24-generation-mcp-server-design.md)`
+## 6. Generation Job (supporting)
 
 **Aggregate: `GenerationJob`** (identity: job id)
 - States: `queued → running → done | failed`.

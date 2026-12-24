@@ -1,6 +1,6 @@
 # Generation services and MCP server
 
-Status: draft for approval.
+Status: approved and built (2026-12-24).
 
 ## Intent
 
@@ -68,8 +68,8 @@ takes minutes. Jobs run one at a time, in sequence. A job keeps its state and fi
 The bot connects as an MCP client. The new tools go to the `post-writer` agent only. The browser profile does not
 get them, because a generation from the side panel needs **Confirm**.
 
-**Open decision:** whether `post_generate` stays. Proposal: it stays for full posts, with its progress messages and
-the Confirm flow. The new tools are for single items.
+**Decision:** `post_generate` stays for full posts, with its progress messages and the Confirm flow. The new tools
+are for single items.
 
 ## Order of work
 

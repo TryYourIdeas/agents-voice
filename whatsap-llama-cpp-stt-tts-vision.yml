@@ -56,6 +56,8 @@ services:
       # Real name of the reasoning model, stored in each log row's "Reasoning Model" field.
       REASONING_MODEL_NAME: ${QWEN_MODEL:-qwen/qwen4-35b-a3b}
       # post-writer agent -> generate-posts container (token-protected /api/v1, see generate-posts service).
+      GENERATION_MCP_URL: http://generation-mcp:${GENERATION_MCP_PORT:-3120}/mcp
+      GENERATION_MCP_TOKEN: ${GENERATION_MCP_TOKEN:?set GENERATION_MCP_TOKEN in .env}
       GENERATE_POSTS_URL: http://generate-posts:3000
       GENERATE_POSTS_API_TOKEN: ${GENERATE_POSTS_API_TOKEN:?set GENERATE_POSTS_API_TOKEN in .env}
       # Small local models can loop on web_search; fail fast instead of 100 steps.
@@ -80,9 +82,15 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      - lfm3-audio
-      - kokoro-tts
-      - generate-posts
+      lfm3-audio:
+        condition: service_started
+      kokoro-tts:
+        condition: service_started
+      generate-posts:
+        condition: service_started
+      # Healthy, not only started: the bot loads the MCP tools once, when it starts.
+      generation-mcp:
+        condition: service_healthy
     # QR code login (first run) is printed to stdout and needs a TTY.
     stdin_open: true
     tty: true
