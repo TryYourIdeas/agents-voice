@@ -42,7 +42,7 @@ Status: **UNVALIDATED**. Nothing here has been confirmed with the owner of the p
 
 - `ASSUMED`: a file of more than 64 MB is refused.
 - `ASSUMED`: recipients are only the chats that the device has, not all contacts.
-- Open: the web UI has no login. Is that acceptable for a page that can send messages?
+- The web UI has no login. The owner accepted this with the web UI published only on `127.0.0.1` (2026-12-25).
 
 ## B. Where the code does not yet express the model (candidates for a later `ddd-deeper-insight` pass)
 

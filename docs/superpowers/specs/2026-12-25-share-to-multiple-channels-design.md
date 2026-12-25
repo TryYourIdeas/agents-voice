@@ -16,7 +16,7 @@ recipients, confirms, and sends it.
 - No WhatsApp Channels (newsletters). A "channel" is a chat: a group or a user.
 - No list of all the files that the system creates. Only files queued to share.
 - No schedule of a send. No editor for new messages or file upload in the web UI.
-- No new login for the web UI (see Risks).
+- No login for the web UI. Instead, the Compose files publish the web UI only on `127.0.0.1`.
 
 ## Approaches
 1. **The bot keeps the list, with a copy of each file (selected).** One process writes the list and sends. What the
@@ -47,6 +47,7 @@ with its metadata. Commands: `queue`, `send(recipients)`, `discard`. Events: `Me
 - `file` is a path in the folder of the device (`/local/...` or `/s3/...`), or a file link from the generation MCP
   server. Other links are refused. To queue a file from the web, the agent downloads it first.
 - Maximum file size: 64 MB.
+- Text that starts with `@ai` or `!ping` is refused: the bot would read its own message as a request.
 - Offered to the default agent, to `post-writer`, and to the side panel profile.
 - The result tells the user to send the message from the web UI.
 
@@ -74,13 +75,15 @@ adds new deliveries to the same record.
 3. Confirm: full text, file preview, recipients and their number. **Send** and **Back**.
 4. Result: the status of each recipient, updated until the end. **Send again to failed**.
 
-The server routes refuse a request with an `Origin` of another site. The screens are designed in Stitch first.
+The server routes refuse a request with a `Host` that is not this computer, or an `Origin` of another site.
+`UI_BIND_ADDRESS` (default `127.0.0.1`) sets where Compose publishes the web UI. This also applies to the device,
+model and log pages. The screens are designed in Stitch first.
 
 ## Tests
 Vitest for the rules of the list and the delivery (with fake storage and a fake WhatsApp client), Testing Library for
 the page, one Playwright script for the four steps. A real send is checked by hand.
 
 ## Risks
-- The web UI has no login. A person on the same network can send the pending messages.
+- The web UI has no login. Any user or program on this computer can send the pending messages.
 - `execute_bash` has no sandbox, so the token is not a full protection against the agent.
 - WhatsApp can flag an account that sends the same message to many chats.
