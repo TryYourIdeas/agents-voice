@@ -5,6 +5,7 @@
 - **Save as Markdown** now writes the zip to a folder that you select, not to the download folder of Chrome.
 - The new **Change folder** button selects a different folder.
 - A file with the same name is not replaced. The extension adds a number to the new file name.
+- The version of the extension is now 1.1.0.
 
 ## 2026-12-24 — MCP server for single generations
 

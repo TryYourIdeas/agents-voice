@@ -1,9 +1,10 @@
 import { defineManifest } from "@crxjs/vite-plugin";
+import pkg from "./package.json";
 
 export default defineManifest({
     manifest_version: 3,
     name: "AI Page Assistant",
-    version: "1.0.0",
+    version: pkg.version,
     description: "Chat with an AI agent about the page you're browsing.",
     // Pins the extension's ID across rebuilds (chrome-extension://<id from this key>),
     // so ai-extension/server's EXTENSION_ID CORS allow-list doesn't change on every
