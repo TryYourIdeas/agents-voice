@@ -43,10 +43,10 @@ describe("browser channel agent", () => {
         system = String(model.calls[0].messages[0].text);
     }
 
-    it("offers only reading, searching, skills and delegation", async () => {
+    it("offers only reading, searching, queueing a message, skills and delegation", async () => {
         await offer();
         expect(offered.sort()).toEqual(
-            ["check_directory_exists", "delegate_to_agent", "fetch_url", "get_current_datetime", "list_directory", "load_skill", "read_file", "web_search"]
+            ["check_directory_exists", "delegate_to_agent", "fetch_url", "get_current_datetime", "list_directory", "load_skill", "queue_message", "read_file", "web_search"]
         );
     });
 

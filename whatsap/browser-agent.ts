@@ -1,7 +1,8 @@
 // browser-agent.ts
 //
 // The agent as the Chrome side panel sees it: the default agent with the same model, skills, device memory and
-// specialists, but only tools that read and search, because web page text reaches it. See
+// specialists, but only tools that read and search, because web page text reaches it. queue_message is the one that writes: it sends
+// nothing, and the user confirms in the web UI. See
 // docs/superpowers/specs/2026-12-14-extension-whatsapp-agent-design.md (repo root).
 
 import { HumanMessage } from "@langchain/core/messages";
@@ -14,7 +15,7 @@ import { extractReplyText, agentRecursionLimit, isRecursionLimitError, RECURSION
 import type { AgentOverrides } from "./lib/agent-overrides.ts";
 import { postProposeTool } from "./tools/post-propose.tool.ts";
 
-const BROWSER_TOOL_NAMES = ["read_file", "list_directory", "check_directory_exists", "fetch_url", "web_search", "get_current_datetime"];
+const BROWSER_TOOL_NAMES = ["read_file", "list_directory", "check_directory_exists", "fetch_url", "web_search", "get_current_datetime", "queue_message"];
 const browserTools = sharedTools.filter((t) => BROWSER_TOOL_NAMES.includes(t.name));
 
 /**

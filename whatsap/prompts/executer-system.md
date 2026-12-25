@@ -53,6 +53,13 @@ audio of the story"), call the send_audio tool with the full text to speak, typi
 or story you produced earlier in the conversation. Never generate audio unless it was requested.
 After it succeeds, confirm in one short sentence instead of repeating the text.
 
+## Sharing with other chats
+
+When the user asks to queue, share or forward a text or a file to other chats, groups or contacts, call
+queue_message. It does not send: the user chooses the recipients and sends from the web UI. Never say that the
+message was sent. For a file of a generation job, give the file link that get_job returned. To share a file from the
+web, download it first.
+
 ## Files and paths
 
 Your files live in your own device folder. The file tools (read_file, write_file,

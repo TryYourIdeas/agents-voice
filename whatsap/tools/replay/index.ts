@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { Sandbox } from "../../lib/replay/sandbox.ts";
 import { pageText } from "../../lib/yahoo-mail.ts";
 import { GENERATION_TOOL_NAMES } from "../../lib/generation-mcp.ts";
+import { QUEUED_REPLY } from "../queue-message.tool.ts";
 
 const DISABLED_PIPELINE = "This action is disabled in replay: the post pipeline would generate images and publish a draft article for real.";
 const DISABLED = "This action is disabled in replay: the run happens in a sandbox and cannot schedule tasks.";
@@ -134,6 +135,11 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
         },
         { name: "send_audio", description: "Convert text to speech and send it to the current chat as a voice note.", schema: z.object({ text: z.string() }) }
     );
+    const queueMessage = tool(async () => QUEUED_REPLY, {
+        name: "queue_message",
+        description: "Put a message in the list of messages that the user sends to other chats from the web UI. It does not send.",
+        schema: z.object({ text: z.string().optional(), file: z.string().optional() }),
+    });
     const listMail = tool(
         async ({ limit, subject }) => {
             const wanted = subject?.trim().toLowerCase();
@@ -268,7 +274,7 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
     const listScheduled = tool(async () => DISABLED, { name: "list_scheduled_tasks", description: "List scheduled tasks.", schema: z.object({}) });
     const cancelScheduled = tool(async () => DISABLED, { name: "cancel_scheduled_task", description: "Cancel a scheduled task.", schema: z.object({ name: z.string() }) });
     return [
-        readFile, writeFile, listDirectory, checkDirectoryExists, createDirectory, downloadFile, sendAudio,
+        readFile, writeFile, listDirectory, checkDirectoryExists, createDirectory, downloadFile, sendAudio, queueMessage,
         listMail, readMail, draftEmail, renderDiagram, getCurrentChat, createScheduled, listScheduled, cancelScheduled,
         postQueuePrompt, postRunPipeline, postGenerate, postPropose, saveBuiltStory, saveBuiltPitch, ...generationTools,
         real.webSearch, real.fetchUrl, real.getCurrentDatetime,
