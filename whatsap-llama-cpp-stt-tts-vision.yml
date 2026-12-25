@@ -49,6 +49,10 @@ services:
       INTERNAL_API_PORT: "${INTERNAL_API_PORT:-3401}"
       # Model configurations managed in the UI (/models); read by id when a logged turn is replayed.
       MODEL_CONFIGS_DB: /data/logs/model-configs.db
+      # Messages queued with queue_message, sent from the web UI (/share). The S3 settings are in .env.whatsap-llama.
+      OUTBOX_DIR: ${OUTBOX_DIR:-/s3/outbox}
+      OUTBOX_SEND_INTERVAL_MS: ${OUTBOX_SEND_INTERVAL_MS:-3000}
+      OUTBOX_UI_TOKEN: ${OUTBOX_UI_TOKEN:-}
       # External model server on the host (see header). The Anthropic SDK appends /v1/messages.
       ANTHROPIC_BASE_URL: ${QWEN_BASE_URL:-http://host.docker.internal:1235}
       ANTHROPIC_MODEL: ${QWEN_MODEL:-qwen/qwen4-35b-a3b}
@@ -142,7 +146,8 @@ services:
     build: ./ui
     image: agents-voice-ui:latest
     ports:
-      - "${UI_PORT:-3000}:${UI_PORT:-3000}"
+      # Only this computer: the UI has no login, and /share sends WhatsApp messages.
+      - "${UI_BIND_ADDRESS:-127.0.0.1}:${UI_PORT:-3000}:${UI_PORT:-3000}"
     environment:
       NITRO_PORT: "${UI_PORT:-3000}"
       # NUXT_-prefixed so Nuxt's runtime override applies to the *built* image
@@ -152,6 +157,8 @@ services:
       NUXT_NEW_DEVICES_DIR: /data/new-devices
       NUXT_AGENT_LOGS_DB: /data/logs/agent-logs.db
       NUXT_MODEL_CONFIGS_DB: /data/logs/model-configs.db
+      # /share: the token of the bot's outbox API. Added on the server, never sent to the browser.
+      NUXT_OUTBOX_TOKEN: ${OUTBOX_UI_TOKEN:-}
     volumes:
       # Shared with whatsap's own ./whatsap/new-devices mount: the "Add Device"
       # form creates a device by writing a file here (whatsap/device-onboarding.ts).
