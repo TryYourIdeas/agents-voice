@@ -17,14 +17,20 @@ Design spec: `docs/superpowers/specs/2026-09-19-ai-extension-design.md`.
 
 ## Version of the extension
 
-Each new feature or bug fix of the extension must increase its version (`<major>.<minor>.<fix>`), in the same
-branch as the change:
+`npm run build` in `extension/` sets the version (`<major>.<minor>.<fix>`). Do not change it by hand.
+`package.json` is the only place for the version; `manifest.config.ts` reads it.
 
-- New feature: `npm version minor --no-git-tag-version` (the `<fix>` number goes back to 0).
-- Bug fix: `npm version patch --no-git-tag-version`.
+On `main`, `scripts/release-version.sh` reads the commits that changed `extension/` since the last release:
 
-Run the command in `extension/`. `package.json` is the only place for the version; `manifest.config.ts` reads it.
-Change `<major>` only when the user asks.
+| Commit prefix | Version part that increases |
+|---|---|
+| `breaking:` | `<major>` |
+| `feat:`, `feature:` | `<minor>` |
+| all others (`bugfix:`, `secfix:`, `refactor:`, `docs:`, `config:`) | `<fix>` |
+
+It then runs `npm version`, commits on a new branch `release/extension-<version>`, moves the tag
+`extension/current`, and pushes both. Merge that branch into `main`. On other branches the build does not
+change the version. Use the correct prefix in each commit.
 
 ## Running the server
 

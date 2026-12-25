@@ -6,6 +6,8 @@
 - The new **Change folder** button selects a different folder.
 - A file with the same name is not replaced. The extension adds a number to the new file name.
 - The version of the extension is now 1.1.0.
+- `npm run build` of the extension now increases the version on `main`, on a release branch. Refer to
+  `ai-extension/CLAUDE.md`.
 
 ## 2026-12-24 — MCP server for single generations
 
