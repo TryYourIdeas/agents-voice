@@ -273,8 +273,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [recipientIds]
+              required: [recipientIds, seen]
               properties:
+                seen:
+                  type: integer
+                  description: Number of deliveries that the page showed. A different number is refused.
                 recipientIds:
                   type: array
                   items:

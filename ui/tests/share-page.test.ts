@@ -107,7 +107,7 @@ describe('share page', () => {
     expect(posts()).toHaveLength(0)
 
     await click(user, 'Send')
-    expect(posts()).toEqual([[`/api/share/primary/${pendingId}/send`, { method: 'POST', body: { recipientIds: [LUIS, TEAM] } }]])
+    expect(posts()).toEqual([[`/api/share/primary/${pendingId}/send`, { method: 'POST', body: { recipientIds: [LUIS, TEAM], seen: 0 } }]])
     expect(await screen.findByRole('heading', { name: 'Result' })).toBeTruthy()
   })
 
@@ -155,7 +155,7 @@ describe('share page', () => {
 
     outcome = () => 'sent'
     await click(user, 'Send again to failed')
-    expect(posts().at(-1)![1]!.body).toEqual({ recipientIds: [TEAM] })
+    expect(posts().at(-1)![1]!.body).toEqual({ recipientIds: [TEAM], seen: 2 })
     expect(await screen.findByText(/Team — Sent/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Send again to failed' })).toBeNull()
   })
@@ -215,6 +215,40 @@ describe('share page', () => {
     const pending = section('Pending messages')
     expect(pending.getByText(/Partly failed/)).toBeTruthy()
     expect(pending.queryByRole('button', { name: 'Discard' })).toBeNull()
+  })
+
+  it('keeps the result of each recipient in the list, and sends again to the failed ones from there', async () => {
+    messages[1].status = 'partly_failed'
+    messages[1].deliveries = [
+      { recipientId: TEAM, recipientName: 'Team', result: 'failed', error: 'blocked' },
+      { recipientId: LUIS, recipientName: 'Luis', result: 'failed', error: 'timeout' },
+      { recipientId: LUIS, recipientName: 'Luis', result: 'sent' },
+    ]
+    const { user } = await open()
+    const shared = section('Shared files')
+    expect(shared.getByText(/Team — Failed: blocked/)).toBeTruthy()
+    expect(shared.getByText(/Luis — Sent/)).toBeTruthy()
+    expect(shared.queryByText(/timeout/)).toBeNull()
+
+    await click(user, 'Send again to failed')
+    expect((await screen.findByRole('checkbox', { name: /Team/ }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: /Luis/ }) as HTMLInputElement).checked).toBe(false)
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('reads the list again when the server refuses a send', async () => {
+    const { user } = await open()
+    await toConfirm(user, /Luis/)
+    const reads = () => fetchMock.mock.calls.filter(([url]) => url === '/api/share').length
+    const before = reads()
+    const normal = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, opts?: any) => {
+      if (opts?.method === 'POST') throw { data: { error: 'Sent from another page.' } }
+      return normal(url, opts)
+    })
+    await click(user, 'Send')
+    expect((await screen.findByRole('alert')).textContent).toBe('Sent from another page.')
+    expect(reads()).toBe(before + 1)
   })
 
   it('discards only after a confirmation', async () => {

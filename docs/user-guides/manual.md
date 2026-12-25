@@ -241,7 +241,10 @@ Before you start, set `OUTBOX_UI_TOKEN` in `.env` and the S3 settings in `.env.w
 5. Click **Continue**.
 6. Read the message and the recipients.
 7. Click **Send**. The page shows the result for each recipient.
-8. If a recipient failed, click **Send again to failed**.
+8. If a recipient failed, click **Send again to failed**. This button also shows in the lists.
+
+WhatsApp can give no answer to a send. Then the result is **Failed**, but the message can still arrive.
+Look at the chat before you send it again.
 
 To send a file again, click **Send again** in **Shared files**. To remove a message that was not sent, click
 **Discard**, then click **Confirm discard**.

@@ -127,6 +127,8 @@ tool that writes, sends or runs needs a confirmation step in the panel.
   - A file comes from the folder of the device, or from a file link of the generation server.
   - The record and the file stay after a send; a discard of a never-sent message removes both.
   - One send of a message at a time. A send does not continue after a restart.
+  - A send is refused if the message has deliveries that the user did not see.
+  - A delivery is *sent* only when WhatsApp confirms it (120 s limit). No confirmation is *failed*.
 - States: pending → sending → sent, or partly failed (the user can send again, to failed or other recipients).
 - Commands: `queue`, `send(recipients)`, `discard`. Events: `MessageQueued`, `DeliveryCompleted`, `DeliveryFailed`,
   `MessageDiscarded`.

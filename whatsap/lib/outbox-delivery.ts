@@ -7,6 +7,10 @@ import { beginBotSend } from "./own-messages.ts";
 
 const { MessageMedia } = whatsapp;
 const DEFAULT_INTERVAL_MS = 3000;
+const DEFAULT_SEND_TIMEOUT_MS = 120_000;
+
+/** WhatsApp did not confirm a send. Never tried again by itself: the message can still arrive. */
+class Unconfirmed extends Error {}
 
 export function createDelivery({
     outbox,
@@ -14,6 +18,7 @@ export function createDelivery({
     recipientsOf = listRecipients,
     pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
     intervalMs = DEFAULT_INTERVAL_MS,
+    sendTimeoutMs = DEFAULT_SEND_TIMEOUT_MS,
 }: {
     outbox: Outbox;
     /** The client of a connected device. */
@@ -21,6 +26,7 @@ export function createDelivery({
     recipientsOf?: (client: any) => Promise<Recipient[]>;
     pause?: (ms: number) => Promise<void>;
     intervalMs?: number;
+    sendTimeoutMs?: number;
 }) {
     const sending = new Set<string>();
 
@@ -28,11 +34,21 @@ export function createDelivery({
         // Registered so that bot.ts does not read its own message as input.
         const done = beginBotSend(chatId);
         let sent: unknown;
+        let timer: ReturnType<typeof setTimeout> | undefined;
         try {
-            sent = await client.sendMessage(chatId, content, options);
+            sent = await Promise.race([
+                // Without waitUntilMsgSent it returns when the message is only in the local chat.
+                client.sendMessage(chatId, content, { ...options, waitUntilMsgSent: true }),
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(new Unconfirmed("No answer from WhatsApp: the message can arrive or not.")), sendTimeoutMs);
+                }),
+            ]);
         } finally {
+            clearTimeout(timer);
             done(sent);
         }
+        // whatsapp-web.js returns nothing, with no error, when it does not find the chat.
+        if (!sent) throw new Unconfirmed("WhatsApp did not take the message.");
     }
 
     async function deliver(client: any, message: OutboundMessage, data: Uint8Array | undefined, chatId: string) {
@@ -46,14 +62,15 @@ export function createDelivery({
             await sendTo(client, chatId, media, options);
         } catch (err) {
             // Chromium has no H.264 encoder: WhatsApp Web can refuse a video or a GIF as media.
-            if (!/^video\/|^image\/gif$/.test(file.mimeType)) throw err;
+            if (err instanceof Unconfirmed || !/^video\/|^image\/gif$/.test(file.mimeType)) throw err;
             await sendTo(client, chatId, media, asDocument);
         }
     }
 
-    async function prepare(device: string, id: string, recipientIds: string[]) {
+    async function prepare(device: string, id: string, recipientIds: string[], seen: number) {
         const message = await outbox.get(device, id);
         if (!message) throw new OutboxRefusal("There is no such message.");
+        if (message.deliveries.length !== seen) throw new OutboxRefusal("This message was sent from another page. Read it again before you send.");
         const client = clientOf(device);
         if (!client) throw new OutboxRefusal(`The device '${device}' is not connected.`);
         if (!recipientIds.length) throw new OutboxRefusal("Select at least one recipient.");
@@ -87,13 +104,16 @@ export function createDelivery({
     }
 
     return {
-        /** Rejects with OutboxRefusal before anything is sent; `done` ends when every recipient has a result. */
-        async send(device: string, id: string, recipientIds: string[]): Promise<{ done: Promise<void> }> {
+        /**
+         * `seen` is the number of deliveries the user saw: a second page cannot send again without knowing.
+         * Rejects with OutboxRefusal before anything is sent; `done` ends when every recipient has a result.
+         */
+        async send(device: string, id: string, recipientIds: string[], seen: number): Promise<{ done: Promise<void> }> {
             const key = `${device}/${id}`;
             if (sending.has(key)) throw new OutboxRefusal("This message is being sent.");
             sending.add(key); // before the first await, so that two requests cannot both start
             try {
-                const prepared = await prepare(device, id, recipientIds);
+                const prepared = await prepare(device, id, recipientIds, seen);
                 const done = run(prepared)
                     .catch((err) => console.error("[outbox] send stopped:", err))
                     .finally(() => sending.delete(key));

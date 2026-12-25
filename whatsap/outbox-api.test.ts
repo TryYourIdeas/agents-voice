@@ -61,7 +61,7 @@ describe("outbox API", () => {
 
     it("sends to the chosen chats", async () => {
         const m = await queue();
-        expect((await api()("POST", `/api/outbox/primary/${m.id}/send`, '{"recipientIds":["a@c.us"]}')).status).toBe(202);
+        expect((await api()("POST", `/api/outbox/primary/${m.id}/send`, '{"recipientIds":["a@c.us"],"seen":0}')).status).toBe(202);
         await vi.waitFor(async () => expect((await outbox.get("primary", m.id))!.deliveries[0].result).toBe("sent"));
     });
 
@@ -89,7 +89,7 @@ describe("outbox API", () => {
         expect((await api()("GET", "/api/outbox/nope")).status).toBe(404);
         const m = await queue();
         connected = false;
-        expect((await api()("POST", `/api/outbox/primary/${m.id}/send`, '{"recipientIds":["a@c.us"]}')).status).toBe(409);
+        expect((await api()("POST", `/api/outbox/primary/${m.id}/send`, '{"recipientIds":["a@c.us"],"seen":0}')).status).toBe(409);
         expect((await api()("POST", `/api/outbox/primary/${m.id}/send`, "{")).status).toBe(400);
         expect((await api()("POST", `/api/outbox/primary/${m.id}/send`, '{"recipientIds":"a"}')).status).toBe(400);
     });

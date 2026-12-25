@@ -4,7 +4,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import RecipientPicker from '../components/RecipientPicker.vue'
 import SharedMessage from '../components/SharedMessage.vue'
-import type { OutboundMessage, Recipient } from '../utils/share'
+import { latestDeliveries, resultLabel, type OutboundMessage, type Recipient } from '../utils/share'
 
 const POLL_MS = 2000
 
@@ -30,6 +30,7 @@ const results = computed(() => selected.value
   .map((id) => current.value?.deliveries.filter((d) => d.recipientId === id).at(-1))
   .filter((d) => !!d))
 const unsent = computed(() => results.value.filter((d) => d.result !== 'sent').map((d) => d.recipientId))
+const unsentOf = (m: OutboundMessage) => latestDeliveries(m).filter((d) => d.result !== 'sent').map((d) => d.recipientId)
 
 const messageOf = (err: any) => err?.data?.error || err?.data?.statusMessage || 'The request failed.'
 
@@ -50,7 +51,7 @@ async function refresh() {
 onMounted(refresh)
 onUnmounted(() => { closed = true; clearTimeout(timer) })
 
-async function choose(message: OutboundMessage) {
+async function choose(message: OutboundMessage, preselected: string[] = []) {
   actionError.value = ''
   currentId.value = message.id
   chats.value = undefined
@@ -58,7 +59,9 @@ async function choose(message: OutboundMessage) {
   step.value = 'recipients'
   try {
     const found = await $fetch<Recipient[]>(`/api/share/recipients/${message.device}`)
-    if (currentId.value === message.id) chats.value = found
+    if (currentId.value !== message.id) return
+    chats.value = found
+    selected.value = preselected.filter((id) => found.some((c) => c.id === id))
   } catch (err) {
     actionError.value = messageOf(err)
   }
@@ -73,6 +76,7 @@ async function post(message: OutboundMessage, action: 'send' | 'discard', body?:
     return true
   } catch (err) {
     actionError.value = messageOf(err)
+    await refresh() // the refusal can be about a state this page does not have yet
     return false
   } finally {
     busy.value = false
@@ -81,7 +85,7 @@ async function post(message: OutboundMessage, action: 'send' | 'discard', body?:
 
 async function send(recipientIds: string[]) {
   if (busy.value || !current.value) return
-  if (await post(current.value, 'send', { recipientIds })) step.value = 'result'
+  if (await post(current.value, 'send', { recipientIds, seen: current.value.deliveries.length })) step.value = 'result'
 }
 
 async function discard(message: OutboundMessage) {
@@ -117,6 +121,7 @@ function toList() {
               <template v-else-if="m.status !== 'sending'">
                 <button type="button" class="primary" @click="choose(m)">Select</button>
                 <button v-if="!wasSent(m)" type="button" @click="discarding = m.id">Discard</button>
+                <button v-if="m.status === 'partly_failed'" type="button" @click="choose(m, unsentOf(m))">Send again to failed</button>
               </template>
             </div>
           </SharedMessage>
@@ -127,6 +132,7 @@ function toList() {
           <SharedMessage v-for="m in shared" :key="m.id" :message="m">
             <div v-if="m.deliveries.length && m.status !== 'sending'" class="actions">
               <button type="button" @click="choose(m)">Send again</button>
+              <button v-if="m.status === 'partly_failed'" type="button" @click="choose(m, unsentOf(m))">Send again to failed</button>
             </div>
           </SharedMessage>
         </section>
@@ -161,7 +167,7 @@ function toList() {
       <h2>Result</h2>
       <ul class="results" aria-live="polite">
         <li v-for="d in results" :key="d.recipientId" :class="d.result">
-          {{ d.recipientName }} — {{ d.result === 'sent' ? 'Sent' : d.result === 'failed' ? `Failed: ${d.error}` : 'Not sent yet' }}
+          {{ d.recipientName }} — {{ resultLabel(d) }}
         </li>
       </ul>
       <div class="actions">

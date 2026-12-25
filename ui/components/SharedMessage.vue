@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // One message of the outbox: text, file with preview, metadata and, in the slot, the actions on it.
 import { computed } from 'vue'
-import { formatSize, STATUS_LABELS, type OutboundMessage } from '../utils/share'
+import { formatSize, latestDeliveries, resultLabel, STATUS_LABELS, type OutboundMessage } from '../utils/share'
 
 const props = defineProps<{ message: OutboundMessage }>()
 
 const fileUrl = computed(() => `/api/share/${props.message.device}/${props.message.id}/file`)
 const kind = computed(() => props.message.file?.mimeType.split('/')[0])
-const recipients = computed(() => [...new Set(props.message.deliveries.map((d) => d.recipientName))].join(', '))
+const deliveries = computed(() => latestDeliveries(props.message))
 </script>
 
 <template>
@@ -24,7 +24,9 @@ const recipients = computed(() => [...new Set(props.message.deliveries.map((d) =
       {{ message.device }} · from {{ message.queuedFrom }} · {{ new Date(message.queuedAt).toLocaleString() }} ·
       {{ STATUS_LABELS[message.status] }}
     </p>
-    <p v-if="recipients" class="meta">To: {{ recipients }}</p>
+    <ul v-if="deliveries.length" class="meta deliveries" aria-label="Recipients">
+      <li v-for="d in deliveries" :key="d.recipientId" :class="d.result">{{ d.recipientName }} — {{ resultLabel(d) }}</li>
+    </ul>
     <slot />
   </article>
 </template>
@@ -36,4 +38,6 @@ const recipients = computed(() => [...new Set(props.message.deliveries.map((d) =
 img, video { display: block; max-width: 100%; max-height: 320px; border-radius: 8px; }
 audio { width: 100%; }
 a { color: #8ab4ff; }
+.deliveries { padding: 0; list-style: none; }
+.failed { color: #ff9a9a; }
 </style>

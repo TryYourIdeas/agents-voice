@@ -22,3 +22,12 @@ export function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
+
+/** The last delivery to each recipient. */
+export function latestDeliveries(message: OutboundMessage): Delivery[] {
+  return [...new Map(message.deliveries.map((d) => [d.recipientId, d])).values()]
+}
+
+export function resultLabel(d: Delivery): string {
+  return d.result === 'sent' ? 'Sent' : d.result === 'failed' ? `Failed: ${d.error}` : 'Not sent yet'
+}

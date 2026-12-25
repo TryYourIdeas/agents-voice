@@ -4,7 +4,7 @@
 //   GET  /api/outbox                       -> messages with their status
 //   GET  /api/outbox/:device/:id/file      -> the file
 //   GET  /api/outbox/recipients/:device    -> the chats of a connected device
-//   POST /api/outbox/:device/:id/send      {recipientIds} -> 202
+//   POST /api/outbox/:device/:id/send      {recipientIds, seen} -> 202
 //   POST /api/outbox/:device/:id/discard   -> 204
 
 import { timingSafeEqual } from "node:crypto";
@@ -24,7 +24,7 @@ export interface ApiResponse {
     body?: unknown;
 }
 
-const sendSchema = z.object({ recipientIds: z.array(z.string()) });
+const sendSchema = z.object({ recipientIds: z.array(z.string()), seen: z.number().int().nonnegative() });
 const error = (status: number, message: string): ApiResponse => ({ status, body: { error: message } });
 const notFound = () => error(404, "Not found.");
 
@@ -84,9 +84,9 @@ export function createOutboxApi({ outbox, delivery, clientOf, recipientsOf = lis
         try {
             parsed = sendSchema.parse(JSON.parse(rawBody));
         } catch {
-            return error(400, "Give recipientIds, a list of chat ids.");
+            return error(400, "Give recipientIds, a list of chat ids, and seen, a number.");
         }
-        await delivery.send(device, id, parsed.recipientIds);
+        await delivery.send(device, id, parsed.recipientIds, parsed.seen);
         return { status: 202, body: {} };
     }
 
