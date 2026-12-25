@@ -29,6 +29,7 @@ The home page (`/`) has links to these pages:
 | Page | Function |
 |---|---|
 | `/tts` | Text to speech and voice clone |
+| `/share` | Send a queued message to multiple channels |
 | `/connect` | Connect WhatsApp devices |
 | `/logs` | Read the agent logs |
 | `/models` and `/replay/<turn id>` | Model configurations and replays |
@@ -192,6 +193,17 @@ needing a terminal:
   sitting on a stale code indefinitely.
 - **Reconnect button** — on a disconnected device, one click either reconnects silently (if its
   session is still valid) or shows a fresh QR code to re-scan.
+
+## Send message to multiple channels (`/share`)
+
+You ask the bot, in WhatsApp or in the side panel of the Chrome extension, to queue a message. A message has text,
+a file, or the two. The maximum file size is 64 MB. You send the message from the `/share` page.
+
+- **Only you send.** The agent can only put a message in the list.
+- **Recipients** are chats and groups of the device that queued the message. WhatsApp Channels are not included.
+- **Shared files** is a list of all queued files with their data. After a send, you can send a file again.
+- **Results** show each recipient. You can send again to the recipients that failed.
+- The list and a copy of each file are in Amazon S3. Without S3 settings, the function does not operate.
 
 ## Local model server (`llama-server`)
 

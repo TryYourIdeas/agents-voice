@@ -32,6 +32,8 @@ Frontmatter parsing (`parseFrontmatter`/`parseMetadataField`/`parseMetadataListF
 
 **Browser side panel (`browser-agent.ts`, `browser-api.ts`):** the Chrome extension's chat is this agent in a restricted "browser" profile: only the tools in `BROWSER_TOOL_NAMES`, the specialists in `BROWSER_AGENTS`, read-only memory, `prompts/browser-channel.md`. Web page text reaches it, so adding a tool that writes, sends or runs anything there needs a confirmation step in the panel. The one acting specialist offered there is `post-writer`, and only with `post_propose` (records a proposal; the user's Confirm in the panel starts the run: `lib/pending-post.ts`, `lib/post-runs.ts`, `/api/browser/post/*`).
 
+**Outbound Sharing (`lib/outbox*.ts`, `outbox-api.ts`, `tools/queue-message.tool.ts`):** an agent only queues a message (`OUTBOX_DIR`, default `/s3/outbox`, not scoped to a device so the file tools cannot reach it). Only the web UI (`/share`) sends it, through `/api/outbox*` on the internal API with the header `x-outbox-token` (`OUTBOX_UI_TOKEN`). Do not give an agent a way to send from the outbox. `execute_bash` does not get the `OUTBOX_*` variables. See `../docs/domain/model.md` §4c.
+
 **`tools/*.tool.ts`:** LangChain `tool()` wrappers with Zod schemas. File and directory tools resolve paths inside the calling device's own directory through `lib/device-storage.ts` (`/s3/...` paths go to S3). `execute-bash.tool.ts` shells out via `child_process.exec` with no sandboxing.
 
 **Standalone/experimental scripts not wired into `index.ts`:**

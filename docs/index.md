@@ -6,7 +6,7 @@
 - [user-guides/config.md](user-guides/config.md) — the two stacks, environment variables, ports and volumes
 - [user-guides/features.md](user-guides/features.md) — what each part can do
 - [user-guides/api.md](user-guides/api.md) — HTTP endpoints
-- [user-guides/api.yml](user-guides/api.yml) — OpenAPI description of the text-to-speech service
+- [user-guides/api.yml](user-guides/api.yml) — OpenAPI description of the text-to-speech service and the outbox routes of the web UI
 - [user-guides/troubleshooting.md](user-guides/troubleshooting.md) — Docker and GPU failures
 
 ## Sub-projects

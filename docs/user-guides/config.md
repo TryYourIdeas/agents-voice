@@ -107,6 +107,24 @@ The session folder and `./whatsap/devices/<name>/logs.txt` contain private data.
 | `NUXT_AGENT_LOGS_DB` | `AGENT_LOGS_DB` | `/data/logs/agent-logs.db` (Docker) / `../logs/agent-logs.db` (local) | Agent log SQLite database shown by `/logs` (opened read-only) |
 | `NUXT_MODEL_CONFIGS_DB` | `MODEL_CONFIGS_DB` | `/data/logs/model-configs.db` (Docker) / `../logs/model-configs.db` (local) | SQLite file holding the model configurations of `/models` (read-write; API keys stored in plain text, never sent to the browser) |
 
+#### Send message to multiple channels
+
+Set these variables in `.env`. The S3 settings of the bot are also necessary (refer to
+[File storage](#file-storage-local-and-s3)).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OUTBOX_UI_TOKEN` | empty | Lets the web UI read and send the list. Without it, `/share` does not operate. Make one with `openssl rand -hex 32` |
+| `OUTBOX_DIR` | `/s3/outbox` | Folder of the queued messages and their files |
+| `OUTBOX_SEND_INTERVAL_MS` | `3000` | Pause between two recipients |
+| `UI_BIND_ADDRESS` | `127.0.0.1` | Address where Compose publishes the web UI, in the two stacks |
+
+The Compose file gives the token to the web UI as `NUXT_OUTBOX_TOKEN`.
+
+> **CAUTION:** DO NOT CHANGE `UI_BIND_ADDRESS` TO A NETWORK ADDRESS. THE WEB UI HAS NO LOGIN.
+
+The `/share` page accepts only requests for `localhost`, `127.0.0.1` or `[::1]`.
+
 #### `plantuml-renderer` env vars
 
 No stack starts this service at this time. Thus, `render_diagram` does not operate in the WhatsApp stack.

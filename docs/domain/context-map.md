@@ -9,7 +9,7 @@ flowchart LR
     CAT[Agent Catalogue]
     SCHED[Scheduled Tasks]
     MAIL[Outbound Mail Approval]
-    SHARE[Outbound Sharing - PLANNED]
+    SHARE[Outbound Sharing]
     MEM[Memory & Compaction]
   end
   subgraph supporting[Supporting]
@@ -43,9 +43,9 @@ flowchart LR
   CONV -- "published language: AgentName, Thread" --> CAT
   CONV -- "after-reply hook" --> MEM
   CAT -- "reads" --> MEM
-  CAT -. "PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md): queue_message" .-> SHARE
-  SHARE -. "PLANNED: user confirms in web UI, delivery" .-> DEV
-  SHARE -. "PLANNED: pending messages" .-> FILES
+  CAT -- "queue_message" --> SHARE
+  SHARE -- "user confirms in web UI, delivery" --> DEV
+  SHARE -- "outbound messages" --> FILES
   SCHED -- "invokes agent, delivers to chat" --> CAT
   SCHED -- "delivery via device client" --> DEV
   MAIL -- "queues draft; human yes sends" --> CONV
@@ -84,7 +84,7 @@ flowchart LR
 | WhatsApp Web → Device Management | Anti-corruption layer | `whatsapp-web.js` breaks when WhatsApp Web changes (see `docs/learnings/whatsapp-web-js.md`); its vocabulary (`rawData`, `quotedStanzaID`, `@g.us`) must stay inside `bot.ts` and `lib/whatsapp-client.ts`, `lib/message-owners.ts`. |
 | Conversation → Agent Catalogue | Published language | `AgentName`, thread id scheme, `AgentOverrides`. |
 | Conversation, Agent Catalogue → Practice Library | Customer/supplier | Commands are matched in code; a coach grade or a builder save records a story or pitch. |
-| Agent Catalogue → Outbound Sharing | Customer/supplier | PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md). `queue_message` only queues; the web UI sends through Device Management. |
+| Agent Catalogue → Outbound Sharing | Customer/supplier | `queue_message` only queues; the web UI sends through Device Management. |
 | Scheduled Tasks → Agent Catalogue | Customer/supplier | A task runs an agent in an isolated one-off thread (`scheduled:<task>:<ts>`). |
 | Mail Approval ↔ Conversation | Partnership | The agent queues; `bot.ts` matches the human's `yes`. |
 | Observability → Catalogue | Conformist | The log mirrors agent/turn vocabulary and does not shape it. |

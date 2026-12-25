@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-25 — Send message to multiple channels
+
+- The bot has a new tool, `queue_message`. It puts a text or a file in a list in Amazon S3.
+- The new page `/share` of the web UI sends a queued message to the chats and groups that you select.
+- Set `OUTBOX_UI_TOKEN` in `.env`.
+- Compose now publishes the web UI only on `127.0.0.1`, in the two stacks (`UI_BIND_ADDRESS`).
+
 ## 2026-12-25 — `ai-extension`: select the folder for saved pages
 
 - **Save as Markdown** now writes the zip to a folder that you select, not to the download folder of Chrome.
