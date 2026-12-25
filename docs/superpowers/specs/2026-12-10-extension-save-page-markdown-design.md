@@ -24,3 +24,9 @@ content as a Markdown file, plus the images that file references.
 - An image that cannot be downloaded keeps its remote URL in the Markdown; the panel reports
   the count.
 - The button is disabled while saving; errors use the existing alert area.
+
+## Update 2026-12-25: save folder
+- The zip goes to a folder that the user selects (File System Access API), not to the download manager.
+  Chrome does not let an extension write to a fixed path such as `/mnt/data/...`.
+- The folder handle is kept in IndexedDB. **Change folder** replaces it.
+- An existing file is never overwritten; the new file gets a number.

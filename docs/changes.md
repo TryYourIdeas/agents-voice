@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-25 — `ai-extension`: select the folder for saved pages
+
+- **Save as Markdown** now writes the zip to a folder that you select, not to the download folder of Chrome.
+- The new **Change folder** button selects a different folder.
+- A file with the same name is not replaced. The extension adds a number to the new file name.
+
 ## 2026-12-24 — MCP server for single generations
 
 - New service `generation-mcp` (`127.0.0.1:3120`) with one MCP tool for each generation. Refer to
