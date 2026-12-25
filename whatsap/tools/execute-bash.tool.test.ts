@@ -29,4 +29,14 @@ describe("execute_bash", () => {
             delete process.env.AWS_SECRET_ACCESS_KEY;
         }
     });
+
+    it("does not give the outbox token to the shell", async () => {
+        process.env.OUTBOX_UI_TOKEN = "outbox-secret-value";
+        try {
+            const out = String(await createExecuteBashTool().invoke({ command: "env" }, { configurable: { thread_id: `device:${device}:chat` } }));
+            expect(out).not.toContain("outbox-secret-value");
+        } finally {
+            delete process.env.OUTBOX_UI_TOKEN;
+        }
+    });
 });

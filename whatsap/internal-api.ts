@@ -21,10 +21,12 @@ import { listDeviceNames, readDevice } from "./lib/devices.ts";
 import { getDeviceStatus } from "./lib/device-status.ts";
 import { handleReplayRequest } from "./lib/replay/api.ts";
 import { handleBrowserRequest } from "./browser-api.ts";
+import { handleOutboxRequest } from "./outbox-api.ts";
 
 const PORT = process.env.INTERNAL_API_PORT ? Number(process.env.INTERNAL_API_PORT) : 3401;
 const DEVICE_NAME_IN_PATH_RE = /^\/api\/devices\/([a-z0-9-]+)\/qr\.png$/;
 const MAX_BROWSER_BODY_BYTES = 500_000;
+const MAX_OUTBOX_BODY_CHARS = 200_000;
 const RECONNECT_PATH_RE = /^\/api\/devices\/([a-z0-9-]+)\/reconnect$/;
 
 function listDevicesWithStatus(): { name: string; label: string; status: string }[] {
@@ -76,6 +78,21 @@ export function startInternalApi(reconnectDevice: (name: string) => Promise<bool
                 : await handleBrowserRequest(url.pathname, Buffer.concat(chunks).toString("utf-8"));
             res.writeHead(r.status, { "Content-Type": "application/json" });
             res.end(r.body === undefined ? undefined : JSON.stringify(r.body));
+            return;
+        }
+
+        // The web UI's /share page (see outbox-api.ts).
+        if (url.pathname === "/api/outbox" || url.pathname.startsWith("/api/outbox/")) {
+            let raw = "";
+            for await (const chunk of req) {
+                raw += chunk;
+                if (raw.length > MAX_OUTBOX_BODY_CHARS) break;
+            }
+            const token = req.headers["x-outbox-token"];
+            const r = await handleOutboxRequest(req.method ?? "GET", url.pathname, typeof token === "string" ? token : undefined, raw);
+            const bytes = r.body instanceof Uint8Array;
+            res.writeHead(r.status, { "Content-Type": "application/json", ...r.headers });
+            res.end(r.body === undefined ? undefined : bytes ? (r.body as Uint8Array) : JSON.stringify(r.body));
             return;
         }
 

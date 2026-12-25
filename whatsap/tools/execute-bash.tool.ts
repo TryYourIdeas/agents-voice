@@ -12,7 +12,7 @@ import { resolveDeviceCwd } from "../lib/device-scoped-path.ts";
 // The shell is driven by a model that reads untrusted text: it gets no storage or AWS credentials. This is not a
 // full barrier (the shell runs as the bot's own user).
 function shellEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(env).filter(([name]) => !/^(STORAGE_S3_|AWS_)/.test(name)));
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !/^(STORAGE_S3_|AWS_|OUTBOX_)/.test(name)));
 }
 
 const bashUsage = z.object({
