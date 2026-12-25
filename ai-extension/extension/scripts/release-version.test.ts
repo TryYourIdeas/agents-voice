@@ -115,13 +115,15 @@ describe("release-version.sh", () => {
         expect(result.stderr).toContain("uncommitted");
     });
 
-    it("stops while the last release branch is not merged", () => {
+    it("warns and lets the build go on while the last release branch is not merged", () => {
         commit("feat: a");
         release();
         git("checkout", "-q", "main");
 
         const result = release();
-        expect(result.status).toBe(1);
-        expect(result.stderr).toContain("release/extension-1.2.0");
+        expect(result.status).toBe(0);
+        expect(result.stderr).toContain("merge release/extension-1.2.0");
+        expect(version()).toBe("1.1.0");
+        expect(git("branch", "--show-current")).toBe("main");
     });
 });

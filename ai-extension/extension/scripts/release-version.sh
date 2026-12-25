@@ -26,8 +26,8 @@ if BASE=$(git rev-parse -q --verify "refs/tags/$TAG"); then
     RELEASED=$(git show "$TAG:./package.json" | version_of)
     if [ "$CURRENT" != "$RELEASED" ] &&
         [ "$(printf '%s\n' "$CURRENT" "$RELEASED" | sort -V | tail -n 1)" = "$RELEASED" ]; then
-        echo "Cannot release: merge release/extension-$RELEASED into main and pull it first." >&2
-        exit 1
+        echo "WARNING: version not changed. To release again, merge release/extension-$RELEASED into main and pull it." >&2
+        exit 0
     fi
 else
     # No release yet: start at the last change of the version.

@@ -29,7 +29,8 @@ On `main`, `scripts/release-version.sh` reads the commits that changed `extensio
 | all others (`bugfix:`, `secfix:`, `refactor:`, `docs:`, `config:`) | `<fix>` |
 
 It then runs `npm version`, commits on a new branch `release/extension-<version>`, moves the tag
-`extension/current`, and pushes both. Merge that branch into `main`. On other branches the build does not
+`extension/current`, and pushes both. Merge that branch into `main`. Until you do, a build on `main` shows a
+warning and does not change the version. On other branches the build does not
 change the version. Use the correct prefix in each commit.
 
 ## Running the server
