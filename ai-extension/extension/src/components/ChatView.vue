@@ -4,7 +4,7 @@ import { useChat } from "../composables/useChat.ts";
 import { grabSelection, grabPageText, grabPageHtml } from "../composables/usePageContext.ts";
 import { renderMarkdown } from "../utils/renderMarkdown.ts";
 import { buildPageArchive } from "../utils/pageArchive.ts";
-import { downloadFile } from "../utils/downloadFile.ts";
+import { chooseSaveFolder, getSaveFolder, writeNewFile } from "../utils/saveFolder.ts";
 import { useFormFill } from "../composables/useFormFill.ts";
 import { useFieldDraft } from "../composables/useFieldDraft.ts";
 import AddToDatabase from "./AddToDatabase.vue";
@@ -78,15 +78,30 @@ async function onSaveMarkdown() {
     saveNotice.value = undefined;
     isSaving.value = true;
     try {
+        // The folder comes first: Chrome opens its picker only right after the click.
+        const folder = await getSaveFolder();
+        if (!folder) return;
         const { filename, data, failedImages } = await buildPageArchive(await grabPageHtml());
-        downloadFile(filename, data, "application/zip");
+        const written = await writeNewFile(folder, filename, data);
+        saveNotice.value = `Saved ${written} to ${folder.name}.`;
         if (failedImages) {
-            saveNotice.value = `Saved. ${failedImages} image(s) could not be downloaded and are still linked online.`;
+            saveNotice.value += ` ${failedImages} image(s) could not be downloaded and are still linked online.`;
         }
     } catch (error) {
         contextError.value = error instanceof Error ? error.message : String(error);
     } finally {
         isSaving.value = false;
+    }
+}
+
+async function onChangeFolder() {
+    contextError.value = undefined;
+    saveNotice.value = undefined;
+    try {
+        const folder = await chooseSaveFolder();
+        if (folder) saveNotice.value = `Pages are now saved to ${folder.name}.`;
+    } catch (error) {
+        contextError.value = error instanceof Error ? error.message : String(error);
     }
 }
 
@@ -181,6 +196,7 @@ function clearContext() {
       >
         {{ isSaving ? "Saving…" : "Save as Markdown" }}
       </button>
+      <button type="button" class="btn btn-secondary" :disabled="isSaving" @click="onChangeFolder">Change folder</button>
       <button
         type="button"
         class="btn btn-secondary"

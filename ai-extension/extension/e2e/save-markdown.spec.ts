@@ -1,8 +1,9 @@
 // Loads the built extension (run `npm run build` first), clicks "Save as Markdown" in the side
-// panel and checks the downloaded zip. Needs no ai-extension server.
+// panel and checks the zip in the
+// chosen folder. A test cannot use the native folder picker, so a private browser folder stands in
+// for it. Needs no ai-extension server.
 import { test, expect, chromium } from "@playwright/test";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { unzipSync, strFromU8 } from "fflate";
@@ -40,15 +41,30 @@ test("side panel: save the current page as a Markdown zip", async () => {
         await article.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
         const panel = await context.newPage();
         await panel.goto(`chrome-extension://${extensionId}/src/sidepanel/index.html`);
+        await panel.evaluate(() => {
+            window.showDirectoryPicker = async () =>
+                (await navigator.storage.getDirectory()).getDirectoryHandle("pending-organize", { create: true });
+        });
         // The panel is a tab here, so put the article back in front: it is "the active tab".
         await article.bringToFront();
 
-        const downloading = panel.waitForEvent("download");
-        await panel.getByRole("button", { name: /save as markdown/i }).dispatchEvent("click");
-        const download = await downloading;
+        const save = panel.getByRole("button", { name: /save as markdown/i });
+        const notice = panel.getByRole("status");
+        await save.dispatchEvent("click");
+        await expect(notice).toHaveText("Saved e2e-article.zip to pending-organize.");
+        // After a reload the stored folder is used again: the real picker would block the test.
+        await panel.reload();
+        await article.bringToFront();
+        await save.dispatchEvent("click");
+        await expect(notice).toHaveText("Saved e2e-article-2.zip to pending-organize.");
 
-        expect(download.suggestedFilename()).toBe("e2e-article.zip");
-        const files = unzipSync(new Uint8Array(await readFile(await download.path())));
+        const bytes = await panel.evaluate(async () => {
+            const root = await navigator.storage.getDirectory();
+            const folder = await root.getDirectoryHandle("pending-organize");
+            const file = await (await folder.getFileHandle("e2e-article.zip")).getFile();
+            return Array.from(new Uint8Array(await file.arrayBuffer()));
+        });
+        const files = unzipSync(new Uint8Array(bytes));
         expect(Object.keys(files).sort()).toEqual(["e2e-article.md", "images/01-pixel.png"]);
         const markdown = strFromU8(files["e2e-article.md"]);
         expect(markdown).toContain("![pixel](images/01-pixel.png)");

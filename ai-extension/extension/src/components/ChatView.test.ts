@@ -10,7 +10,11 @@ vi.mock("../composables/usePageContext.ts", () => ({
 vi.mock("../utils/pageArchive.ts", () => ({
     buildPageArchive: vi.fn(async () => ({ filename: "t.zip", data: new Uint8Array([1]), failedImages: 0 })),
 }));
-vi.mock("../utils/downloadFile.ts", () => ({ downloadFile: vi.fn() }));
+vi.mock("../utils/saveFolder.ts", () => ({
+    getSaveFolder: vi.fn(async () => ({ name: "pending-organize" })),
+    chooseSaveFolder: vi.fn(async () => ({ name: "other" })),
+    writeNewFile: vi.fn(async () => "t.zip"),
+}));
 
 beforeEach(() => {
     vi.stubGlobal(
@@ -22,15 +26,34 @@ beforeEach(() => {
 describe("ChatView", () => {
     const saveButton = () => screen.getByRole("button", { name: /save as markdown/i });
 
-    it("downloads the page as a zip", async () => {
-        const { downloadFile } = await import("../utils/downloadFile.ts");
+    it("saves the page as a zip in the chosen folder", async () => {
+        const { writeNewFile } = await import("../utils/saveFolder.ts");
         render(ChatView);
         await fireEvent.click(saveButton());
 
-        await vi.waitFor(() =>
-            expect(downloadFile).toHaveBeenCalledWith("t.zip", new Uint8Array([1]), "application/zip")
-        );
+        expect(await screen.findByRole("status")).toHaveTextContent("Saved t.zip to pending-organize.");
+        expect(writeNewFile).toHaveBeenCalledWith({ name: "pending-organize" }, "t.zip", new Uint8Array([1]));
+    });
+
+    it("saves nothing when the user closes the folder picker", async () => {
+        const { getSaveFolder, writeNewFile } = await import("../utils/saveFolder.ts");
+        vi.mocked(getSaveFolder).mockResolvedValueOnce(undefined);
+        vi.mocked(writeNewFile).mockClear();
+        render(ChatView);
+        await fireEvent.click(saveButton());
+
+        await vi.waitFor(() => expect(saveButton()).toBeEnabled());
+        expect(writeNewFile).not.toHaveBeenCalled();
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("lets the user change the save folder", async () => {
+        const { chooseSaveFolder } = await import("../utils/saveFolder.ts");
+        render(ChatView);
+        await fireEvent.click(screen.getByRole("button", { name: /change folder/i }));
+
+        expect(await screen.findByRole("status")).toHaveTextContent("Pages are now saved to other.");
+        expect(chooseSaveFolder).toHaveBeenCalled();
     });
 
     it("disables the button while saving and reports images that failed", async () => {

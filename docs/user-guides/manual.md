@@ -416,8 +416,15 @@ progress and the result. An animation can take more than 10 minutes, and the sys
 
 1. Open the page and the side panel.
 2. Click **Save as Markdown**.
+3. The first time, select the folder for your pages, for example `/mnt/data/library/pending-organize`. Then let
+   Chrome write to it.
 
-The browser downloads `<page-title>.zip`. The file contains the Markdown text and an `images/` folder.
+The extension saves `<page-title>.zip` in that folder. The file contains the Markdown text and an `images/` folder.
+If a file with that name is there, the extension adds a number, for example `<page-title>-2.zip`.
+
+The extension uses the same folder the subsequent time. After you start Chrome again, Chrome can ask you to let it
+write to the folder. To use a different folder, click **Change folder**. If you moved or removed the folder, click
+**Change folder** and select a folder.
 
 The file contains only the main content, without menus, advertisements and footers. If the extension finds no
 article, it converts the full page. Some content can be missing.
@@ -435,7 +442,8 @@ sequenceDiagram
     U->>P: Save as Markdown
     P->>T: read the page HTML
     P->>H: download the images of the article
-    P->>U: <page-title>.zip
+    P->>U: ask for a folder (first time)
+    P->>U: write <page-title>.zip in the folder
 ```
 
 ### 5.5 Fill a form from your notes

@@ -54,8 +54,8 @@ A Chrome side-panel extension for chatting with an AI agent about the page you'r
 
 - **Use selection** — attaches the currently selected text on the page as context.
 - **Use page** — attaches the whole page's visible text as context.
-- **Save as Markdown** — downloads a zip with the page's main content as a Markdown file and
-  the images it references. Nothing is sent to the server.
+- **Save as Markdown** — saves a zip with the page's main content as a Markdown file and
+  the images it references, in a folder that you select. Nothing is sent to the server.
 - **Add to database** — paste Markdown about yourself; the server saves it as a file named after its
   content and lists it, with a short description, in the database's `index.md`.
 - **Fill form** — the agent identifies the questions of the form on the page and looks the answers up
