@@ -1,6 +1,6 @@
 {
   "name": "ai-extension",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Chrome extension for chatting with an AI agent about the current page",
   "type": "module",
   "scripts": {
