@@ -13,6 +13,8 @@ export default defineNuxtConfig({
     // for new-device requests. Override at runtime with NUXT_WHATSAP_API_URL / NUXT_NEW_DEVICES_DIR.
     whatsapApiUrl: process.env.WHATSAP_API_URL || 'http://localhost:3401',
     newDevicesDir: process.env.NEW_DEVICES_DIR || '../whatsap/new-devices',
+    // Shared with the bot for the outbox API (/share). Override at runtime with NUXT_OUTBOX_TOKEN.
+    outboxToken: process.env.OUTBOX_UI_TOKEN || '',
     agentLogsDb: process.env.AGENT_LOGS_DB || '../logs/agent-logs.db',
     // Model configurations for log replays (read-write, owned by the UI; the bot reads it by id).
     // Override at runtime with NUXT_MODEL_CONFIGS_DB.
