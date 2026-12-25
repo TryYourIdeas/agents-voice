@@ -56,6 +56,8 @@ services:
       # Real name of the reasoning model, stored in each log row's "Reasoning Model" field.
       REASONING_MODEL_NAME: ${QWEN_MODEL:-qwen/qwen4-35b-a3b}
       # post-writer agent -> generate-posts container (token-protected /api/v1, see generate-posts service).
+      GENERATION_MCP_URL: http://generation-mcp:${GENERATION_MCP_PORT:-3120}/mcp
+      GENERATION_MCP_TOKEN: ${GENERATION_MCP_TOKEN:?set GENERATION_MCP_TOKEN in .env}
       GENERATE_POSTS_URL: http://generate-posts:3000
       GENERATE_POSTS_API_TOKEN: ${GENERATE_POSTS_API_TOKEN:?set GENERATE_POSTS_API_TOKEN in .env}
       # Small local models can loop on web_search; fail fast instead of 100 steps.
@@ -80,9 +82,15 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      - lfm3-audio
-      - kokoro-tts
-      - generate-posts
+      lfm3-audio:
+        condition: service_started
+      kokoro-tts:
+        condition: service_started
+      generate-posts:
+        condition: service_started
+      # Started, not healthy: a fault there must not stop the bot. The bot tries the connection again.
+      generation-mcp:
+        condition: service_started
     # QR code login (first run) is printed to stdout and needs a TTY.
     stdin_open: true
     tty: true
@@ -176,6 +184,26 @@ services:
       - ./generate-posts/prompts-tip:/app/prompts-tip
       - ./generate-posts/prompts-video:/app/prompts-video
       - ./generate-posts/prompts-animation:/app/prompts-animation
+    restart: unless-stopped
+
+  generation-mcp:
+    # The MCP server of generate-posts: the same image, another command.
+    image: generate-posts:latest
+    pull_policy: never
+    command: ["node", "mcp/server.ts"]
+    ports:
+      - "127.0.0.1:${GENERATION_MCP_PORT:-3120}:${GENERATION_MCP_PORT:-3120}"
+    environment:
+      GENERATION_MCP_PORT: "${GENERATION_MCP_PORT:-3120}"
+      GENERATION_MCP_TOKEN: ${GENERATION_MCP_TOKEN:?set GENERATION_MCP_TOKEN in .env}
+    volumes:
+      - ./generate-posts/.env:/app/.env:ro
+      - ./generate-posts/jobs:/app/jobs
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:' + process.env.GENERATION_MCP_PORT + '/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   lfm3-audio:

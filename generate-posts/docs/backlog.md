@@ -10,11 +10,6 @@
 - **Value:** differences are found and fixed from evidence, not impressions.
 - **Without it:** quality rests on someone watching each video.
 
-## One shared module for the post steps
-- **Description:** `post-common.js` is a copy of functions in `post-with-video.js`. Make the other pipelines import it. `tests/post-common.test.ts` fails if the copies drift.
-- **Value:** a fix is made once.
-- **Without it:** every change to the post steps must be made in several files.
-
 ## Web UI support for animated videos
 - **Description:** add the pipeline as a prompt type in `ui/` (queue `prompts-animation/`, its log steps and options).
 - **Value:** create and follow animated videos like the other types.

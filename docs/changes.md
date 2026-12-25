@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-24 — MCP server for single generations
+
+- New service `generation-mcp` (`127.0.0.1:3120`) with one MCP tool for each generation. Refer to
+  [the guide](../generate-posts/docs/user-guides/mcp.md). It needs `GENERATION_MCP_TOKEN` in `.env`.
+- The `post-writer` agent of the bot uses these tools for single items. `post_generate` still makes full posts.
+- The generation code is now one module for each step in `generate-posts/generation/`.
+
 ## 2026-12-24 — `agent-eco` is the repository root
 
 - The repository moved one folder up. The `whatsap-agent/` folder does not exist any more.

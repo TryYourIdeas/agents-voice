@@ -81,6 +81,8 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **Scene type / Camera move / Cue** | Catalogue entries a storyboard may use; unknown ones are rejected. | `config/video/`, `assets/characters/` |
 | **Character** | A reusable drawn character (robot, person, attacker) used by scenes. | `assets/characters/` |
 | **Render-only** | Rebuild the video from the saved script, narration and storyboard with no API call. | `--render-only` |
+| **Generation** | The production of one item (article, social post, tip, image, video, animation) on request, outside a full pipeline. | `generate-posts/generation/` |
+| **Generation job** | One requested generation, with its state, progress and files. Not a *post run*, which is a full pipeline run. | `generate-posts/mcp/` |
 
 ## Terms that are easy to confuse
 

@@ -8,6 +8,7 @@ import { tool, type StructuredTool } from "langchain";
 import { z } from "zod";
 import type { Sandbox } from "../../lib/replay/sandbox.ts";
 import { pageText } from "../../lib/yahoo-mail.ts";
+import { GENERATION_TOOL_NAMES } from "../../lib/generation-mcp.ts";
 
 const DISABLED_PIPELINE = "This action is disabled in replay: the post pipeline would generate images and publish a draft article for real.";
 const DISABLED = "This action is disabled in replay: the run happens in a sandbox and cannot schedule tasks.";
@@ -234,6 +235,10 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
         description: "Propose a post for the generate-posts pipeline (the user confirms it in the side panel).",
         schema: z.object({ name: z.string(), prompt: z.string(), publish: z.boolean().optional(), animated: z.boolean().optional() }),
     });
+    // The generation tools cost money and publish: in a replay they do nothing.
+    const generationTools = GENERATION_TOOL_NAMES.map((name) =>
+        tool(async () => DISABLED_PIPELINE, { name, description: `${name} (disabled in a replay).`, schema: z.object({}).passthrough() })
+    );
     const saveBuiltStory = tool(
         async ({ title, theme, story, review }) =>
             guarded(() => {
@@ -265,7 +270,7 @@ export function createReplayTools(sb: Sandbox, real: RealReadOnlyTools): Structu
     return [
         readFile, writeFile, listDirectory, checkDirectoryExists, createDirectory, downloadFile, sendAudio,
         listMail, readMail, draftEmail, renderDiagram, getCurrentChat, createScheduled, listScheduled, cancelScheduled,
-        postQueuePrompt, postRunPipeline, postGenerate, postPropose, saveBuiltStory, saveBuiltPitch,
+        postQueuePrompt, postRunPipeline, postGenerate, postPropose, saveBuiltStory, saveBuiltPitch, ...generationTools,
         real.webSearch, real.fetchUrl, real.getCurrentDatetime,
         ...(real.listAvailableAgents ? [real.listAvailableAgents] : []),
         ...(real.consultStoryCoach ? [real.consultStoryCoach] : []),

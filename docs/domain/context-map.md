@@ -59,6 +59,7 @@ flowchart LR
   BROW -. "PLANNED: knowledge notes" .-> FILES
   QUEUE -. "PLANNED: queue and results" .-> FILES
   CAT -- "post-writer: HTTP API, bearer token" --> QUEUE
+  CAT -. "post-writer: MCP tools, bearer token" .-> CONTENT
   QUEUE -- "raw prompt" --> CONTENT
   CONTENT -- "finished post/tip" --> VISUAL
   CONTENT -- "post" --> ANIM
@@ -91,6 +92,7 @@ flowchart LR
 | Content Production, Visual Selection → Publication | Customer/supplier | Publication receives a finished article/tip plus the chosen image; it only ever creates a **draft**. |
 | generate-posts → Alibaba Model Studio / S3 / tryyourideas.com | Anti-corruption layer | Provider paths, task ids and response shapes stay inside `image.js`, `video.js`, `s3.js` and the publish functions. |
 | Agent Catalogue (`post-writer`) → Prompt Queue | Customer/supplier via **published language** | `POST /api/v1/runs` then poll `GET /api/v1/runs/current`; run types `post-image` and `post-animation`; `animated: true` selects the animation and is never published. Bearer token `GENERATE_POSTS_API_TOKEN`. The bot refuses to queue while other prompts are pending. No shared code. |
+| MCP clients (the bot, external agents) → generate-posts | Customer/supplier, **published language** (MCP tools) | One tool for each generation, bearer token. The browser profile does not get these tools. |
 
 ## Boundary notes
 

@@ -23,7 +23,7 @@ const browserTools = sharedTools.filter((t) => BROWSER_TOOL_NAMES.includes(t.nam
  */
 export const BROWSER_AGENTS = ["critical-thinking-analyst", "enem-essay-coach", "math-coach", "pitch-coach", "post-writer", "story-coach", "system-design-coach"];
 
-const toolsOf = (agentName: string) => (agentName === "post-writer" ? [...browserTools, postProposeTool] : browserTools);
+export const browserToolsOf = (agentName: string) => (agentName === "post-writer" ? [...browserTools, postProposeTool] : browserTools);
 
 const agentHeaders = () => listAgentHeaders().filter((h) => BROWSER_AGENTS.includes(h.name));
 
@@ -56,7 +56,7 @@ function callSpecialist(device: string, agentName: string, task: string, chatId:
     if (!BROWSER_AGENTS.includes(agentName)) throw new Error(`Agent '${agentName}' is not available from the browser.`);
     const threadId = `device:${device}:agent:${agentName}:${chatId}`;
     const getAgent = () =>
-        cached(`${device}:${agentName}`, () => buildNamedAgent(device, agentName, { browser: true, tools: toolsOf(agentName) }));
+        cached(`${device}:${agentName}`, () => buildNamedAgent(device, agentName, { browser: true, tools: browserToolsOf(agentName) }));
     return loggedTurn(
         { chatId: "side-panel", threadId, agent: agentName, model: process.env.ANTHROPIC_MODEL, reasoningModel: reasoningModelName(), userMessage: task },
         () => turn(threadId, getAgent, task),

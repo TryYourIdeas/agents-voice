@@ -2,10 +2,9 @@
 import fs from 'fs';
 import path from 'path';
 import { loadEnv } from './env.js';
-import {
-  getChatConfig, callModel, improvePrompt, writePost, humanizePost, buildArticleMetadata,
-  buildUniqueSlug, buildSocialPost, writeSocialPostFile, loadPostAndSlug,
-} from './post-common.js';
+import { createChats } from './generation/llm.ts';
+import { writeArticle } from './generation/article.ts';
+import { articleUrl, loadPostAndSlug, writeSocialPost, writeSocialPostFile } from './generation/social-post.ts';
 import { produceVideo, renderOnly } from './video-engine/produce.ts';
 import { readVideoSettings } from './video-engine/settings.ts';
 
@@ -14,39 +13,26 @@ const OUTPUT_DIR = path.join(PROMPTS_DIR, 'output');
 const PENDING_DIR = path.join(PROMPTS_DIR, 'pending');
 const IN_PROGRESS_DIR = path.join(PROMPTS_DIR, 'in-progress');
 const DONE_DIR = path.join(PROMPTS_DIR, 'done');
-const SITE_BASE_URL = 'https://www.tryyourideas.com';
 
 function getVideoSettings() {
   return readVideoSettings(loadEnv(path.join(import.meta.dirname, '.env')));
 }
 
 async function runPostWithAnimationPipeline(rawPrompt, outputDir, settings) {
-  const config = getChatConfig();
-
-  console.log('Improving prompt...');
-  const improvedPrompt = await improvePrompt(config, rawPrompt);
-
-  console.log('Writing post...');
-  const draftPost = await writePost(config, improvedPrompt);
-
-  console.log('Humanizing post...');
-  const finalPost = await humanizePost(config, draftPost);
+  const chats = createChats(loadEnv(path.join(import.meta.dirname, '.env')));
 
   const postPath = path.join(outputDir, 'post.md');
-  fs.writeFileSync(postPath, `${finalPost.trim()}\n`);
-
-  console.log('Building article metadata...');
-  const metadata = await buildArticleMetadata(config, finalPost);
-  const slug = buildUniqueSlug(metadata.title);
+  const article = await writeArticle(chats, rawPrompt, (text) => fs.writeFileSync(postPath, `${text.trim()}\n`));
+  const { text: finalPost, slug } = article;
 
   const metadataPath = path.join(outputDir, 'metadata.json');
   fs.writeFileSync(
     metadataPath,
-    `${JSON.stringify({ title: metadata.title, slug, description: metadata.description || null }, null, 2)}\n`
+    `${JSON.stringify({ title: article.title, slug, description: article.description || null }, null, 2)}\n`
   );
 
   const video = await produceVideo({
-    chat: (system, user) => callModel(config, system, user),
+    chat: chats.plain,
     post: finalPost,
     outputDir,
     settings,
@@ -54,7 +40,7 @@ async function runPostWithAnimationPipeline(rawPrompt, outputDir, settings) {
   });
 
   console.log('Building social post...');
-  const socialPost = await buildSocialPost(config, finalPost, `${SITE_BASE_URL}/news/${slug}`);
+  const socialPost = await writeSocialPost(chats.plain, finalPost, articleUrl(slug));
   const socialPostPath = writeSocialPostFile(outputDir, socialPost);
 
   return { finalPost, postPath, metadataPath, socialPostPath, ...video };
@@ -92,11 +78,11 @@ async function processPromptFile(filePath, settings) {
 }
 
 async function runSocialPostOnly(postDir) {
-  const config = getChatConfig();
+  const chats = createChats(loadEnv(path.join(import.meta.dirname, '.env')));
   const { resolvedDir, finalPost, slug } = loadPostAndSlug(postDir);
 
   console.log('Building social post...');
-  const socialPost = await buildSocialPost(config, finalPost, `${SITE_BASE_URL}/news/${slug}`);
+  const socialPost = await writeSocialPost(chats.plain, finalPost, articleUrl(slug));
   const socialPostPath = writeSocialPostFile(resolvedDir, socialPost);
 
   console.log('\n--- Social post ---\n');
