@@ -364,6 +364,9 @@ The [WhatsApp stack](#12-start-the-whatsapp-stack) must run, because it has the 
    npm run build
    ```
 
+   On `main`, the build can increase the version of the extension. Then it makes a `release/extension-<version>`
+   branch. Merge that branch into `main`.
+
 2. In Chrome, open `chrome://extensions`.
 3. Set **Developer mode** to on.
 4. Click **Load unpacked** and select the folder `ai-extension/extension/dist`.
