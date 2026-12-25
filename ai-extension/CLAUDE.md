@@ -15,6 +15,17 @@ Two independent sub-projects:
 
 Design spec: `docs/superpowers/specs/2026-09-19-ai-extension-design.md`.
 
+## Version of the extension
+
+Each new feature or bug fix of the extension must increase its version (`<major>.<minor>.<fix>`), in the same
+branch as the change:
+
+- New feature: `npm version minor --no-git-tag-version` (the `<fix>` number goes back to 0).
+- Bug fix: `npm version patch --no-git-tag-version`.
+
+Run the command in `extension/`. `package.json` is the only place for the version; `manifest.config.ts` reads it.
+Change `<major>` only when the user asks.
+
 ## Running the server
 
 With Docker, from the repo root (chat needs the bot):
