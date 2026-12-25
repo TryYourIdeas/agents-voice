@@ -31,7 +31,7 @@ const found = computed(() => props.chats.filter((c) => c.name.toLowerCase().incl
 </template>
 
 <style scoped>
-.search { display: grid; gap: 0.3rem; }
+.search { display: grid; gap: 0.3rem; margin-top: 0.9rem; }
 .search input { padding: 0.55rem 0.7rem; background: #14141c; color: inherit; border: 1px solid #2a2a36; border-radius: 8px; }
 .count { color: #9a9ab0; font-size: 0.85rem; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; max-height: 50vh; overflow-y: auto; }
