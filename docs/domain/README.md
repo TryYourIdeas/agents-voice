@@ -30,7 +30,7 @@ The bot calls it over HTTP (refer to [context-map.md](context-map.md)).
 | **Agent Catalogue** (named agents, their tools/skills allow-lists, delegation, builder–coach pairs) | **Core** | This is what the product is differentiated by; allow-lists are the safety boundary | Full model: `AgentDefinition`, `Delegation` policy |
 | **Scheduled Tasks** | **Core** | Real invariants (once vs recurring, archive on completion, per-task memory, destination chat) | Full model: `ScheduledTask` aggregate |
 | **Outbound Mail Approval** | **Core** | Safety invariant: nothing is sent without a human `yes` matched in code | Full model: `PendingDraft` aggregate with TTL |
-| **Outbound Sharing** (PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md)) | Supporting | Queue a message, and send it only when the user confirms in the web UI | `PendingMessage` aggregate |
+| **Outbound Sharing** (PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md)) | Supporting | Queue a message, and send it only when the user confirms in the web UI | `OutboundMessage` aggregate |
 | **Memory & Compaction** | **Core** | What is remembered, for whom, and where it may be shown (never in groups or scheduled runs) | Full model: `ConversationMemory`, `UserFacts`, strategy port |
 | **Device Management** (linked WhatsApp accounts, QR pairing) | Supporting | Stable, shallow lifecycle (`pending → connected → disconnected`) | Plain modules; keep the status registry |
 | **Run Observability & Replay** (agent log, model configs, replay sandbox) | Supporting | Business-specific but not differentiating; rules are about isolation of side effects | Plain modules; one real invariant (replay never touches real side effects) |

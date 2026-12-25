@@ -9,10 +9,12 @@ recipients, confirms, and sends it.
 - A web UI page, **Send message to multiple channels**, with these steps: pending messages → recipients → confirm → result.
 - The agent can put a message in the list. Only the user can send it, from the web UI.
 - The list is kept in a directory in Amazon S3.
+- A list of shared files, with their metadata, from which the user can **send again**.
 
 ## Non-goals
 - No send from the agent, the chat or the side panel.
 - No WhatsApp Channels (newsletters). A "channel" is a chat: a group or a user.
+- No list of all the files that the system creates. Only files queued to share.
 - No schedule of a send. No editor for new messages or file upload in the web UI.
 - No new login for the web UI (see Risks).
 
@@ -26,7 +28,8 @@ The user selected approach 1, with the list in Amazon S3.
 
 ## Domain model
 New bounded context **Outbound Sharing** in `whatsap/`. Terms: **Pending message**, **Recipient**, **Delivery**.
-Aggregate: `PendingMessage`. Commands: `queue`, `send(recipients)`, `discard`. Events: `MessageQueued`,
+Aggregate: `OutboundMessage`; a **Pending message** is one that waits to be sent. **Shared file** is its file
+with its metadata. Commands: `queue`, `send(recipients)`, `discard`. Events: `MessageQueued`,
 `DeliveryCompleted`, `DeliveryFailed`, `MessageDiscarded`. Details: `docs/domain/model.md`.
 
 ## Design
@@ -35,7 +38,9 @@ Aggregate: `PendingMessage`. Commands: `queue`, `send(recipients)`, `discard`. E
 - Directory `OUTBOX_DIR`, default `/s3/outbox`. Layout: `<device>/<id>/message.json` and the file copy.
 - The directory is outside the folder of each device, so the file tools of the agent cannot read or change it.
 - Without S3 settings, the tool and the page show that S3 is not configured. There is no local fallback.
-- After all deliveries are successful, the bot removes the file copy and keeps `message.json` as the record.
+- The file copy and `message.json` stay after the send. **Discard** of a message that was never sent removes both.
+- `message.json` has the metadata: file name, type, size, caption, queue date, device, where the request came from
+  (chat name or side panel), and each delivery (recipient, date, result).
 
 ### Agent tool `queue_message`
 - Input: `text` (optional), `file` (optional). At least one is necessary.
@@ -57,6 +62,11 @@ token `OUTBOX_UI_TOKEN`, which the web UI has. `execute_bash` does not get this 
 - After a restart, a send does not continue. The recipients without a result show as not sent.
 - Each send is registered as a bot send, so that the bot does not read its own message as a request.
 - If WhatsApp refuses a video or an animation as media, the bot sends it as a document.
+
+### Shared files list
+The page has a second list, **Shared files**: each queued file with its metadata and status. It is made from the
+`message.json` records, so there is no second index to keep correct. **Send again** starts at step 2 (recipients) and
+adds new deliveries to the same record.
 
 ### Web UI (`ui/`, route `/share`)
 1. Pending messages: device, text, file name and preview, date. Actions: **Select**, **Discard**.
