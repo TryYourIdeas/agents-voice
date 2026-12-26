@@ -131,7 +131,15 @@ backend URLs directly.
 | `/api/model-configs/{id}` | `PUT`, `DELETE` | Changes and deletes a configuration |
 | `/api/replay` | `POST` | Starts a replay (to the bot) |
 
-The web UI has no authentication. Do not expose port 3000 outside your machine or network.
+| `/api/share` | `GET` | Lists the queued messages (from the bot) |
+| `/api/share/recipients/{device}` | `GET` | Lists the chats of a connected device |
+| `/api/share/{device}/{id}/file` | `GET` | The file of a message |
+| `/api/share/{device}/{id}/send` | `POST` | `{ "recipientIds": ["..."], "seen": 0 }` starts a send (`202`). `seen` is the number of deliveries that the page showed |
+| `/api/share/{device}/{id}/discard` | `POST` | Removes a message that was not sent (`204`) |
+
+The `/api/share` routes refuse (`403`) a `Host` that is not this computer, or an `Origin` of another site.
+
+The web UI has no authentication. Compose publishes it only on `127.0.0.1`.
 
 ## ai-extension server (`:3200`)
 
@@ -193,6 +201,21 @@ A draft for one field that the user selected. The server keeps no state.
 
 `{ "threadId": "...", "userMessage": "Fill in", "reply": "..." }` → `204`. Records an exchange the panel
 handled itself in the agent log.
+
+## Bot internal API (`whatsap:3401`): outbox
+
+The web UI calls these routes. Each call needs the header `x-outbox-token` with the value of `OUTBOX_UI_TOKEN`.
+
+| Route | Method | Result |
+|---|---|---|
+| `/api/outbox` | `GET` | Messages, each with `status`: `pending`, `sending`, `sent` or `partly_failed` |
+| `/api/outbox/recipients/{device}` | `GET` | `[{ "id", "name", "isGroup" }]` |
+| `/api/outbox/{device}/{id}/file` | `GET` | The file |
+| `/api/outbox/{device}/{id}/send` | `POST` | `{ "recipientIds", "seen" }` → `202` |
+| `/api/outbox/{device}/{id}/discard` | `POST` | `204` |
+
+Errors are `{ "error": "..." }`: `400` bad body, `401` wrong token, `404` not found, `409` refused (for example, the
+device is not connected), `503` no token or no S3.
 
 ## Bot internal API (`whatsap:3401`): browser side panel
 

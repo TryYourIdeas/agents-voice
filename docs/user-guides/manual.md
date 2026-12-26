@@ -18,12 +18,15 @@ There are two Docker Compose stacks. Run only one stack at a time, because they 
 | Speech | `docker-compose.yml` | Text to speech and cloned voices |
 | WhatsApp | `whatsap-llama-cpp-stt-tts-vision.yml` | The WhatsApp bot, device connection, replays and the Chrome extension |
 
+The web UI has no login. Thus, it opens only on the computer that runs it.
+
 The home page at `http://localhost:3000` shows links to all the pages. A page operates only with the correct stack:
 
 | Page | Speech stack | WhatsApp stack |
 |---|---|---|
 | `/tts` | Yes | No |
 | `/connect` | No | Yes |
+| `/share` | No | Yes |
 | `/logs` | Yes (read only) | Yes |
 | `/models` and `/replay` | No | Yes |
 
@@ -223,6 +226,28 @@ sequenceDiagram
         N->>D: read-only queries
     end
 ```
+
+### 3.5 Send a message to multiple channels
+
+Before you start, set `OUTBOX_UI_TOKEN` in `.env` and the S3 settings in `.env.whatsap-llama`. Refer to
+[Configuration](config.md#send-message-to-multiple-channels).
+
+> **CAUTION:** SEND ONLY TO PERSONS AND GROUPS THAT EXPECT YOUR MESSAGE. WHATSAPP CAN BLOCK AN ACCOUNT THAT SENDS THE SAME MESSAGE TO MANY CHATS.
+
+1. In WhatsApp or in the side panel, tell the bot to queue the message. For example: `@ai queue this video to share`.
+2. Open `http://localhost:3000/share`.
+3. In **Pending messages**, click **Select** on the message.
+4. Select one or more chats. Use **Search chats** to find a chat.
+5. Click **Continue**.
+6. Read the message and the recipients.
+7. Click **Send**. The page shows the result for each recipient.
+8. If a recipient failed, click **Send again to failed**. This button also shows in the lists.
+
+WhatsApp can give no answer to a send. Then the result is **Failed**, but the message can still arrive.
+Look at the chat before you send it again.
+
+To send a file again, click **Send again** in **Shared files**. To remove a message that was not sent, click
+**Discard**, then click **Confirm discard**.
 
 ## 4. WhatsApp bot
 

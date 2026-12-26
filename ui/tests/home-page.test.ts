@@ -11,7 +11,7 @@ describe('home page', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Agents Voice')
     const nav = within(screen.getByRole('navigation', { name: 'Tools' }))
     const links = nav.getAllByRole('link')
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/tts', '/connect', '/models', '/logs'])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/tts', '/share', '/connect', '/models', '/logs'])
   })
 
   it('gives each link an accessible name and description', () => {

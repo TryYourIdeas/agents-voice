@@ -56,7 +56,8 @@ services:
     build: ./ui
     image: agents-voice-ui:latest
     ports:
-      - "${UI_PORT:-3000}:${UI_PORT:-3000}"
+      # Only this computer: the UI has no login, and /share sends WhatsApp messages.
+      - "${UI_BIND_ADDRESS:-127.0.0.1}:${UI_PORT:-3000}:${UI_PORT:-3000}"
     environment:
       NITRO_PORT: "${UI_PORT:-3000}"
       # Maps to runtimeConfig.ttsUrl in nuxt.config.ts (Nuxt 3 NUXT_* override).

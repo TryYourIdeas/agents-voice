@@ -2,7 +2,8 @@
 // Landing page: links to the app's three tools. App-specific (fixed route list).
 const links = [
   { to: '/tts', title: 'Text to speech & transcription', text: 'Type text and hear it spoken, clone voices, or transcribe audio with Whisper or Qwen.' },
-  { to: '/connect', title: 'Connect devices', text: 'Add WhatsApp devices, scan QR codes to pair them, and reconnect disconnected ones.' },
+  { to: '/share', title: 'Send message to multiple channels', text: 'Send the messages and files that an agent queued to the WhatsApp chats and groups that you select.' },
+  { to: '/connect', title:'Connect devices', text: 'Add WhatsApp devices, scan QR codes to pair them, and reconnect disconnected ones.' },
   { to: '/models', title: 'Model configurations', text: 'Configure the reasoning models (name, base URL, API key) that logged turns can be replayed with.' },
   { to: '/logs', title: 'Agent logs', text: 'Review user messages, agent and sub-agent replies and tool results recorded by the bot.' },
 ]

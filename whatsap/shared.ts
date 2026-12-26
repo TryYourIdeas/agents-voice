@@ -19,6 +19,7 @@ import { cancelScheduledTaskTool } from "./tools/cancel-scheduled-task.tool.ts";
 import { getCurrentChatTool } from "./tools/get-current-chat.tool.ts";
 import { getCurrentDatetimeTool } from "./tools/get-current-datetime.tool.ts";
 import { sendAudioTool } from "./tools/send-audio.tool.ts";
+import { queueMessageTool } from "./tools/queue-message.tool.ts";
 
 // Split out of agent.ts so named-agents.ts (which agent.ts's delegation
 // middleware needs) and agent.ts itself can both depend on the model/tools
@@ -64,5 +65,5 @@ const checkDirectoryExistsTool = createCheckDirectoryExistsTool(model);
 const createDirectoryTool = createCreateDirectoryTool(model);
 const executeBashTool = createExecuteBashTool();
 
-export const sharedTools = [readFileTool, writeFileTool, listDirectoryTool, checkDirectoryExistsTool, createDirectoryTool, executeBashTool, downloadFileTool, fetchUrlTool, webSearch, renderDiagramTool, createScheduledTaskTool, listScheduledTasksTool, cancelScheduledTaskTool, getCurrentChatTool, getCurrentDatetimeTool, sendAudioTool];
+export const sharedTools = [readFileTool, writeFileTool, listDirectoryTool, checkDirectoryExistsTool, createDirectoryTool, executeBashTool, downloadFileTool, fetchUrlTool, webSearch, renderDiagramTool, createScheduledTaskTool, listScheduledTasksTool, cancelScheduledTaskTool, getCurrentChatTool, getCurrentDatetimeTool, sendAudioTool, queueMessageTool];
 export const sharedCheckpointer = new MemorySaver();

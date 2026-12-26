@@ -13,6 +13,7 @@ import path from 'path'
 import { callAgent, callNamedAgent, listAvailableAgents, clearSession } from './agent.ts'
 import { sendAgentResponse } from './lib/send-agent-response.ts'
 import { isBotSend } from './lib/own-messages.ts'
+import { getChatNameById } from './lib/chat-list.ts'
 import { quotedMessageText, withQuotedText } from './lib/quoted-text.ts'
 import { ownerOfQuoted, recordMessageOwner, shortIdOf } from './lib/message-owners.ts'
 import { parseConfirmation, getPendingMail, clearPendingMail, pendingKey } from './lib/pending-mail.ts'
@@ -60,26 +61,6 @@ function clearQrPendingTimeout(deviceName: string): void {
 const STT_ALLOWED_CHATS: string[] = process.env.STT_ALLOWED_CHATS
     ? process.env.STT_ALLOWED_CHATS.split(',').map((name) => name.trim()).filter(Boolean)
     : ['@jlabrada71'];
-
-async function getChatNameById(client: any, chatId: string): Promise<string | undefined> {
-    // Not using client.getChatById()/message.getChat() here: for self-chat
-    // messages (fromMe with no reliable `.to`), whatsapp-web.js's internal
-    // _getChatId() can resolve to an invalid id and throw deep inside its
-    // page-injected code (same class of fragile internal-Store failure as
-    // the getChats() bug worked around in "list channels" below). chatId
-    // is always reliably populated here, so read the name directly off the
-    // chat store instead.
-    return client.pupPage!.evaluate((id: string) => {
-        // @ts-ignore - window.require is whatsapp-web.js's own webpack module
-        // loader, injected into the page, not typed. whatsapp-web.js@1.34.7
-        // dropped the global window.Store shim these bypasses used to rely
-        // on — window.require('WAWebCollections')/('WAWebWidFactory') is
-        // the modern equivalent, matching how the library's own built-in
-        // methods (e.g. GroupChat.js, Contact.js) access the same data.
-        const chat = window.require('WAWebCollections').Chat.get(window.require('WAWebWidFactory').createWid(id));
-        return chat ? (chat.formattedTitle || chat.name) : undefined;
-    }, chatId);
-}
 
 // Per-device raw-event log (was a single shared logs.txt before devices
 // existed) — same append-only JSON-dump behavior, just scoped under this

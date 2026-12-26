@@ -13,6 +13,8 @@ servers:
 tags:
   - name: text-to-speech
     description: Qwen3-TTS synthesis and voice cloning (port 3300).
+  - name: ui
+    description: Web UI routes of the outbox (port 3000, this computer only).
 
 paths:
   /text-to-speech/health:
@@ -186,6 +188,133 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+
+  /ui/api/share:
+    servers:
+      - url: http://localhost:3000
+    get:
+      tags: [ui]
+      summary: List the queued messages
+      operationId: listOutbox
+      responses:
+        "200":
+          description: Messages with their status.
+        "403":
+          description: Request of another computer or site.
+
+  /ui/api/share/recipients/{device}:
+    servers:
+      - url: http://localhost:3000
+    get:
+      tags: [ui]
+      summary: List the chats of a device
+      operationId: listRecipients
+      parameters:
+        - name: device
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Chats.
+        "409":
+          description: Device not connected.
+        "403":
+          description: Request of another computer or site.
+
+  /ui/api/share/{device}/{id}/file:
+    servers:
+      - url: http://localhost:3000
+    get:
+      tags: [ui]
+      summary: Get the file of a message
+      operationId: getOutboxFile
+      parameters:
+        - name: device
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The file.
+        "404":
+          description: No such message or file.
+        "403":
+          description: Request of another computer or site.
+
+  /ui/api/share/{device}/{id}/send:
+    servers:
+      - url: http://localhost:3000
+    post:
+      tags: [ui]
+      summary: Send a message
+      operationId: sendOutboxMessage
+      parameters:
+        - name: device
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipientIds, seen]
+              properties:
+                seen:
+                  type: integer
+                  description: Number of deliveries that the page showed. A different number is refused.
+                recipientIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "202":
+          description: The send started.
+        "409":
+          description: Refused.
+        "403":
+          description: Request of another computer or site.
+
+  /ui/api/share/{device}/{id}/discard:
+    servers:
+      - url: http://localhost:3000
+    post:
+      tags: [ui]
+      summary: Discard a message that was not sent
+      operationId: discardOutboxMessage
+      parameters:
+        - name: device
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed.
+        "409":
+          description: Refused.
+        "403":
+          description: Request of another computer or site.
 
 components:
   schemas:

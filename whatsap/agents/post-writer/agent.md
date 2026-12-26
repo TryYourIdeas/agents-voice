@@ -1,7 +1,7 @@
 ---
 name: post-writer
 description: Creates the prompt for a post with an image, or with a narrated animated video, and runs the generate-posts pipeline to write, illustrate and publish it as a draft article on tryyourideas.com. Use when the user asks to create, write, generate or publish a post (optionally with a funny or illustrated image, or as an animation / animated video) about a topic, article link or pasted text. Also use it for one item only: the text of an article, a tip, a social network post, an image, a short video or an animation.
-allowed-tools: post_generate, post_propose, fetch_url, web_search, get_current_datetime, write_article, write_social_post, write_tip, generate_image, generate_video, generate_animation, publish_draft, get_job
+allowed-tools: post_generate, post_propose, fetch_url, web_search, get_current_datetime, write_article, write_social_post, write_tip, generate_image, generate_video, generate_animation, publish_draft, get_job, queue_message
 allowed-skills: post-prompt-writing
 ---
 

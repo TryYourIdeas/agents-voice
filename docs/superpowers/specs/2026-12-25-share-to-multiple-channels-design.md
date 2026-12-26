@@ -86,4 +86,6 @@ the page, one Playwright script for the four steps. A real send is checked by ha
 ## Risks
 - The web UI has no login. Any user or program on this computer can send the pending messages.
 - `execute_bash` has no sandbox, so the token is not a full protection against the agent.
+- Another container of the Compose network, thus also `execute_bash`, can call the web UI with a false `Host`.
+  The web UI then adds the token. This needs no secret. Only a login closes it.
 - WhatsApp can flag an account that sends the same message to many chats.
