@@ -424,7 +424,7 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style>
+<style scoped>
 .page {
   min-height: 100%;
   display: grid;

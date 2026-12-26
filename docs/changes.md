@@ -1,5 +1,9 @@
 # Changes
 
+## 2026-12-25 — Chat names on `/share`
+
+- Chat names showed as a column of letters after a visit to `/tts`. The styles of `/tts` now apply only to that page.
+
 ## 2026-12-25 — Share files that the post pipeline made
 
 - `queue_message` now accepts an output link of `generate-posts`. Before, the bot could not read these files.
