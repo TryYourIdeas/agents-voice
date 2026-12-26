@@ -44,8 +44,8 @@ with its metadata. Commands: `queue`, `send(recipients)`, `discard`. Events: `Me
 
 ### Agent tool `queue_message`
 - Input: `text` (optional), `file` (optional). At least one is necessary.
-- `file` is a path in the folder of the device (`/local/...` or `/s3/...`), or a file link from the generation MCP
-  server. Other links are refused. To queue a file from the web, the agent downloads it first.
+- `file` is a path in the folder of the device (`/local/...` or `/s3/...`), a file link from the generation MCP
+  server, or an output link of `generate-posts` (added 2026-12-25). Other links are refused. To queue a file from the web, the agent downloads it first.
 - Maximum file size: 64 MB.
 - Text that starts with `@ai` or `!ping` is refused: the bot would read its own message as a request.
 - Offered to the default agent, to `post-writer`, and to the side panel profile.

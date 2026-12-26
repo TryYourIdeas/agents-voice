@@ -1,5 +1,5 @@
-// Where a queued file comes from (a file of the device, or a file of a generation job), and where the request came
-// from. This is the only door into the outbox for agent input.
+// Where a queued file comes from (a file of the device, a file of a generation job, or an output of generate-posts),
+// and where the request came from. This is the only door into the outbox for agent input.
 
 import path from "node:path";
 import { storageFromEnv } from "@jlabrada/storage";
@@ -22,7 +22,7 @@ export async function loadSource(
     env: NodeJS.ProcessEnv = process.env,
     fetcher: typeof fetch = fetch,
 ): Promise<{ name: string; data: Uint8Array }> {
-    if (/^https?:\/\//i.test(file)) return loadJobFile(new URL(file), env, fetcher);
+    if (/^https?:\/\//i.test(file)) return loadLink(new URL(file), env, fetcher);
 
     const { storage, path: target } = deviceStorage(config, file);
     if (/^(\/s3\/)?session(\/|$)/i.test(target)) throw new OutboxRefusal("Files of the WhatsApp session cannot be shared.");
@@ -32,13 +32,20 @@ export async function loadSource(
     return { name: path.posix.basename(target), data: await storage.load(target) };
 }
 
-async function loadJobFile(url: URL, env: NodeJS.ProcessEnv, fetcher: typeof fetch) {
-    const server = env.GENERATION_MCP_URL && new URL(env.GENERATION_MCP_URL).origin;
-    if (url.origin !== server || !url.pathname.startsWith("/files/")) {
-        throw new OutboxRefusal("Only file links of the generation server can be queued. Download other files first.");
+/** The only links that are read, each with the token of its server. */
+const LINK_SOURCES = [
+    { url: "GENERATION_MCP_URL", path: "/files/", token: "GENERATION_MCP_TOKEN" },
+    { url: "GENERATE_POSTS_URL", path: "/api/v1/outputs/", token: "GENERATE_POSTS_API_TOKEN" },
+];
+
+async function loadLink(url: URL, env: NodeJS.ProcessEnv, fetcher: typeof fetch) {
+    // `url` is normalized: a `..` cannot leave the allowed path.
+    const source = LINK_SOURCES.find((s) => env[s.url] && url.origin === new URL(env[s.url]!).origin && url.pathname.startsWith(s.path));
+    if (!source) {
+        throw new OutboxRefusal("Only file links of the generation server or of generate-posts can be queued. Download other files first.");
     }
-    const response = await fetcher(url, { headers: { Authorization: `Bearer ${env.GENERATION_MCP_TOKEN ?? ""}` }, redirect: "error" });
-    if (!response.ok) throw new OutboxRefusal(`The generation server answered ${response.status} for that file.`);
+    const response = await fetcher(url, { headers: { Authorization: `Bearer ${env[source.token] ?? ""}` }, redirect: "error" });
+    if (!response.ok) throw new OutboxRefusal(`The server answered ${response.status} for that file.`);
     if (Number(response.headers.get("content-length")) > MAX_FILE_BYTES) throw tooLarge();
     return { name: decodeURIComponent(path.posix.basename(url.pathname)), data: new Uint8Array(await response.arrayBuffer()) };
 }

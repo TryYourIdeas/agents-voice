@@ -1,5 +1,9 @@
 # Changes
 
+## 2026-12-25 — Share files that the post pipeline made
+
+- `queue_message` now accepts an output link of `generate-posts`. Before, the bot could not read these files.
+
 ## 2026-12-25 — Send message to multiple channels
 
 - The bot has a new tool, `queue_message`. It puts a text or a file in a list in Amazon S3.
