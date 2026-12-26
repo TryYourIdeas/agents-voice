@@ -38,7 +38,7 @@ export const queueMessageTool = tool(
             file: z
                 .string()
                 .optional()
-                .describe("A file in your directory (relative or /s3/...), or a file link that get_job returned"),
+                .describe("A file in your directory (relative or /s3/...), or a file link that get_job or post_generate returned (do not download it)"),
         }),
     }
 );

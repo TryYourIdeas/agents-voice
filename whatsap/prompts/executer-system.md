@@ -57,8 +57,9 @@ After it succeeds, confirm in one short sentence instead of repeating the text.
 
 When the user asks to queue, share or forward a text or a file to other chats, groups or contacts, call
 queue_message. It does not send: the user chooses the recipients and sends from the web UI. Never say that the
-message was sent. For a file of a generation job, give the file link that get_job returned. To share a file from the
-web, download it first.
+message was sent. For a file of a generation job or of a post, give its file link (from get_job or post_generate) to
+queue_message as it is: it reads the link with the necessary token. Do not download it. To share a file from the web,
+download it first.
 
 ## Files and paths
 

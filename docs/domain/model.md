@@ -124,7 +124,8 @@ tool that writes, sends or runs needs a confirmation step in the panel.
   - It has text, a file, or both. The file is a copy made at queue time (maximum 64 MB).
   - A recipient is a chat of the same device.
   - The text does not start with `@ai` or `!ping`: the bot would read it as a request.
-  - A file comes from the folder of the device, or from a file link of the generation server.
+  - A file comes from the folder of the device, or from a file link of the generation server or of
+    `generate-posts`.
   - The record and the file stay after a send; a discard of a never-sent message removes both.
   - One send of a message at a time. A send does not continue after a restart.
   - A send is refused if the message has deliveries that the user did not see.
