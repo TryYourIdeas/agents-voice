@@ -38,6 +38,12 @@ Status: **UNVALIDATED**. Nothing here has been confirmed with the owner of the p
 21. Are the animation's narrative roles and camera rules final once reference calibration is done, or will the order change?
 22. Is the generated-image size (1664×928 vs "1:1 illustration") the same in the pipelines as in `generate-image.js`? The README says 1:1 for pipelines, 1664×928 for the one-off script (`ASSUMED` both true).
 
+### Outbound Sharing (PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md))
+
+- `ASSUMED`: a file of more than 64 MB is refused.
+- `ASSUMED`: recipients are only the chats that the device has, not all contacts.
+- The web UI has no login. The owner accepted this with the web UI published only on `127.0.0.1` (2026-12-25).
+
 ## B. Where the code does not yet express the model (candidates for a later `ddd-deeper-insight` pass)
 
 Candidacy per the skill's test: needs ≥ 4 yes including "a domain expert would recognise the name".

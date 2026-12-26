@@ -10,6 +10,10 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **Device connection state** | Live state of a device: `pending` (QR shown), `connected`, `disconnected`. Not persisted. A QR left unscanned too long ends `disconnected`. | `lib/device-status.ts` |
 | **Chat** | A WhatsApp conversation (1:1 or group, JID ending `@g.us`) on a device. Identified by `chatId`. | `bot.ts` |
 | **Channel** | In this project's vocabulary, a chat as listed by `@ai list channels`; **not** a WhatsApp Channel (newsletter). Saved membership lives under `devices/<d>/channels/<name>/`. | `lib/channel-members.ts` |
+| **Pending message** | PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md). A message (text, file or both) that an agent queued and that waits for the user to send or discard it. Not a `PendingDraft` (mail). | planned: `whatsap/lib/` |
+| **Shared file** | PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md). The file of an outbound message, kept with its metadata and deliveries. The user can send it again. | planned |
+| **Recipient** | PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md). A chat (group or user) that the user selects for a pending message. | planned |
+| **Delivery** | PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md). The send of a pending message to one recipient, with its result. | planned |
 | **`@ai` request** | A message starting `@ai`; the remainder is the command or free text. | `bot.ts` |
 | **Voice note** | An audio message from an allow-listed chat; transcribed and sent to the default agent without `@ai`. | `bot.ts` |
 | **Default agent** | The generalist agent. The only agent that can delegate. | `agent.ts` |

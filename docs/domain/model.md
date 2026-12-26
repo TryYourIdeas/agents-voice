@@ -116,6 +116,19 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 - `PLANNED (spec: 2026-12-22-file-storage-design.md)` Only one runner processes a prompt queue at a time. The **run lock** expires 10 minutes after its last update.
 - `PLANNED (spec: 2026-12-22-file-storage-design.md)` A runner that loses its run lock does not publish.
 
+## 4c. Outbound Sharing — PLANNED (spec: 2026-12-25-share-to-multiple-channels-design.md)
+
+**Aggregate: `OutboundMessage`** (a *pending message* while it waits) (identity: `(DeviceName, id)`; kept in `OUTBOX_DIR`, default `/s3/outbox`)
+- Invariants
+  - **The agent can only queue; only the user sends, from the web UI.**
+  - It has text, a file, or both. The file is a copy made at queue time (maximum 64 MB).
+  - A recipient is a chat of the same device.
+  - The record and the file stay after a send; a discard of a never-sent message removes both.
+  - One send of a message at a time. A send does not continue after a restart.
+- States: pending → sending → sent, or partly failed (the user can send again, to failed or other recipients).
+- Commands: `queue`, `send(recipients)`, `discard`. Events: `MessageQueued`, `DeliveryCompleted`, `DeliveryFailed`,
+  `MessageDiscarded`.
+
 ## 5. Memory & Compaction
 
 **Aggregates:** `UserFacts` (per device) and `ConversationNotes` (per device + agent + chat). Append-only Markdown.
