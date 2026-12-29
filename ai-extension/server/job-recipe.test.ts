@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { compactJobHtml, parseJobPostings, recipeProblem, recipeSchema } from "./job-recipe.ts";
+
+const recipe = { item: "li", title: "h3", link: "a", idParams: [], publishDate: "time", salaryRange: ".pay", jobType: ".place" };
+
+describe("parseJobPostings", () => {
+    it("reads the values and skips entries with no title or usable link", () => {
+        const html = `<ul>
+          <li><h3> Senior
+             Dev </h3><a href="/j/1">see</a><time datetime="2026-12-28">yesterday</time><span class="pay">R$ 10k–12k</span><span class="place">Remoto</span></li>
+          <li><h3></h3><a href="/j/2">x</a></li>
+          <li><h3>Bad</h3><a href="javascript:void(0)">x</a></li>
+          <li><h3>Mail</h3><a href="mailto:a@b.example">x</a></li>
+          <li><h3>No link</h3></li></ul>`;
+        expect(parseJobPostings(html, recipe, "https://a.example/list")).toEqual([
+            {
+                identity: "https://a.example/j/1",
+                title: "Senior Dev",
+                url: "https://a.example/j/1",
+                publishDate: "2026-12-28",
+                salaryRange: "R$ 10k–12k",
+                jobType: "remote",
+            },
+        ]);
+    });
+
+    it("leaves out the values a job does not have, and keeps the text of a date", () => {
+        const html = `<ul><li><h3>Dev</h3><a href="/j/1">see</a></li><li><h3>Ops</h3><a href="/j/2">see</a><time>2 days ago</time></li></ul>`;
+        const [dev, ops] = parseJobPostings(html, recipe, "https://a.example/");
+        expect(Object.keys(dev).sort()).toEqual(["identity", "title", "url"]);
+        expect(ops.publishDate).toBe("2 days ago");
+    });
+
+    it("uses the item when it is the link", () => {
+        const got = parseJobPostings(`<a class="job" href="/j/3"><b>Ops</b></a>`, { item: "a.job", title: "b", link: "a", idParams: [] }, "https://a.example/");
+        expect(got.map((p) => p.url)).toEqual(["https://a.example/j/3"]);
+    });
+
+    it("finds nothing with a selector that is not valid", () => {
+        expect(parseJobPostings("<ul><li></li></ul>", { ...recipe, item: "li[" }, "https://a.example/")).toEqual([]);
+    });
+});
+
+describe("recipeSchema", () => {
+    it("takes null for a value the page does not show", () => {
+        const parsed = recipeSchema.parse({ item: "li", title: "h3", link: "a", salaryRange: null, jobType: "" });
+        expect(parsed).toEqual({ item: "li", title: "h3", link: "a", idParams: [] });
+    });
+});
+
+describe("recipeProblem", () => {
+    it("names what is wrong with a recipe", () => {
+        const posting = { identity: "https://a.example/j", title: "t", url: "https://a.example/j" };
+        expect(recipeProblem([])).toMatch(/no job/i);
+        expect(recipeProblem([posting, posting])).toMatch(/same identity/i);
+        expect(recipeProblem([posting])).toBeUndefined();
+    });
+});
+
+describe("compactJobHtml", () => {
+    it("keeps the structure the model needs and drops the rest", () => {
+        const html = `<html><head><title>t</title></head><body><nav>menu</nav><!-- note --><script>x()</script><style>a{}</style>
+          <div class="c" id="i" data-testid="d" style="x" onclick="y()"><a href="/j">Dev</a><time datetime="2026-01-01">d</time></div><footer>f</footer></body></html>`;
+        const compact = compactJobHtml(html, 10_000);
+        for (const kept of ['class="c"', 'id="i"', 'data-testid="d"', 'href="/j"', 'datetime="2026-01-01"']) expect(compact).toContain(kept);
+        for (const gone of ["menu", "note", "x()", "a{}", "onclick", "style=", "<footer"]) expect(compact).not.toContain(gone);
+        expect(compactJobHtml(html, 20)).toHaveLength(20);
+    });
+});
