@@ -3,14 +3,10 @@
 import whatsapp from "whatsapp-web.js";
 import { OutboxRefusal, type Delivery, type OutboundMessage, type Outbox } from "./outbox.ts";
 import { listRecipients, type Recipient } from "./chat-list.ts";
-import { beginBotSend } from "./own-messages.ts";
+import { sendConfirmed, Unconfirmed } from "./confirmed-send.ts";
 
 const { MessageMedia } = whatsapp;
 const DEFAULT_INTERVAL_MS = 3000;
-const DEFAULT_SEND_TIMEOUT_MS = 120_000;
-
-/** WhatsApp did not confirm a send. Never tried again by itself: the message can still arrive. */
-class Unconfirmed extends Error {}
 
 export function createDelivery({
     outbox,
@@ -18,7 +14,7 @@ export function createDelivery({
     recipientsOf = listRecipients,
     pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
     intervalMs = DEFAULT_INTERVAL_MS,
-    sendTimeoutMs = DEFAULT_SEND_TIMEOUT_MS,
+    sendTimeoutMs,
 }: {
     outbox: Outbox;
     /** The client of a connected device. */
@@ -30,26 +26,8 @@ export function createDelivery({
 }) {
     const sending = new Set<string>();
 
-    async function sendTo(client: any, chatId: string, content: unknown, options?: object): Promise<void> {
-        // Registered so that bot.ts does not read its own message as input.
-        const done = beginBotSend(chatId);
-        let sent: unknown;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        try {
-            sent = await Promise.race([
-                // Without waitUntilMsgSent it returns when the message is only in the local chat.
-                client.sendMessage(chatId, content, { ...options, waitUntilMsgSent: true }),
-                new Promise((_, reject) => {
-                    timer = setTimeout(() => reject(new Unconfirmed("No answer from WhatsApp: the message can arrive or not.")), sendTimeoutMs);
-                }),
-            ]);
-        } finally {
-            clearTimeout(timer);
-            done(sent);
-        }
-        // whatsapp-web.js returns nothing, with no error, when it does not find the chat.
-        if (!sent) throw new Unconfirmed("WhatsApp did not take the message.");
-    }
+    const sendTo = (client: any, chatId: string, content: unknown, options?: object) =>
+        sendConfirmed(client, chatId, content, options, sendTimeoutMs);
 
     async function deliver(client: any, message: OutboundMessage, data: Uint8Array | undefined, chatId: string) {
         const { file, text } = message;

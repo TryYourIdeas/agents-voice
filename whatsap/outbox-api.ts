@@ -7,9 +7,9 @@
 //   POST /api/outbox/:device/:id/send      {recipientIds, seen} -> 202
 //   POST /api/outbox/:device/:id/discard   -> 204
 
-import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { NotConfigured } from "@jlabrada/storage";
+import { apiError, sameToken, type ApiResponse } from "./lib/api-token.ts";
 import { OutboxRefusal, statusOf, type Outbox } from "./lib/outbox.ts";
 import { createDelivery, type OutboxDelivery } from "./lib/outbox-delivery.ts";
 import { outboxFromEnv } from "./lib/outbox-source.ts";
@@ -17,22 +17,8 @@ import { listRecipients } from "./lib/chat-list.ts";
 import { getDeviceStatus } from "./lib/device-status.ts";
 import { tryGetWhatsAppClient } from "./lib/whatsapp-client.ts";
 
-export interface ApiResponse {
-    status: number;
-    headers?: Record<string, string>;
-    /** Bytes are sent as they are; anything else as JSON. */
-    body?: unknown;
-}
-
 const sendSchema = z.object({ recipientIds: z.array(z.string()), seen: z.number().int().nonnegative() });
-const error = (status: number, message: string): ApiResponse => ({ status, body: { error: message } });
-const notFound = () => error(404, "Not found.");
-
-function sameToken(given: string | undefined, expected: string): boolean {
-    const a = Buffer.from(given ?? "");
-    const b = Buffer.from(expected);
-    return a.length === b.length && timingSafeEqual(a, b);
-}
+const notFound = () => apiError(404, "Not found.");
 
 export function createOutboxApi({ outbox, delivery, clientOf, recipientsOf = listRecipients, token }: {
     outbox: Outbox;
@@ -53,7 +39,7 @@ export function createOutboxApi({ outbox, delivery, clientOf, recipientsOf = lis
         const recipients = pathname.match(/^\/api\/outbox\/recipients\/([^/]+)$/);
         if (method === "GET" && recipients) {
             const client = clientOf(recipients[1]);
-            if (!client) return error(409, `The device '${recipients[1]}' is not connected.`);
+            if (!client) return apiError(409, `The device '${recipients[1]}' is not connected.`);
             return { status: 200, body: await recipientsOf(client) };
         }
 
@@ -76,7 +62,7 @@ export function createOutboxApi({ outbox, delivery, clientOf, recipientsOf = lis
             };
         }
         if (action === "discard") {
-            if (delivery.isSending(device, id)) return error(409, "This message is being sent.");
+            if (delivery.isSending(device, id)) return apiError(409, "This message is being sent.");
             await outbox.discard(device, id);
             return { status: 204 };
         }
@@ -84,22 +70,22 @@ export function createOutboxApi({ outbox, delivery, clientOf, recipientsOf = lis
         try {
             parsed = sendSchema.parse(JSON.parse(rawBody));
         } catch {
-            return error(400, "Give recipientIds, a list of chat ids, and seen, a number.");
+            return apiError(400, "Give recipientIds, a list of chat ids, and seen, a number.");
         }
         await delivery.send(device, id, parsed.recipientIds, parsed.seen);
         return { status: 202, body: {} };
     }
 
     return async (method: string, pathname: string, givenToken: string | undefined, rawBody: string): Promise<ApiResponse> => {
-        if (!token) return error(503, "OUTBOX_UI_TOKEN is not set.");
-        if (!sameToken(givenToken, token)) return error(401, "Wrong token.");
+        if (!token) return apiError(503, "OUTBOX_UI_TOKEN is not set.");
+        if (!sameToken(givenToken, token)) return apiError(401, "Wrong token.");
         try {
             return await route(method, pathname, rawBody);
         } catch (err) {
-            if (err instanceof OutboxRefusal) return error(409, err.message);
-            if (err instanceof NotConfigured) return error(503, err.message);
+            if (err instanceof OutboxRefusal) return apiError(409, err.message);
+            if (err instanceof NotConfigured) return apiError(503, err.message);
             console.error("[outbox] request failed:", err);
-            return error(500, "The request failed.");
+            return apiError(500, "The request failed.");
         }
     };
 }
