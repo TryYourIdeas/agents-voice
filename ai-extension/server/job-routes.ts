@@ -9,8 +9,9 @@ import { isDue } from "./job-watch.ts";
 
 const DAY_MS = 86_400_000;
 
-const watchSchema = z.object({ url: z.url({ protocol: /^https?$/ }), title: z.string(), html: z.string().min(1) });
-const checkSchema = z.union([z.object({ html: z.string() }), z.object({ error: z.string() })]);
+const webUrl = z.url({ protocol: /^https?$/ });
+const watchSchema = z.object({ url: webUrl, title: z.string(), html: z.string().min(1), baseUrl: webUrl.optional() });
+const checkSchema = z.union([z.object({ html: z.string(), baseUrl: webUrl.optional() }), z.object({ error: z.string() })]);
 
 export interface JobRoutesConfig {
     store: JobStore;
@@ -33,6 +34,8 @@ export function mountJobRoutes(app: Express, { store, announcer, ask, maxHtmlCha
                 url: watch.url,
                 title: watch.title,
                 itemSelector: watch.recipe.item,
+                titleSelector: watch.recipe.title,
+                linkSelector: watch.recipe.link,
                 due: isDue(watch, now, intervalMs),
                 failures: watch.failures,
             })),
@@ -77,7 +80,13 @@ export function mountJobRoutes(app: Express, { store, announcer, ask, maxHtmlCha
             return;
         }
         // Answered before the announcements end: Chrome stops a service worker whose fetch waits too long.
-        const { found, added } = await checker.check(id, parsed.data);
-        res.json({ found, added });
+        try {
+            const { found, added } = await checker.check(id, parsed.data);
+            res.json({ found, added });
+        } catch (error) {
+            // Express 4 does not catch a rejection: it would stop the server, chat included.
+            console.error(`[ai-extension] check of watch ${id} broke:`, error);
+            res.status(500).json({ error: "Could not record the check" });
+        }
     });
 }

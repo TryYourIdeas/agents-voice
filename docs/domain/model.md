@@ -145,7 +145,9 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 - Invariants
   - A parsing recipe is data. No code from a model or a page runs.
   - A recipe is kept only if it finds one or more jobs and each job has a different identity.
-  - The identity of a job posting is its URL with only the query parameters that the recipe names.
+  - The identity of a job posting is its URL with only the query parameters that the recipe names. If it has none
+    of them, all parameters stay but the known tracking ones.
+  - A check where two different jobs get one identity failed: it records and announces nothing.
   - Publish date, salary range and job type are optional. Job type is `remote`, `on-site`, `mixed` or empty; code sets it.
   - A change of an optional value does not make a job posting new.
   - The first check, and the first check after a new recipe, is the baseline: it announces nothing.

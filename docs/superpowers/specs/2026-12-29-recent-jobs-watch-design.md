@@ -94,7 +94,8 @@ Recipe:
 - The e-mail and the Jobs message show the values that a job has.
 - Selectors must be standard CSS, because the browser also uses `item`.
 - `idParams` lists the query parameters that identify a job. The identity of a job is the address without all
-  other parameters. This stops a second announcement when a site changes its tracking parameters.
+  other parameters. This stops a second announcement when a site changes its tracking parameters. If the address
+  has none of the listed parameters, all parameters stay but the known tracking ones.
 - The server applies a new recipe before it keeps it. It refuses a recipe that finds no job, or that gives two
   jobs the same identity. The model gets one second try. Then the panel shows the reason.
 

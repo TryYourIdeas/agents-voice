@@ -88,14 +88,14 @@ export async function scanPickedField(tabId: number): Promise<TabForm> {
 }
 
 /** The job list on the active tab, for a new job watch. */
-export async function grabJobPage(): Promise<{ url: string; title: string; html: string }> {
+export async function grabJobPage(): Promise<{ url: string; title: string; html: string; baseUrl?: string }> {
     const tab = await getActiveTab();
     const [{ result }] = await chrome.scripting.executeScript({
         target: { tabId: tab.id! },
         func: captureJobPage,
         args: [MAX_JOB_PAGE_CHARS],
     });
-    return { url: tab.url ?? "", title: tab.title ?? "", html: result ?? "" };
+    return { url: tab.url ?? "", title: tab.title ?? "", html: result?.html ?? "", baseUrl: result?.baseUrl };
 }
 
 export async function activeTabId(): Promise<number> {

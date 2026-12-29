@@ -84,4 +84,27 @@ describe("job check", () => {
         for (let i = 0; i < 5; i++) await run("<ul></ul>");
         expect(announcer.email).toHaveBeenCalledTimes(2);
     });
+
+    it("fails a check where two different jobs get one identity", async () => {
+        const html = `<ul><li><h3>Job A</h3><a href="/j/9">see</a></li><li><h3>Job B</h3><a href="/j/9">see</a></li></ul>`;
+        const result = await checker.check(id, { html });
+        await result.done;
+        expect(result).toMatchObject({ found: 0, added: 0 });
+        expect(store.get(id)!.failures).toBe(1);
+        expect(announcer.post).not.toHaveBeenCalled();
+    });
+
+    it("resolves links against the base address that the page gives", async () => {
+        await (await checker.check(id, { html: `<ul><li><h3>Job 7</h3><a href="7">see</a></li></ul>`, baseUrl: "https://a.example/other/" })).done;
+        expect(posted()).toEqual(["https://a.example/other/7"]);
+    });
+
+    it("posts no more after the user stops the watch", async () => {
+        announcer.post.mockImplementationOnce(async () => {
+            store.remove(id);
+            return "posted";
+        });
+        await run(list(1, 2, 3));
+        expect(announcer.post).toHaveBeenCalledTimes(1);
+    });
 });

@@ -23,10 +23,18 @@ export interface JobPosting {
     jobType?: JobType;
 }
 
-/** The URL of a job without the parameters that do not identify it (a site changes its tracking ones). */
+const TRACKING = /^(utm_.*|trk|tracking_?id|ref|ref_?id|gclid|fbclid|position|page_?num)$/i;
+
+/**
+ * The URL of a job without the parameters that do not identify it (a site changes its tracking ones). When none
+ * of the named ones is there, all but the known tracking ones stay: a job announced again is better than a job
+ * that is never announced.
+ */
 export function jobIdentity(url: string, idParams: string[]): string {
     const { origin, pathname, searchParams, hash } = new URL(url);
-    const kept = new URLSearchParams([...searchParams].filter(([name]) => idParams.includes(name)));
+    const params = [...searchParams];
+    const named = params.filter(([name]) => idParams.includes(name));
+    const kept = new URLSearchParams(named.length ? named : params.filter(([name]) => !TRACKING.test(name)));
     kept.sort();
     const query = kept.size ? `?${kept}` : "";
     return `${origin}${pathname}${query}${/^#[/!]/.test(hash) ? hash : ""}`;

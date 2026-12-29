@@ -69,3 +69,13 @@ describe("compactJobHtml", () => {
         expect(compactJobHtml(html, 20)).toHaveLength(20);
     });
 });
+
+describe("links of a page", () => {
+    const plain = { item: "li", title: "h3", link: "a", idParams: [] };
+    const li = (href: string) => `<ul><li><h3>Dev</h3><a href="${href}">see</a></li></ul>`;
+
+    it("skips a link to a place on the same page", () => {
+        expect(parseJobPostings(li("#"), plain, "https://a.example/list")).toEqual([]);
+        expect(parseJobPostings(li("#/job/7"), plain, "https://a.example/list")).toHaveLength(1);
+    });
+});

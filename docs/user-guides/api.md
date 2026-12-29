@@ -221,10 +221,10 @@ device is not connected), `503` no token or no S3.
 
 | Method and path | Request | Response |
 |---|---|---|
-| `GET /api/jobs/watches` | none | `{watches: [{id, url, title, itemSelector, due, failures}]}` |
-| `POST /api/jobs/watches` | `{url, title, html}` | `{watch: {id, url, title}, jobs}`; 422 `{error}` if no recipe works |
+| `GET /api/jobs/watches` | none | `{watches: [{id, url, title, itemSelector, titleSelector, linkSelector, due, failures}]}` |
+| `POST /api/jobs/watches` | `{url, title, html, baseUrl?}` | `{watch: {id, url, title}, jobs}`; 422 `{error}` if no recipe works |
 | `DELETE /api/jobs/watches/:id` | none | 204 |
-| `POST /api/jobs/watches/:id/check` | `{html}` or `{error}` | `{found, added}`; 404 if there is no such watch |
+| `POST /api/jobs/watches/:id/check` | `{html, baseUrl?}` or `{error}` | `{found, added}`; 404 if there is no such watch |
 
 A job has `title`, `url`, `identity` and, if the list shows them, `publishDate`, `salaryRange` and `jobType`
 (`remote`, `on-site` or `mixed`). The check route answers before the server sends the announcements. The body limit of

@@ -9,6 +9,8 @@ export interface JobPage {
     url: string;
     title: string;
     html: string;
+    /** The address that links of the page are relative to. */
+    baseUrl?: string;
 }
 
 const LEARN = `You are given the HTML of a web page that lists job openings. Give CSS selectors that find the jobs.
@@ -30,7 +32,7 @@ export async function learnRecipe(
     let problem: string | undefined;
     for (let attempt = 1; attempt <= 2; attempt++) {
         const recipe: ParsingRecipe = await askJson(ask, recipeSchema, LEARN, problem ? `${asked}\nYour last recipe was refused: ${problem}` : asked);
-        const postings = parseJobPostings(page.html, recipe, page.url);
+        const postings = parseJobPostings(page.html, recipe, page.baseUrl ?? page.url);
         problem = recipeProblem(postings);
         if (!problem) return { recipe, postings };
         console.warn(`[ai-extension] recipe for ${page.url} refused (attempt ${attempt}): ${problem}`);

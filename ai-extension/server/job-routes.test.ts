@@ -32,7 +32,7 @@ describe("job routes", () => {
 
         const listed = await request(server).get("/api/jobs/watches");
         expect(listed.body.watches).toEqual([
-            { id: made.body.watch.id, url: page.url, title: "A jobs", itemSelector: "li", due: false, failures: 0 },
+            { id: made.body.watch.id, url: page.url, title: "A jobs", itemSelector: "li", titleSelector: "h3", linkSelector: "a", due: false, failures: 0 },
         ]);
         expect(announcer.email).not.toHaveBeenCalled();
     });
@@ -74,5 +74,22 @@ describe("job routes", () => {
         const server = app();
         expect((await request(server).post("/api/jobs/watches").set("Origin", "https://evil.example").send(page)).status).toBe(403);
         expect((await request(server).post("/api/jobs/watches").send({ ...page, url: "file:///etc/passwd" })).status).toBe(400);
+    });
+
+    it("resolves links against the base address at the first reading too", async () => {
+        const res = await request(app())
+            .post("/api/jobs/watches")
+            .send({ ...page, html: `<li><h3>Dev</h3><a href="7">see</a></li>`, baseUrl: "https://a.example/careers/" });
+        expect(res.body.jobs[0].url).toBe("https://a.example/careers/7");
+    });
+
+    it("answers 500, and does not stop the server, when a check breaks", async () => {
+        const server = app();
+        const { body } = await request(server).post("/api/jobs/watches").send(page);
+        store.record = () => {
+            throw new Error("disk full");
+        };
+        const res = await request(server).post(`/api/jobs/watches/${body.watch.id}/check`).send({ html: html(2) });
+        expect(res.status).toBe(500);
     });
 });

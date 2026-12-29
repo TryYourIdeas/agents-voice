@@ -1,6 +1,6 @@
 // One check of a watched page, and the announcement of what is new.
 import type { JobPosting } from "./job-posting.ts";
-import { parseJobPostings } from "./job-recipe.ts";
+import { parseJobPostings, recipeProblem } from "./job-recipe.ts";
 import type { JobStore } from "./job-store.ts";
 import type { JobWatch } from "./job-watch.ts";
 
@@ -52,6 +52,7 @@ export function createJobChecker({
         }
         for (const [index, job] of store.pendingPosts(id, MAX_POSTS_PER_CHECK).entries()) {
             if (index) await pause(POST_PAUSE_MS);
+            if (!store.get(id)) return; // the user stopped the watch
             // An unconfirmed message can still arrive, so it is not sent again. A rejection stops the run.
             await announcer.post(job);
             store.markPosted(id, job.identity, now());
@@ -67,13 +68,15 @@ export function createJobChecker({
 
     return {
         /** The result is recorded when this resolves; `done` ends when the announcements end. */
-        async check(id: number, result: { html: string } | { error: string }) {
+        async check(id: number, result: { html: string; baseUrl?: string } | { error: string }) {
             const watch = store.get(id);
             if (!watch) throw new Error(`There is no job watch ${id}`);
-            const postings = "html" in result ? parseJobPostings(result.html, watch.recipe, watch.url) : [];
-            if (!postings.length) {
+            const postings = "html" in result ? parseJobPostings(result.html, watch.recipe, result.baseUrl ?? watch.url) : [];
+            // Two jobs with one identity would hide every later job, so such a page fails the check too.
+            const problem = recipeProblem(postings);
+            if (problem) {
                 store.failed(id, now());
-                const reason = "error" in result ? result.error : "No job was found on the page.";
+                const reason = "error" in result ? result.error : problem;
                 console.warn(`[ai-extension] check of ${watch.url} failed: ${reason}`);
                 return { found: 0, added: 0, done: enqueue(id, () => warn(id, reason)) };
             }

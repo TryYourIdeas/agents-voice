@@ -21,7 +21,8 @@ export const recipeSchema = z.object({
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 function webUrl(href: string | undefined, pageUrl: string): string | undefined {
-    if (!href) return undefined;
+    // "#" alone is a button, not the address of a job. A hash route ("#/job/7") is one.
+    if (!href || /^#(?![/!])/.test(href)) return undefined;
     try {
         const url = new URL(href, pageUrl);
         return /^https?:$/.test(url.protocol) ? url.href : undefined;
