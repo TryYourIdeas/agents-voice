@@ -36,7 +36,7 @@ The bot calls it over HTTP (refer to [context-map.md](context-map.md)).
 | **Run Observability & Replay** (agent log, model configs, replay sandbox) | Supporting | Business-specific but not differentiating; rules are about isolation of side effects | Plain modules; one real invariant (replay never touches real side effects) |
 | **Browser Channel** (Chrome side panel, form filling) | Supporting | Separate channel with a restricted agent profile | Own app; model only its restricted profile |
 | **Practice Library** (saved stories and pitches per chat) | Supporting | Keep, list, read and delete graded stories and pitches; few, stable rules | Plain modules; pure rules apart from the file adapter |
-| **Job Watch** (`PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md)`) | Supporting | Check job list pages each day and announce new job postings; few rules | Pure rules apart from the store and the HTTP adapters |
+| **Job Watch** | Supporting | Check job list pages each day and announce new job postings; few rules | Pure rules apart from the store and the HTTP adapters |
 | **Voice** (STT, TTS, voice cloning) | Generic | Solved problem wrapped around models | Adapter over the FastAPI services; do not model |
 | **File storage** (local disk, Amazon S3) | Generic | Solved problem | Adapter `lib/storage`; do not model |
 | **LLM serving, WhatsApp Web protocol, Yahoo IMAP/SMTP, Tavily search** | Generic | External | Anti-corruption layer; vocabulary must not leak |

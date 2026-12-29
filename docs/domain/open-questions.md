@@ -72,7 +72,7 @@ Candidacy per the skill's test: needs ≥ 4 yes including "a domain expert would
 | **Post step may write a video brief instead of an article** | `docs/backlog.md` | The writer needs the invariant "`post.md` is always an article", even when the prompt mentions a video | High — a stated business rule not yet enforced |
 | **Events** | None exist; state changes are log lines | Not needed; do not add speculatively | Low |
 
-`PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md)` Assumptions of Job Watch:
+Assumptions of Job Watch:
 - `ASSUMED` The extension server, which has no user accounts, has one set of job watches for one user.
 - `ASSUMED` A request with no `Origin` header can send false jobs. The fixed recipients limit the risk.
 

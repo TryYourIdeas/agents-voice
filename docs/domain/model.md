@@ -89,7 +89,7 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 - Commands: `queue(draft)`, `confirm`, `discard`. Events: `DraftQueued`, `DraftSent`, `DraftDiscarded`,
   `DraftExpired`.
 - Reading mail is headers-only for lists and one message at a time in pages.
-- `PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md)` Exception: a job announcement e-mail is not a `PendingDraft`. It is sent with no `yes`, to the address in the settings, with text that code writes.
+- Exception: a job announcement e-mail is not a `PendingDraft`. It is sent with no `yes`, to the address in the settings, with text that code writes.
 
 ## 4b. Post Proposal (browser channel → generate-posts)
 
@@ -141,8 +141,6 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 
 ## 4d. Job Watch
 
-`PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md)` for this full section.
-
 **Aggregate: `JobWatch`** (identity: page URL; owned by the extension server)
 - Invariants
   - A parsing recipe is data. No code from a model or a page runs.
@@ -159,6 +157,9 @@ tool that writes, sends or runs needs a confirmation step in the panel.
   - The recipients are settings. Page text cannot change them.
 - Commands: `watchPage`, `stopWatch`, `recordCheck`, `announce`. Events: `PageWatched`, `JobPostingsFound`,
   `JobPostingAnnounced`, `RecipeStoppedWorking`.
+- Code: `ai-extension/server/job-learn.ts` (`learnRecipe`), `job-recipe.ts`, `job-posting.ts`, `job-watch.ts` (`isDue`),
+  `job-check.ts` (the check and the announcement), `job-store.ts`, `job-routes.ts`; `extension/src/background/jobChecks.ts`;
+  `whatsap/jobs-api.ts`, `lib/job-announcement.ts`. The events are not objects in the code.
 
 ## 5. Memory & Compaction
 
@@ -214,4 +215,4 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 `DraftDiscarded`, `DraftExpired`, `ConversationCompacted`, `DeviceConnected`, `DeviceDisconnected`,
 `TurnLogged`, `TurnReplayed`.
 
-`PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md)` `PageWatched`, `JobPostingsFound`, `JobPostingAnnounced`, `RecipeStoppedWorking`.
+`PageWatched`, `JobPostingsFound`, `JobPostingAnnounced`, `RecipeStoppedWorking`.

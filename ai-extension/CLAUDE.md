@@ -15,6 +15,12 @@ Two independent sub-projects:
 
 Design spec: `docs/superpowers/specs/2026-09-19-ai-extension-design.md`.
 
+## Job watches
+
+The service worker (`extension/src/background/jobChecks.ts`) checks the watched job pages with `chrome.alarms`. The
+server and the bot do the rest: see `docs/domain/model.md`, section 4d. The test `e2e/recent-jobs.spec.ts` starts its
+own server with a false model and bot; its port must be free (`AI_EXTENSION_PORT` for the build and the test).
+
 ## Version of the extension
 
 `npm run build` in `extension/` sets the version (`<major>.<minor>.<fix>`). Do not change it by hand.

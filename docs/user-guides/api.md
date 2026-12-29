@@ -217,6 +217,31 @@ The web UI calls these routes. Each call needs the header `x-outbox-token` with 
 Errors are `{ "error": "..." }`: `400` bad body, `401` wrong token, `404` not found, `409` refused (for example, the
 device is not connected), `503` no token or no S3.
 
+### Job watches
+
+| Method and path | Request | Response |
+|---|---|---|
+| `GET /api/jobs/watches` | none | `{watches: [{id, url, title, itemSelector, due, failures}]}` |
+| `POST /api/jobs/watches` | `{url, title, html}` | `{watch: {id, url, title}, jobs}`; 422 `{error}` if no recipe works |
+| `DELETE /api/jobs/watches/:id` | none | 204 |
+| `POST /api/jobs/watches/:id/check` | `{html}` or `{error}` | `{found, added}`; 404 if there is no such watch |
+
+A job has `title`, `url`, `identity` and, if the list shows them, `publishDate`, `salaryRange` and `jobType`
+(`remote`, `on-site` or `mixed`). The check route answers before the server sends the announcements. The body limit of
+these routes is 5 MB.
+
+## Bot internal API (`whatsap:3401`): job announcements
+
+`ai-extension-server` calls these routes with the header `x-jobs-token`. The recipients come from the settings only.
+
+| Method and path | Request | Response |
+|---|---|---|
+| `POST /api/jobs/email` | `{kind: "new-jobs", page, jobs}` or `{kind: "warning", page, reason}` | `{sent: true}` |
+| `POST /api/jobs/post` | `{job}` | `{result: "posted"}` or `{result: "unconfirmed"}` |
+
+Errors: 400 for a bad body or a link that is not `http` or `https`, 401 for a wrong token, 409 if the device is not
+connected or the chat is not found, 503 if a setting is missing.
+
 ## Bot internal API (`whatsap:3401`): browser side panel
 
 Reachable only inside the Docker network; `ai-extension-server` calls it.

@@ -27,6 +27,9 @@ steps and their text database.
 - `knowledge.ts` — the text database (`KNOWLEDGE_DIR`, `index.md`); all file writes.
 - `forms.ts` — the model steps (identify questions, pick files, answer, name notes). No tools: page HTML is
   untrusted.
+- `job-*.ts` — the job watches ("Get Recent Jobs"): `job-learn.ts` asks the model for a selector recipe,
+  `job-recipe.ts` applies it with cheerio, `job-check.ts` checks a page and asks the bot to announce, `job-store.ts`
+  is SQLite (`JOBS_DB`, `data/`), `job-routes.ts` the routes. A recipe is data: never run code from a model or a page.
 - `model.ts` — the model client. Streamed text blocks are joined with no separator.
 
 ## Security note

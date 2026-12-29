@@ -34,6 +34,11 @@ Frontmatter parsing (`parseFrontmatter`/`parseMetadataField`/`parseMetadataListF
 
 **Outbound Sharing (`lib/outbox*.ts`, `outbox-api.ts`, `tools/queue-message.tool.ts`):** an agent only queues a message (`OUTBOX_DIR`, default `/s3/outbox`, not scoped to a device so the file tools cannot reach it). Only the web UI (`/share`) sends it, through `/api/outbox*` on the internal API with the header `x-outbox-token` (`OUTBOX_UI_TOKEN`). Do not give an agent a way to send from the outbox. `execute_bash` does not get the `OUTBOX_*` variables. See `../docs/domain/model.md` §4c.
 
+**Job announcements (`jobs-api.ts`, `lib/job-announcement.ts`):** `ai-extension-server` asks the bot to e-mail new job
+postings and post them in the Jobs chat (`/api/jobs/*`, header `x-jobs-token`, `JOBS_*` settings). Code writes the text
+and the settings give the recipients; no agent takes part. `execute_bash` does not get the `JOBS_*` variables. See
+`../docs/domain/model.md` §4d.
+
 **`tools/*.tool.ts`:** LangChain `tool()` wrappers with Zod schemas. File and directory tools resolve paths inside the calling device's own directory through `lib/device-storage.ts` (`/s3/...` paths go to S3). `execute-bash.tool.ts` shells out via `child_process.exec` with no sandboxing.
 
 **Standalone/experimental scripts not wired into `index.ts`:**
