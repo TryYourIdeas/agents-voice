@@ -36,6 +36,8 @@ test("side panel: fill a form, confirming and asking", async () => {
         const saved: string[] = [];
         const logged: string[] = [];
         await panel.route("http://localhost:*/**", async (route) => {
+            // The panel reads the job watches when it opens.
+            if (route.request().url().endsWith("/api/jobs/watches")) return route.fulfill({ json: { watches: [] } });
             const body = route.request().postDataJSON();
             if (route.request().url().endsWith("/api/chat/log")) {
                 logged.push(body.userMessage);
