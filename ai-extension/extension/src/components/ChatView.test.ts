@@ -5,6 +5,7 @@ import ChatView from "./ChatView.vue";
 vi.mock("../composables/usePageContext.ts", () => ({
     grabSelection: vi.fn(async () => ({ type: "selection", text: "sel text", url: "https://example.com" })),
     grabPageText: vi.fn(async () => ({ type: "page", text: "page text", url: "https://example.com" })),
+    grabJobPage: vi.fn(() => new Promise(() => {})),
     grabPageHtml: vi.fn(async () => ({ html: "<p>x</p>", url: "https://example.com", title: "T" })),
 }));
 vi.mock("../utils/pageArchive.ts", () => ({
@@ -148,5 +149,14 @@ describe("ChatView", () => {
         await fireEvent.click(screen.getByRole("button", { name: /use selection/i }));
 
         expect(await screen.findByText(/no active tab found/i)).toBeInTheDocument();
+    });
+
+    it("starts a job watch from the button and waits", async () => {
+        const { grabJobPage } = await import("../composables/usePageContext.ts");
+        render(ChatView);
+        await fireEvent.click(screen.getByRole("button", { name: "Get Recent Jobs" }));
+
+        expect(grabJobPage).toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: /reading jobs/i })).toBeDisabled();
     });
 });

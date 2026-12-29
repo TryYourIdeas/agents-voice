@@ -10,12 +10,16 @@ import { useFieldDraft } from "../composables/useFieldDraft.ts";
 import AddToDatabase from "./AddToDatabase.vue";
 import PostProposal from "./PostProposal.vue";
 import { SERVER_URL } from "../utils/serverUrl.ts";
+import JobWatchList from "./JobWatchList.vue";
+import { useRecentJobs } from "../composables/useRecentJobs.ts";
 import { usePostProposal } from "../composables/usePostProposal.ts";
 
 const { messages, sendMessage, pendingContext, isSending } = useChat(SERVER_URL);
 const form = useFormFill(SERVER_URL, messages);
 const post = usePostProposal(SERVER_URL, messages);
 const field = useFieldDraft(SERVER_URL, messages, pendingContext);
+const jobs = useRecentJobs(SERVER_URL, messages);
+onMounted(jobs.refresh);
 
 // While picking, the focus is here in the panel, so the page does not get the Esc.
 function onEscape(event: KeyboardEvent) {
@@ -183,6 +187,8 @@ function clearContext() {
       <button type="button" class="btn btn-secondary" @click="field.cancel">Cancel</button>
     </div>
 
+    <JobWatchList :watches="jobs.watches.value" :busy="jobs.isBusy.value" @stop="jobs.stopWatch" />
+
     <div class="flex flex-wrap gap-2 border-t px-3 pt-3">
       <button type="button" aria-label="Use selection" class="btn btn-secondary" @click="onUseSelection">Use selection</button>
       <button type="button" aria-label="Use page" class="btn btn-secondary" @click="onUsePage">Use page</button>
@@ -214,6 +220,9 @@ function clearContext() {
         :aria-expanded="showAddToDatabase"
         @click="showAddToDatabase = !showAddToDatabase"
       >Add to database</button>
+      <button type="button" class="btn btn-secondary" :disabled="jobs.isBusy.value" @click="jobs.watchPage">
+        {{ jobs.isBusy.value ? "Reading jobs…" : "Get Recent Jobs" }}
+      </button>
     </div>
 
     <AddToDatabase
