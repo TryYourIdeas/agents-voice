@@ -16,7 +16,8 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **Delivery** | The send of a pending message to one recipient, with its result: not sent, sent or failed. | `whatsap/lib/outbox-delivery.ts` |
 | **Job watch** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). A job list page that the system checks each day, with its parsing recipe and the job postings that it saw. | `ai-extension/server` |
 | **Parsing recipe** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). The CSS selectors that find the jobs on one page. It is data, not code. | `ai-extension/server` |
-| **Job posting** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). One job on a watched page: a title and the URL of its details. | `ai-extension/server` |
+| **Job posting** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). One job on a watched page: a title, the URL of its details and, if shown, publish date, salary range and job type. | `ai-extension/server` |
+| **Job type** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). Where the work is done: `remote`, `on-site` or `mixed` (hybrid). Empty if the page does not say. | `ai-extension/server` |
 | **Check** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). One reading of a watched page. The first check is the **baseline**: it announces nothing. | `ai-extension` |
 | **Announcement** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). The e-mail and the chat message about new job postings. Code writes it, not an agent. | `whatsap` |
 | **Jobs chat** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). The chat that gets the announcements: the group *Jobs* of the community *Automations*. | setting `JOBS_CHAT` |

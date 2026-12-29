@@ -12,7 +12,8 @@ reads the page again. The system records each new job, sends an e-mail, and post
 
 - One click starts a job watch for the open page. The panel shows the jobs that it found.
 - The watch keeps the page URL and a parsing recipe. It checks the page one time each day.
-- Each new job is kept with its title and the URL of its details.
+- Each new job is kept with its title and the URL of its details. If the list shows them, it also keeps the
+  publish date, the salary range and the job type (`remote`, `on-site` or `mixed`).
 - Each check with new jobs sends one e-mail. Each new job is one message in the Jobs chat
   (the group **Jobs** of the community **Automations**).
 - The user can see the job watches in the panel and can stop each one.
@@ -21,7 +22,7 @@ reads the page again. The system records each new job, sends an e-mail, and post
 
 - Pages after the first page of a list, and jobs that appear only after a scroll.
 - Lists that open a job with a click but have no link.
-- The text of the job details. Only the title and the URL are kept.
+- The detail page of a job. All values come from the list page.
 - Filters on the jobs, and checks while Chrome is closed.
 
 ## Constraints
@@ -80,9 +81,17 @@ This design uses A in place of the "cheerio script" of the request.
 Recipe:
 
 ```json
-{ "item": "li.job-card", "title": "h3", "link": "a.details", "idParams": ["jk"] }
+{ "item": "li.job-card", "title": "h3", "link": "a.details", "idParams": ["jk"],
+  "publishDate": "time", "salaryRange": ".pay", "jobType": ".workplace" }
 ```
 
+- `publishDate`, `salaryRange` and `jobType` are optional. If a job has no value, the field stays empty.
+- The publish date is the `datetime` attribute, if the element has one. If not, it is the text of the page
+  (for example "2 days ago").
+- The salary range is the text of the page. The system does not change the currency or the period.
+- Code, not the model, changes the job type text into `remote`, `on-site` or `mixed`. It reads English,
+  Portuguese and Spanish words. `mixed` includes "hybrid". If the text is not clear, the field stays empty.
+- The e-mail and the Jobs message show the values that a job has.
 - Selectors must be standard CSS, because the browser also uses `item`.
 - `idParams` lists the query parameters that identify a job. The identity of a job is the address without all
   other parameters. This stops a second announcement when a site changes its tracking parameters.

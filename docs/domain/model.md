@@ -148,6 +148,8 @@ tool that writes, sends or runs needs a confirmation step in the panel.
   - A parsing recipe is data. No code from a model or a page runs.
   - A recipe is kept only if it finds one or more jobs and each job has a different identity.
   - The identity of a job posting is its URL with only the query parameters that the recipe names.
+  - Publish date, salary range and job type are optional. Job type is `remote`, `on-site`, `mixed` or empty; code sets it.
+  - A change of an optional value does not make a job posting new.
   - The first check, and the first check after a new recipe, is the baseline: it announces nothing.
   - A job posting is announced a maximum of one time by e-mail and one time in the Jobs chat, unless the
     connection fails after the send.
