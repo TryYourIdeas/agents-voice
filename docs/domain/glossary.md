@@ -14,6 +14,12 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | **Shared file** | The file of an outbound message, kept with its metadata and deliveries. After a send, the user can send it again. | `whatsap/lib/outbox.ts` (`OutboundFile`), `ui/pages/share.vue` |
 | **Recipient** | A chat (group or user) that the user selects for a pending message. | `whatsap/lib/chat-list.ts` |
 | **Delivery** | The send of a pending message to one recipient, with its result: not sent, sent or failed. | `whatsap/lib/outbox-delivery.ts` |
+| **Job watch** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). A job list page that the system checks each day, with its parsing recipe and the job postings that it saw. | `ai-extension/server` |
+| **Parsing recipe** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). The CSS selectors that find the jobs on one page. It is data, not code. | `ai-extension/server` |
+| **Job posting** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). One job on a watched page: a title and the URL of its details. | `ai-extension/server` |
+| **Check** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). One reading of a watched page. The first check is the **baseline**: it announces nothing. | `ai-extension` |
+| **Announcement** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). The e-mail and the chat message about new job postings. Code writes it, not an agent. | `whatsap` |
+| **Jobs chat** | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). The chat that gets the announcements: the group *Jobs* of the community *Automations*. | setting `JOBS_CHAT` |
 | **`@ai` request** | A message starting `@ai`; the remainder is the command or free text. | `bot.ts` |
 | **Voice note** | An audio message from an allow-listed chat; transcribed and sent to the default agent without `@ai`. | `bot.ts` |
 | **Default agent** | The generalist agent. The only agent that can delegate. | `agent.ts` |
@@ -98,6 +104,7 @@ Status: **UNVALIDATED** (derived from code and docs). Terms are written as the c
 | *Skill* (agent) vs *skill* (generate-posts) vs Claude Code skill | Same file shape, unrelated systems. In generate-posts, the pipeline finds a skill by role or category. |
 | *Proposal* vs *draft* | A post proposal is a prompt awaiting the user's Confirm; a (mail) draft is an e-mail awaiting a `yes`. The pipeline's own *draft article* is the unpublished result on the site. Three different things. |
 | *Field draft* vs *draft* (mail) | A field draft is text for a web form, written on **Fill in**. It is never sent. |
+| *Job posting* vs *generation job* | PLANNED (spec: 2026-12-29-recent-jobs-watch-design.md). A job posting is a job offer on a web page. A generation job is work that `generate-posts` does. |
 | *Draft* vs *sent* | An agent can only produce a draft. Sending is a separate human-authorised act. |
 | *Cancel* a task vs *complete* a task | Both archive the file; the archive records the reason. |
 | *Post* vs *Tip* vs *Social post* | Article for the site; short practical item with only a title; teaser (≤ 500 words) that links to the post. |
