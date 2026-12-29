@@ -15,7 +15,7 @@ export default defineManifest({
     // own instead: `openssl genrsa -out k.pem 2048 && openssl rsa -in k.pem -pubout
     // -outform DER | base64 -w0`.
     key: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAslSv2y80t0nnCZBuRw/sbXZImSQRyHo3n88c+1sI2k88AS7oCngXhvJbl6LRU7u5RQKPUDLKZG4ZVzTkvmgimR7FceXOVzeVo+7FBEc/IQgJFfziWBoRlE27akl52L1NUe99QsrtCqhYMSp/ixg14UpzqzRc3XPTGxQ2oanTPlpIstnGl2SAl8siA1CilgZDIUulz7Zs6629hzFOCsR8R+paUZFRQNdx1Nc+M+npxLnyMhrh+Md9ig6WxwbJVliHRSXyJPY7T7CGEYSqw7XsezCmuzFWMdwuyTKTSIRaYSUVX9S/ecMhfjiwtiY8l1YKlJzXPynb5ymCMiD2SP2/yQIDAQAB",
-    permissions: ["sidePanel", "activeTab", "scripting", "storage"],
+    permissions: ["sidePanel", "activeTab", "scripting", "storage", "alarms"],
     // activeTab alone isn't reliable here: it's a temporary grant tied to a
     // direct user gesture on the toolbar icon, and Chrome doesn't extend
     // that grant to button clicks made later inside the side panel — the

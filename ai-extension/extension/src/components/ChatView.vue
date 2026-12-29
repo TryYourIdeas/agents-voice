@@ -9,9 +9,8 @@ import { useFormFill } from "../composables/useFormFill.ts";
 import { useFieldDraft } from "../composables/useFieldDraft.ts";
 import AddToDatabase from "./AddToDatabase.vue";
 import PostProposal from "./PostProposal.vue";
+import { SERVER_URL } from "../utils/serverUrl.ts";
 import { usePostProposal } from "../composables/usePostProposal.ts";
-
-const SERVER_URL = `http://localhost:${import.meta.env.AI_EXTENSION_PORT || 3200}`;
 
 const { messages, sendMessage, pendingContext, isSending } = useChat(SERVER_URL);
 const form = useFormFill(SERVER_URL, messages);
