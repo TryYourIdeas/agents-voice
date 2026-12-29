@@ -3,9 +3,12 @@ import cors from "cors";
 import { z } from "zod";
 import { formatContext, type PageContext } from "./context.ts";
 import { addToKnowledge, analyzeForm, draftField, draftFieldSchema, fieldSchema, type AskModel, type FieldDraft, type Question } from "./forms.ts";
-import { BotError, callAgent, confirmPost, discardPost, getPostState, logExchange, recordExchange } from "./whatsap.ts";
+import { BotError, callAgent, confirmPost, discardPost, getPostState, jobAnnouncer, logExchange, recordExchange } from "./whatsap.ts";
 import { createKnowledgeBase, type KnowledgeBase } from "./knowledge.ts";
 import { askModel } from "./model.ts";
+import type { Announcer } from "./job-check.ts";
+import { mountJobRoutes } from "./job-routes.ts";
+import { openJobStore, type JobStore } from "./job-store.ts";
 
 const contextSchema = z
     .object({
@@ -61,6 +64,7 @@ export interface AppConfig {
     maxFormHtmlChars?: number;
     knowledge?: KnowledgeBase;
     ask?: AskModel;
+    jobs?: { store: JobStore; announcer: Announcer };
 }
 
 // llama-server returns 503 while it's still loading the model into memory
@@ -83,9 +87,11 @@ export function createApp({
     maxFormHtmlChars = 60000,
     knowledge = createKnowledgeBase(process.env.KNOWLEDGE_DIR || "./knowledge"),
     ask = askModel,
+    jobs = { store: openJobStore(process.env.JOBS_DB || "./data/jobs.db"), announcer: jobAnnouncer },
 }: AppConfig): Express {
     const app = express();
-    // A page's HTML is far bigger than a chat message.
+    // A page's HTML is far bigger than a chat message, and a whole job list bigger still.
+    app.use("/api/jobs", express.json({ limit: "5mb" }));
     app.use(express.json({ limit: "2mb" }));
     const allowedOrigin = `chrome-extension://${extensionId}`;
     app.use(
@@ -229,6 +235,13 @@ export function createApp({
     postRoute("/api/post/state", postStateSchema, ({ threadId }) => getPostState(threadId), "Could not read the post state");
     postRoute("/api/post/confirm", postConfirmSchema, ({ threadId, proposalId, publish }) => confirmPost(threadId, proposalId, publish), "Could not start the post");
     postRoute("/api/post/discard", postDiscardSchema, ({ threadId, proposalId }) => discardPost(threadId, proposalId), "Could not cancel the post");
+
+    mountJobRoutes(app, {
+        ...jobs,
+        ask,
+        maxHtmlChars: maxFormHtmlChars,
+        describeError: (error) => describeAgentError(error, "Could not read the job list"),
+    });
 
     app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
         if (err.message === "Not allowed by CORS") {

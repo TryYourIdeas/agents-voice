@@ -2,6 +2,7 @@
 // The bot also keeps the agent log, so exchanges handled here are sent to it.
 
 import { request } from "node:http";
+import type { Announcer } from "./job-check.ts";
 
 export class BotError extends Error {
     readonly status?: number;
@@ -12,10 +13,10 @@ export class BotError extends Error {
 }
 
 // node:http rather than fetch: fetch gives up after 5 minutes, and a local model can take longer.
-function post(path: string, body: unknown): Promise<any> {
+function post(path: string, body: unknown, headers: Record<string, string> = {}): Promise<any> {
     const url = new URL(path, process.env.WHATSAP_API_URL || "http://localhost:3401");
     return new Promise((resolve, reject) => {
-        const req = request(url, { method: "POST", headers: { "Content-Type": "application/json" } }, (res) => {
+        const req = request(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers } }, (res) => {
             let raw = "";
             res.setEncoding("utf-8");
             res.on("data", (chunk) => (raw += chunk));
@@ -59,6 +60,13 @@ export const getPostState = (threadId: string): Promise<PostState> => post("/api
 export const confirmPost = (threadId: string, proposalId: string, publish?: boolean): Promise<{ run: PostState["run"] }> =>
     post("/api/browser/post/confirm", { threadId, proposalId, publish });
 export const discardPost = (threadId: string, proposalId: string): Promise<void> => post("/api/browser/post/discard", { threadId, proposalId });
+
+// The bot sends the announcements of the job watches; it decides who gets them.
+const jobsToken = () => ({ "x-jobs-token": process.env.JOBS_ANNOUNCE_TOKEN ?? "" });
+export const jobAnnouncer: Announcer = {
+    email: (announcement) => post("/api/jobs/email", announcement, jobsToken()),
+    post: async (job) => (await post("/api/jobs/post", { job }, jobsToken())).result,
+};
 
 /** Writes one exchange to the agent log. A log that cannot be written must not fail what it records. */
 export async function recordExchange(threadId: string | undefined, userMessage: string, reply: string): Promise<void> {

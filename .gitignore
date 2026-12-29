@@ -18,4 +18,5 @@ lfm3-audio
 /whatsap-contacts.txt
 
 # Job watches of the Chrome extension (private)
-/ai-extension/server/data/
+/ai-extension/server/data/*
+!/ai-extension/server/data/.gitkeep

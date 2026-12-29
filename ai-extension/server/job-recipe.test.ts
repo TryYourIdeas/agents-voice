@@ -52,8 +52,10 @@ describe("recipeProblem", () => {
     it("names what is wrong with a recipe", () => {
         const posting = { identity: "https://a.example/j", title: "t", url: "https://a.example/j" };
         expect(recipeProblem([])).toMatch(/no job/i);
-        expect(recipeProblem([posting, posting])).toMatch(/same identity/i);
         expect(recipeProblem([posting])).toBeUndefined();
+        // A promoted entry shows one job two times.
+        expect(recipeProblem([posting, posting])).toBeUndefined();
+        expect(recipeProblem([posting, { ...posting, title: "other" }])).toMatch(/same identity/i);
     });
 });
 

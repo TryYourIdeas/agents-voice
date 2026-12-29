@@ -67,7 +67,9 @@ export function parseJobPostings(html: string, recipe: ParsingRecipe, pageUrl: s
 /** Why a new recipe cannot be kept. */
 export function recipeProblem(postings: JobPosting[]): string | undefined {
     if (!postings.length) return "The recipe found no job with a title and a link.";
-    if (new Set(postings.map((posting) => posting.identity)).size < postings.length) {
+    // One job can be on the page two times (a promoted entry). Two titles with one identity cannot.
+    const titles = new Map(postings.map((posting) => [posting.identity, posting.title]));
+    if (postings.some((posting) => titles.get(posting.identity) !== posting.title)) {
         return "Two jobs have the same identity. Name the query parameters that identify a job in idParams.";
     }
     return undefined;
