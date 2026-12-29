@@ -31,6 +31,10 @@ function webUrl(href: string | undefined, pageUrl: string): string | undefined {
     }
 }
 
+const MONEY = /(?:[$€£]|R\$|\b(?:USD|EUR|BRL))\s?\d|\d\s?(?:€|(?:USD|EUR|BRL)\b)/i;
+const DATE = /\d+\s(?:minute|hour|day|week|month)s?\sago|\b(?:há|hace)\s\d+|^\d{4}-\d{2}-\d{2}$/i;
+const MAX_VALUE_CHARS = 80;
+
 /** The jobs of a page. A job that is on the page two times is given two times. */
 export function parseJobPostings(html: string, recipe: ParsingRecipe, pageUrl: string): JobPosting[] {
     const $ = cheerio.load(html);
@@ -45,8 +49,19 @@ export function parseJobPostings(html: string, recipe: ParsingRecipe, pageUrl: s
                 const url = webUrl(part(recipe.link).attr("href"), pageUrl);
                 if (!title || !url) return [];
 
-                const publishDate = (recipe.publishDate && part(recipe.publishDate).attr("datetime")) || text(recipe.publishDate);
-                const salaryRange = text(recipe.salaryRange);
+                // A small model often mixes up like elements, so money and dates are also found by their text.
+                const inJob = (value: RegExp) =>
+                    item
+                        .find("*")
+                        .toArray()
+                        .filter((child) => !$(child).children().length)
+                        .map((child) => oneLine($(child).text()))
+                        .find((found) => found.length <= MAX_VALUE_CHARS && value.test(found));
+                const dated = recipe.publishDate ? part(recipe.publishDate) : undefined;
+                const publishDate = dated?.attr("datetime") || text(recipe.publishDate) || inJob(DATE);
+                const picked = text(recipe.salaryRange);
+                // Digits alone ("251-500") can be anything, so an amount of money in the job wins over them.
+                const salaryRange = MONEY.test(picked) ? picked : (inJob(MONEY) ?? (/\d/.test(picked) ? picked : ""));
                 const jobType = classifyJobType(text(recipe.jobType));
                 return [
                     {
@@ -76,6 +91,26 @@ export function recipeProblem(postings: JobPosting[]): string | undefined {
     return undefined;
 }
 
+/** A group this big of like entries with links is a list; the model needs only the first ones to see the pattern. */
+const LIST_SIZE = 5;
+const LIST_SAMPLE = 3;
+
+function shortenLists($: cheerio.CheerioAPI): void {
+    $("body, body *").each((_, parent) => {
+        const groups = new Map<string, ReturnType<typeof $>[number][]>();
+        for (const child of $(parent).children().toArray()) {
+            if (!$(child).is("a[href]") && !$(child).find("a[href]").length) continue;
+            const kind = `${child.tagName}.${child.attribs.class ?? ""}`;
+            const group = groups.get(kind);
+            if (group) group.push(child);
+            else groups.set(kind, [child]);
+        }
+        for (const group of groups.values()) {
+            if (group.length >= LIST_SIZE) $(group.slice(LIST_SAMPLE)).remove();
+        }
+    });
+}
+
 const KEPT_ATTRIBUTES = new Set(["class", "id", "href", "datetime", "data-testid"]);
 
 /** The structure of the page, small enough for the model. */
@@ -86,6 +121,7 @@ export function compactJobHtml(html: string, maxChars: number): string {
         .contents()
         .filter((_, node) => node.type === "comment")
         .remove();
+    shortenLists($);
     $("*").each((_, element) => {
         if (!("attribs" in element)) return;
         for (const name of Object.keys(element.attribs)) {

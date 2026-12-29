@@ -92,4 +92,17 @@ describe("job routes", () => {
         const res = await request(server).post(`/api/jobs/watches/${body.watch.id}/check`).send({ html: html(2) });
         expect(res.status).toBe(500);
     });
+
+    it("says that the model server does not answer", async () => {
+        const down = createApp({
+            extensionId: "test-extension-id",
+            maxContextChars: 1000,
+            jobs: { store, announcer },
+            ask: async () => {
+                throw Object.assign(new Error("Connection error."), { name: "Error", cause: { code: "ECONNREFUSED" } });
+            },
+        });
+        const res = await request(down).post("/api/jobs/watches").send(page);
+        expect(res.body.error).toBe("The model server does not answer. Make sure that it runs.");
+    });
 });

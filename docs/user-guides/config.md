@@ -315,6 +315,7 @@ In Docker, put these settings in `.env.whatsap-llama`. The bot and `ai-extension
 | `JOBS_EMAIL_TO` | none (required) | bot | The address for the e-mail about new jobs |
 | `JOBS_DB` | `./data/jobs.db` | server | The SQLite file with the job watches |
 | `JOBS_CHECK_INTERVAL_MS` | `86400000` (one day) | server | The time between two good checks of a page |
+| `JOBS_MODEL_REASONING` | `false` | server | `true` lets a local model reason when it makes a parsing recipe. It is slower and can fail. |
 
 The bot sends the e-mail with `YAHOO_EMAIL` and `YAHOO_APP_PASSWORD`. In Docker, `./ai-extension/server/data` on the
 host is mounted at `/app/data`. The user with id 1000 must be able to write in it.

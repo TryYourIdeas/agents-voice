@@ -79,3 +79,60 @@ describe("links of a page", () => {
         expect(parseJobPostings(li("#/job/7"), plain, "https://a.example/list")).toHaveLength(1);
     });
 });
+
+describe("compactJobHtml with a long list", () => {
+    const card = (n: number) => `<a class="card" href="/j/${n}"><h3>Job ${n}</h3></a>`;
+
+    it("shows the model only the first entries of a list, so that the page fits its context", () => {
+        const html = `<div>${Array.from({ length: 24 }, (_, i) => card(i + 1)).join("")}</div><div class="after">end</div>`;
+        const compact = compactJobHtml(html, 10_000);
+        expect(compact).toContain("Job 3");
+        expect(compact).not.toContain("Job 4");
+        expect(compact).toContain("end");
+    });
+
+    it("keeps a few like parts, and parts with no link", () => {
+        const four = [1, 2, 3, 4].map(card).join("");
+        const sections = Array.from({ length: 6 }, (_, i) => `<section><p>part ${i + 1}</p></section>`).join("");
+        const compact = compactJobHtml(`<div>${four}</div>${sections}`, 10_000);
+        expect(compact).toContain("Job 4");
+        expect(compact).toContain("part 6");
+    });
+});
+
+describe("salary range", () => {
+    it("is left out when it has no number: the selector found something else", () => {
+        const html = `<ul><li><h3>Dev</h3><a href="/j/1">see</a><span class="pay">Dev</span></li></ul>`;
+        const [job] = parseJobPostings(html, { item: "li", title: "h3", link: "a", idParams: [], salaryRange: ".pay" }, "https://a.example/");
+        expect(job).not.toHaveProperty("salaryRange");
+    });
+});
+
+describe("salary and date that the recipe misses", () => {
+    const card = `<ul><li><h3>Dev</h3><a href="/j/1">see</a><span class="chip">251-500</span><div>$30,000 - $45,000</div><div>3 hours ago</div></li></ul>`;
+    const plain = { item: "li", title: "h3", link: "a", idParams: [] };
+    const read = (recipe: object, html = card) => parseJobPostings(html, { ...plain, ...recipe }, "https://a.example/")[0];
+
+    it("takes them from the text of the job when there is no selector or it finds something else", () => {
+        for (const recipe of [{}, { salaryRange: "h3", publishDate: ".none" }]) {
+            expect(read(recipe)).toMatchObject({ salaryRange: "$30,000 - $45,000", publishDate: "3 hours ago" });
+        }
+    });
+
+    it("keeps what a good selector finds", () => {
+        const html = `<ul><li><h3>Dev</h3><a href="/j/1">see</a><b>$500 bonus</b><i class="pay">R$ 12.000</i><em class="d">Yesterday</em></li></ul>`;
+        expect(read({ salaryRange: ".pay", publishDate: ".d" }, html)).toMatchObject({ salaryRange: "R$ 12.000", publishDate: "Yesterday" });
+    });
+
+    it("takes digits with no currency only when the job shows no amount", () => {
+        const job = `<ul><li><h3>Dev</h3><a href="/j/1">see</a><i class="pay">12000 - 15000</i></li></ul>`;
+        expect(read({ salaryRange: ".pay" }, job).salaryRange).toBe("12000 - 15000");
+        expect(read({ salaryRange: ".pay" }, job.replace("</li>", "<b>$90,000</b></li>")).salaryRange).toBe("$90,000");
+    });
+
+    it("finds none in a job that shows none", () => {
+        const job = read({}, `<ul><li><h3>Dev</h3><a href="/j/1">see</a><span>251-500</span></li></ul>`);
+        expect(job).not.toHaveProperty("salaryRange");
+        expect(job).not.toHaveProperty("publishDate");
+    });
+});

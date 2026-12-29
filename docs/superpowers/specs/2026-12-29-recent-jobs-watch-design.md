@@ -86,6 +86,9 @@ Recipe:
 ```
 
 - `publishDate`, `salaryRange` and `jobType` are optional. If a job has no value, the field stays empty.
+- If the selector finds no date or no amount of money, code takes it from a short text in the job (for example
+  "3 hours ago" or "$30,000 - $45,000"). A small local model often selects the wrong element.
+- Of a list, the model sees only the first three entries, so that the page fits its context.
 - The publish date is the `datetime` attribute, if the element has one. If not, it is the text of the page
   (for example "2 days ago").
 - The salary range is the text of the page. The system does not change the currency or the period.

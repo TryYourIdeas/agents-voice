@@ -5,7 +5,7 @@ import { formatContext, type PageContext } from "./context.ts";
 import { addToKnowledge, analyzeForm, draftField, draftFieldSchema, fieldSchema, type AskModel, type FieldDraft, type Question } from "./forms.ts";
 import { BotError, callAgent, confirmPost, discardPost, getPostState, jobAnnouncer, logExchange, recordExchange } from "./whatsap.ts";
 import { createKnowledgeBase, type KnowledgeBase } from "./knowledge.ts";
-import { askModel } from "./model.ts";
+import { askModel, askRecipeModel } from "./model.ts";
 import type { Announcer } from "./job-check.ts";
 import { mountJobRoutes } from "./job-routes.ts";
 import { openJobStore, type JobStore } from "./job-store.ts";
@@ -75,6 +75,11 @@ export interface AppConfig {
 function describeAgentError(error: unknown, fallback = "Agent call failed"): string {
     const status = (error as { status?: number; cause?: { status?: number } })?.status
         ?? (error as { cause?: { status?: number } })?.cause?.status;
+    for (let cause: any = error; cause; cause = cause.cause) {
+        if (cause.code === "ECONNREFUSED" && !(error instanceof BotError)) {
+            return "The model server does not answer. Make sure that it runs.";
+        }
+    }
     if (status === 503) {
         return "The model server is still starting up — wait a few seconds and try again.";
     }
@@ -86,9 +91,10 @@ export function createApp({
     maxContextChars,
     maxFormHtmlChars = 60000,
     knowledge = createKnowledgeBase(process.env.KNOWLEDGE_DIR || "./knowledge"),
-    ask = askModel,
+    ask: givenAsk,
     jobs = { store: openJobStore(process.env.JOBS_DB || "./data/jobs.db"), announcer: jobAnnouncer },
 }: AppConfig): Express {
+    const ask = givenAsk ?? askModel;
     const app = express();
     // A page's HTML is far bigger than a chat message, and a whole job list bigger still.
     app.use("/api/jobs", express.json({ limit: "5mb" }));
@@ -238,7 +244,7 @@ export function createApp({
 
     mountJobRoutes(app, {
         ...jobs,
-        ask,
+        ask: givenAsk ?? askRecipeModel,
         maxHtmlChars: maxFormHtmlChars,
         describeError: (error) => describeAgentError(error, "Could not read the job list"),
     });
