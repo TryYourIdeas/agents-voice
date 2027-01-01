@@ -22,8 +22,8 @@ RUN pnpm install --frozen-lockfile
 COPY ai-extension/server/ .
 
 # Non-root: "node" is the base image's uid 1000, which must be able to write the
-# text database, a bind mount (./knowledge on the host).
-RUN mkdir -p knowledge && chown -R node:node /app
+# text database and the job watches, bind mounts (./knowledge and ./data on the host).
+RUN mkdir -p knowledge data && chown -R node:node /app
 USER node
 
 ENV NODE_ENV=production \

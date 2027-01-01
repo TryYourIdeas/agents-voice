@@ -1,7 +1,7 @@
 import { ChatAnthropic } from "@langchain/anthropic";
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 
-export function createChatModel(): ChatAnthropic {
+export function createChatModel(settings: ReturnType<typeof recipeModelSettings> | object = {}): ChatAnthropic {
     if (!process.env.ANTHROPIC_MODEL) {
         throw new Error("ANTHROPIC_MODEL environment variable is required (e.g. claude-sonnet-5)");
     }
@@ -16,6 +16,7 @@ export function createChatModel(): ChatAnthropic {
         // A high maxTokens makes the Anthropic SDK require streaming (see
         // whatsap/shared.ts); invoke() collects the stream into the same result.
         streaming: true,
+        ...settings,
     });
 }
 
@@ -33,5 +34,28 @@ let model: ChatAnthropic | undefined;
 export async function askModel(system: string, user: string): Promise<string> {
     model ??= createChatModel();
     const reply = await model.invoke([new SystemMessage(system), new HumanMessage(user)]);
+    return extractText(reply.content);
+}
+
+const RECIPE_MAX_TOKENS = 4000;
+
+/**
+ * For the parsing recipe of a job watch. The reply is small, and a local reasoning model can reason about a page
+ * until its context is full, so the reply is capped and the reasoning is off (`JOBS_MODEL_REASONING=true` keeps it).
+ */
+export function recipeModelSettings(env: Record<string, string | undefined>) {
+    // Only a llama.cpp-like server knows this parameter; the Anthropic API refuses unknown ones.
+    const localReasoningOff = env.ANTHROPIC_BASE_URL && env.JOBS_MODEL_REASONING !== "true";
+    return {
+        maxTokens: RECIPE_MAX_TOKENS,
+        ...(localReasoningOff && { invocationKwargs: { chat_template_kwargs: { enable_thinking: false } } }),
+    };
+}
+
+let recipeModel: ChatAnthropic | undefined;
+
+export async function askRecipeModel(system: string, user: string): Promise<string> {
+    recipeModel ??= createChatModel(recipeModelSettings(process.env));
+    const reply = await recipeModel.invoke([new SystemMessage(system), new HumanMessage(user)]);
     return extractText(reply.content);
 }

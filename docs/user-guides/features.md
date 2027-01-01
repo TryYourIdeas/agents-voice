@@ -51,6 +51,9 @@ keys.
 
 ## ai-extension
 
+- **Get Recent Jobs**: watches a job list page, checks it each day, and announces new jobs by e-mail and in the Jobs
+  chat. Refer to the [manual](./manual.md#57-get-recent-jobs).
+
 A Chrome side-panel extension for chatting with an AI agent about the page you're browsing:
 
 - **Use selection** — attaches the currently selected text on the page as context.

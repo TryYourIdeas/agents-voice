@@ -554,3 +554,31 @@ This function does not operate on forms in iframes, or on password fields, file 
 Open `http://localhost:3000/logs` and select `ai-extension` in the **Agent** filter. The log has your chat
 messages, form answers and database entries. It includes the page text that you attached. **Save as Markdown**
 does not make a log entry.
+
+### 5.7 Get recent jobs
+
+The extension can check a job list page each day and tell you about new jobs. Before the first use, set the
+[`JOBS_*` settings](./config.md#job-watches-get-recent-jobs).
+
+1. Open the page that shows the list of jobs.
+2. In the side panel, click **Get Recent Jobs**.
+
+The panel shows the jobs that it found. These jobs are the baseline: the system does not announce them. Make sure that
+the list in the panel agrees with the list on the page.
+
+Each day, the extension opens the page in a tab that is not active, reads it and closes the tab. For new jobs, you get
+one e-mail, and the Jobs chat gets one message for each job. A message has the job title, the link and, if the list
+shows them, the job type, the salary range and the publish date.
+
+To stop a job watch, click **Stop watching** next to the page under **Watched job pages**.
+
+Limits:
+
+- Chrome must be open. A check that was not done runs when Chrome opens again.
+- The server and the bot must run.
+- The extension reads only the first page of a list. It does not read jobs that appear only after a scroll.
+- Each job must have a link to its details.
+- One check posts a maximum of 20 jobs. The other jobs go at the next check.
+
+If a page shows **Not working**, three checks did not find a job. You also get one e-mail. Open the page, sign in if the
+site asks for it, and click **Get Recent Jobs** again.

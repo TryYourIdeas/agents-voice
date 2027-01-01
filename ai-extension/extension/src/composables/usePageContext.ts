@@ -1,3 +1,4 @@
+import { captureJobPage, MAX_JOB_PAGE_CHARS } from "../utils/jobPageCapture.ts";
 import type { PageSnapshot } from "../utils/pageArchive.ts";
 import { scanForm, type FormSnapshot } from "../utils/formScan.ts";
 import { fillFields, type FieldFill } from "../utils/formFill.ts";
@@ -84,6 +85,17 @@ export async function scanActiveForm(): Promise<TabForm> {
 /** The same for the tab a field was picked on, even if another one is active now. */
 export async function scanPickedField(tabId: number): Promise<TabForm> {
     return scanTab(await chrome.tabs.get(tabId));
+}
+
+/** The job list on the active tab, for a new job watch. */
+export async function grabJobPage(): Promise<{ url: string; title: string; html: string; baseUrl?: string }> {
+    const tab = await getActiveTab();
+    const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id! },
+        func: captureJobPage,
+        args: [MAX_JOB_PAGE_CHARS],
+    });
+    return { url: tab.url ?? "", title: tab.title ?? "", html: result?.html ?? "", baseUrl: result?.baseUrl };
 }
 
 export async function activeTabId(): Promise<number> {

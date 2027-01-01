@@ -39,4 +39,14 @@ describe("execute_bash", () => {
             delete process.env.OUTBOX_UI_TOKEN;
         }
     });
+
+    it("does not give the job announcement token to the shell", async () => {
+        process.env.JOBS_ANNOUNCE_TOKEN = "jobs-secret-value";
+        try {
+            const out = String(await createExecuteBashTool().invoke({ command: "env" }, { configurable: { thread_id: `device:${device}:chat` } }));
+            expect(out).not.toContain("jobs-secret-value");
+        } finally {
+            delete process.env.JOBS_ANNOUNCE_TOKEN;
+        }
+    });
 });

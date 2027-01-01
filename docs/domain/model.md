@@ -89,6 +89,7 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 - Commands: `queue(draft)`, `confirm`, `discard`. Events: `DraftQueued`, `DraftSent`, `DraftDiscarded`,
   `DraftExpired`.
 - Reading mail is headers-only for lists and one message at a time in pages.
+- Exception: a job announcement e-mail is not a `PendingDraft`. It is sent with no `yes`, to the address in the settings, with text that code writes.
 
 ## 4b. Post Proposal (browser channel → generate-posts)
 
@@ -137,6 +138,30 @@ tool that writes, sends or runs needs a confirmation step in the panel.
   A video or a GIF that WhatsApp refuses as media goes as a document.
 - Code: `whatsap/lib/outbox.ts`, `lib/outbox-source.ts`, `lib/outbox-delivery.ts`, `outbox-api.ts`,
   `tools/queue-message.tool.ts`; `ui/pages/share.vue`. The events are not objects in the code.
+
+## 4d. Job Watch
+
+**Aggregate: `JobWatch`** (identity: page URL; owned by the extension server)
+- Invariants
+  - A parsing recipe is data. No code from a model or a page runs.
+  - A recipe is kept only if it finds one or more jobs and each job has a different identity.
+  - The identity of a job posting is its URL with only the query parameters that the recipe names. If it has none
+    of them, all parameters stay but the known tracking ones.
+  - A check where two different jobs get one identity failed: it records and announces nothing.
+  - Publish date, salary range and job type are optional. Job type is `remote`, `on-site`, `mixed` or empty; code sets it.
+  - A change of an optional value does not make a job posting new.
+  - The first check, and the first check after a new recipe, is the baseline: it announces nothing.
+  - A job posting is announced a maximum of one time by e-mail and one time in the Jobs chat, unless the
+    connection fails after the send.
+  - A check is due 24 hours after the last good check, or 1 hour after a failed check.
+  - A check that finds no job failed. Three failures in sequence send one warning e-mail.
+  - A check posts a maximum of 20 job postings.
+  - The recipients are settings. Page text cannot change them.
+- Commands: `watchPage`, `stopWatch`, `recordCheck`, `announce`. Events: `PageWatched`, `JobPostingsFound`,
+  `JobPostingAnnounced`, `RecipeStoppedWorking`.
+- Code: `ai-extension/server/job-learn.ts` (`learnRecipe`), `job-recipe.ts`, `job-posting.ts`, `job-watch.ts` (`isDue`),
+  `job-check.ts` (the check and the announcement), `job-store.ts`, `job-routes.ts`; `extension/src/background/jobChecks.ts`;
+  `whatsap/jobs-api.ts`, `lib/job-announcement.ts`. The events are not objects in the code.
 
 ## 5. Memory & Compaction
 
@@ -191,3 +216,5 @@ tool that writes, sends or runs needs a confirmation step in the panel.
 `PostProposed`, `PostConfirmed`, `PostDiscarded`, `PostProposalExpired`, `MessageRouted`, `SessionCleared`, `TaskScheduled`, `TaskFired`, `TaskArchived`, `DraftQueued`, `DraftSent`,
 `DraftDiscarded`, `DraftExpired`, `ConversationCompacted`, `DeviceConnected`, `DeviceDisconnected`,
 `TurnLogged`, `TurnReplayed`.
+
+`PageWatched`, `JobPostingsFound`, `JobPostingAnnounced`, `RecipeStoppedWorking`.

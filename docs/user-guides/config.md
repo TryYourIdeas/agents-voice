@@ -303,6 +303,26 @@ runs as uid 1000; if your user has another uid, give that uid write access to th
 |---|---|---|
 | `BROWSER_DEVICE` | `primary` | The device whose memory and files the side panel's agent reads |
 
+### Job watches ("Get Recent Jobs")
+
+In Docker, put these settings in `.env.whatsap-llama`. The bot and `ai-extension-server` read that file.
+
+| Variable | Default | Read by | Purpose |
+|---|---|---|---|
+| `JOBS_ANNOUNCE_TOKEN` | none (required) | bot and server | A long random string. The bot refuses an announcement without it. |
+| `JOBS_DEVICE` | none (required) | bot | The device that posts in the Jobs chat, for example `primary` |
+| `JOBS_CHAT` | none (required) | bot | The exact name of the chat, or its id (ends with `@g.us`) |
+| `JOBS_EMAIL_TO` | none (required) | bot | The address for the e-mail about new jobs |
+| `JOBS_DB` | `./data/jobs.db` | server | The SQLite file with the job watches |
+| `JOBS_CHECK_INTERVAL_MS` | `86400000` (one day) | server | The time between two good checks of a page |
+| `JOBS_MODEL_REASONING` | `false` | server | `true` lets a local model reason when it makes a parsing recipe. It is slower and can fail. |
+
+The bot sends the e-mail with `YAHOO_EMAIL` and `YAHOO_APP_PASSWORD`. In Docker, `./ai-extension/server/data` on the
+host is mounted at `/app/data`. The user with id 1000 must be able to write in it.
+
+If two chats have the name in `JOBS_CHAT`, the bot posts nothing. The server log gives the chat ids. Put the correct id
+in `JOBS_CHAT`.
+
 ### Running `ai-extension/server` in Docker
 
 The `ai-extension-server` service of the WhatsApp stack starts with `whatsap`, which answers its

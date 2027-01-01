@@ -39,7 +39,7 @@ const debug = (...args: unknown[]) => {
 };
 
 /** Asks for JSON matching `schema`, trying a second time if the reply is unusable. */
-async function askJson<T>(ask: AskModel, schema: z.ZodType<T>, system: string, user: string): Promise<T> {
+export async function askJson<T>(ask: AskModel, schema: z.ZodType<T>, system: string, user: string): Promise<T> {
     let problem = "";
     for (let attempt = 1; attempt <= 2; attempt++) {
         const reply = await ask(system, user);

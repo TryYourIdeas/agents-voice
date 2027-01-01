@@ -17,6 +17,7 @@ flowchart LR
     STORY[Practice Library]
     OBS[Run Observability & Replay]
     BROW[Browser Channel]
+    JOBS[Job Watch]
   end
   subgraph GP[generate-posts]
     QUEUE[Prompt Queue]
@@ -56,6 +57,9 @@ flowchart LR
   OBS -- "conformist: records turns/events" --> CAT
   OBS -- "replays with mock tools" --> CAT
   BROW -- "customer: restricted profile" --> CAT
+  BROW -- "page HTML" --> JOBS
+  JOBS -- "announcement" --> DEV
+  JOBS -- "announcement e-mail" --> YAHOO
   BROW -- "user-confirmed post proposal" --> QUEUE
   BROW -- "writes same agent log" --> OBS
   CONV -. "file tools, via Storage" .-> FILES
@@ -90,6 +94,8 @@ flowchart LR
 | Observability → Catalogue | Conformist | The log mirrors agent/turn vocabulary and does not shape it. |
 | Browser Channel → generate-posts | Customer/supplier, **human-gated** | The `post-writer` agent may only *propose*; the user's Confirm in the panel starts `POST /api/v1/runs` (published language: `post-image` / `post-animation`). Spec `2026-12-21-browser-post-proposal-design.md`. |
 | Browser Channel → Catalogue | Customer/supplier | Uses a restricted profile of the same agent; the extension server owns form filling (ADR `2026-12-14-extension-form-filling`) and the shared log (ADR `2026-12-14-shared-agent-log`). |
+| Browser Channel → Job Watch | Customer/supplier | The extension opens the watched page and sends its HTML. The extension server owns the watch. |
+| Job Watch → Device Management, Yahoo | Customer/supplier, **fixed recipients** | The bot's internal API sends the announcement, with a token. No agent takes part. |
 | Conversation tools, Practice Library, Browser Channel, generate-posts → File storage | Anti-corruption layer | `lib/storage` hides S3 vocabulary (bucket, key, ETag). Today only the bot's file tools use it; the other three are `PLANNED`. |
 | Prompt Queue → Content Production | Customer/supplier | The queue hands over one raw prompt at a time; a prompt left `in-progress` is retried first. |
 | Content Production → Visual Selection | Customer/supplier | Visual Selection reads the *raw* prompt to pick skills, and the *finished* post to write image prompts. |

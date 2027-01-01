@@ -128,6 +128,8 @@ services:
     volumes:
       # The "Fill form" text database (index.md + one Markdown file per note).
       - ./ai-extension/server/knowledge:/app/knowledge
+      # Watched job pages and their jobs (SQLite).
+      - ./ai-extension/server/data:/app/data
     depends_on:
       - whatsap
     healthcheck:
